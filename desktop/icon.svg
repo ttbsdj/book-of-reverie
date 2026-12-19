@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+  <radialGradient id="bg" cx=".42" cy=".3" r=".8"><stop stop-color="#35667c"/><stop offset="1" stop-color="#101e34"/></radialGradient>
+  <linearGradient id="gold" x2=".6" y2="1"><stop stop-color="#ffefa9"/><stop offset=".48" stop-color="#f1c265"/><stop offset="1" stop-color="#bc753d"/></linearGradient>
+  <linearGradient id="paper" x2=".8" y2=".8"><stop stop-color="#fff2c8"/><stop offset="1" stop-color="#ffd58c"/></linearGradient>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="50" fill="url(#bg)" stroke="url(#gold)" stroke-width="6"/>
+<path d="M128 24Q136 74 174 81Q136 86 128 133Q120 86 82 81Q120 74 128 24" fill="#ffda78"/>
+<g stroke="url(#gold)" stroke-width="5" fill="none"><circle cx="128" cy="83" r="43"/><path d="M74 85a54 54 0 0 1 108 0" stroke-width="2"/></g>
+<path d="M60 59L64 73L77 78L64 82L60 97L56 82L43 78L56 73ZM194 57L198 72L212 76L198 81L194 96L190 81L177 76L190 72Z" fill="#ffda78"/>
+<path d="M30 123Q88 116 128 152Q168 116 226 123V202Q167 200 128 227Q89 200 30 202Z" fill="#8c4634" stroke="url(#gold)" stroke-width="6" stroke-linejoin="round"/>
+<path d="M163 186L184 181V228L173 218L163 232Z" fill="#c63a40" stroke="#ffcb6a" stroke-width="2"/>
+<g fill="url(#paper)" stroke="#805238" stroke-width="2.6"><path d="M40 112Q86 110 125 145V211Q81 186 40 187Z"/><path d="M131 145Q170 110 216 112V187Q170 186 131 211Z"/></g>
+<circle cx="81" cy="154" r="18" fill="#c07933"/>
+<path d="M81 128L86 146L105 154L86 159L81 179L76 160L57 154L76 148Z" fill="#fff1b4"/>
+<path d="M176 132a21 21 0 1 0 20 29a19 19 0 0 1-20-29" fill="#265370"/>
+</svg>

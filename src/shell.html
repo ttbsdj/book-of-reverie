@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#132536">
+<meta name="description" content="梦隙之书，一段从卧室开始的第一人称解谜冒险。">
+<title>梦隙之书 · The Book of Reverie</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23162c3a'/%3E%3Cpath d='M20 2L24 16L38 20L24 24L20 38L16 24L2 20L16 16Z' fill='%23f6d993'/%3E%3C/svg%3E">
+<style>/*style*/</style>
+</head>
+<body data-phase="loading">
+<svg id="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="star" viewBox="0 0 32 32"><path d="M16 0C18 12 20 14 32 16C20 18 18 20 16 32C14 20 12 18 0 16C12 14 14 12 16 0Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="gem" viewBox="0 0 40 40"><path d="M20 2L35 20L20 38L5 20Z"/><path d="M20 10C21 17 23 19 29 20C23 21 21 23 20 30C19 23 17 21 11 20C17 19 19 17 20 10Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="sun" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="14" stroke-width=".7"/><path d="M24 0L27 18L39 9L30 21L48 24L30 27L39 39L27 30L24 48L21 30L9 39L18 27L0 24L18 21L9 9L21 18Z" fill="currentColor" stroke="none"/><circle cx="24" cy="24" r="3" fill="#263246"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM15.5 8A6 6 0 0 1 15.5 16M18.4 5.3A10 10 0 0 1 18.4 18.7"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M22 9L16 15"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V4H9M15 4H21V9M21 15V20H15M9 20H3V15"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4V9H3M21 9H15V4M15 20V15H21M3 15H9V20"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M9.7 3.1L10.4 1.8H13.6L14.4 4.1L16.5 5L18.8 4.25L21 6.9L20 9L20.7 10.4L22.4 11V14L20.1 15L19.5 16.2L20.2 18.6L17.7 20.6L15.6 19.6L13.9 20.3L13.3 22.1H10.4L9.4 20L7.9 19.4L5.7 20.2L3.5 17.9L4.4 15.8L3.7 14.2L1.7 13.5V10.5L3.8 9.5L4.4 8L3.6 6L6 3.8L8 4.8L9.4 4.2Z"/></symbol>
+  <symbol id="codex" viewBox="0 0 28 24"><path d="M14 6V22C10 18 6 18 1.5 18V3C6 3 10 3 14 6C18 3 22 3 26.5 3V18C22 18 18 18 14 22Z"/><path d="M5 7Q9 7 11 9M5 11Q9 11 11 13M17 9Q19 7 23 7M17 13Q19 11 23 11" stroke-width="1"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12H20M14 6L20 12L14 18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></symbol>
+  <symbol id="quit" viewBox="0 0 24 24"><path d="M12 2v9M7 5.8a8.55 8.55 0 1 0 10 0"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="1" width="14" height="22" rx="7"/><path d="M12 5V9"/></symbol>
+  <symbol id="target" viewBox="0 0 44 48"><path d="M22 3L39 20L22 37L5 20Z" fill="#132431" fill-opacity=".69" stroke-width="1.4"/><path d="M22 10L24.2 17.8L32 20L24.2 22.2L22 30L19.8 22.2L12 20L19.8 17.8Z" fill="currentColor" stroke="none"/><path d="M17 39L22 44L27 39" stroke-width="2"/></symbol>
+</svg>
+<canvas id="world" aria-label="梦隙之书第一人称游戏画面" tabindex="-1"></canvas>
+<div id="curtain"></div>
+<section id="load" class="stage">
+  <svg class="ico"><use href="#sun"/></svg>
+  <div id="loadingMsg">正在翻开梦境</div>
+  <div class="loadingBar"></div>
+  <button hidden class="smallAction" onclick="location.reload()" id="reload">重新加载</button>
+</section>
+<section id="title" class="stage" hidden>
+  <div class="menu-shade"></div>
+  <div class="menu-content">
+    <div class="crest" aria-hidden="true">
+      <svg viewBox="0 0 318 78" fill="none" stroke="currentColor">
+        <path d="M12 48H115L126 42M306 48H203L192 42M35 53H99M219 53H283" opacity=".65"/>
+        <path d="M1 48L8 46L12 48L8 50ZM317 48L310 46L306 48L310 50Z" fill="currentColor"/>
+        <path d="M113 54L128 50L135 57M205 54L190 50L183 57"/>
+        <path d="M139 43a20 20 0 0 0 40 0a24 24 0 1 1-40 0" fill="currentColor" stroke="none"/>
+        <path d="M127 47a32 32 0 0 1 64 0M134 35a28 28 0 0 1 50 0" opacity=".7"/>
+        <path d="M159 7Q161 37 179 40Q161 42 159 62Q157 42 139 40Q157 37 159 7Z" fill="currentColor" stroke="none"/>
+        <path d="M126 22L128 28L134 30L128 32L126 38L124 32L118 30L124 28ZM192 22L194 28L200 30L194 32L192 38L190 32L184 30L190 28Z" fill="currentColor" stroke="none"/>
+        <circle cx="145" cy="32" r="1.1"/><circle cx="173" cy="32" r="1.1"/>
+      </svg>
+    </div>
+    <h1>梦隙<span>之</span>书</h1>
+    <div class="english">THE BOOK OF REVERIE</div>
+    <nav class="main-actions">
+      <button id="play" class="primary" data-do="play"><span class="inside"><svg class="ico"><use href="#star"/></svg><b id="playCaption">开始游戏</b><svg class="ico"><use href="#star"/></svg></span></button>
+      <div class="choices"><button id="new" class="subtle" data-do="new" hidden>从头开始</button>
+      <button id="trial" title="独立体验第一关，不覆盖旅程存档" class="subtle" data-do="trial"><svg class="ico"><use href="#gem"/></svg>第一关试玩</button></div>
+      <div class="subactions">
+        <button data-do="controls"><svg class="ico"><use href="#codex"/></svg>操作说明</button><i></i>
+        <button data-do="settings"><svg class="ico"><use href="#gear"/></svg>游戏设置</button>
+      </div>
+    </nav>
+  </div>
+  <div class="ornament top"></div><div class="ornament bottom"></div>
+  <div class="menu-chapter"><svg class="ico"><use href="#gem"/></svg><span id="saveLabel">序章　晨光卧室</span></div>
+</section>
+<div class="corner-actions" id="quick" hidden>
+  <button class="circle" title="声音" aria-label="切换声音" data-do="audio"><svg class="ico"><use id="speakerIcon" href="#speaker"/></svg></button>
+  <button class="circle" title="切换全屏 (F11)" aria-label="切换全屏" id="fullButton" data-do="fullscreen"><svg class="ico"><use id="fullIcon" href="#full"/></svg></button>
+  <button class="circle" title="退出游戏" aria-label="退出游戏" id="quitButton" data-do="quit" hidden><svg class="ico"><use href="#quit"/></svg></button>
+</div>
+<section id="intro" class="stage ingame" hidden>
+  <div id="eyes"></div>
+  <div class="bars"></div>
+  <div class="movie-skip"><kbd>空格</kbd>跳过开场</div>
+  <div class="dialogue" id="dialogue" hidden>
+    <div class="speaker"><i></i><svg class="ico"><use href="#star"/></svg><span id="who"></span><svg class="ico"><use href="#star"/></svg><i></i></div>
+    <p id="words"></p>
+    <div id="next"><svg class="ico"><use href="#mouse"/></svg>左键继续<span id="lineDots"></span></div>
+  </div>
+</section>
+<section id="hud" class="stage ingame" hidden>
+  <div id="quest"><div class="seal"><svg class="ico"><use href="#sun"/></svg></div><div>
+    <div class="where"><span id="areaNum">01</span><i></i><b id="areaName">晨光卧室</b></div>
+    <div id="goal"></div></div>
+  </div>
+  <div id="shards" hidden></div>
+  <div class="pause-tip"><kbd>Esc</kbd>暂停</div>
+  <div id="marker" hidden><svg class="ico"><use href="#target"/></svg><span></span></div>
+  <div id="offscreen" hidden><svg class="ico"><use href="#arrow"/></svg><span></span></div>
+  <div id="cross"><i></i></div>
+  <div id="prompt" hidden><kbd id="actionKey"></kbd><span id="actionLabel"></span></div>
+  <div id="notice" role="status" hidden><svg class="ico"><use href="#star"/></svg><span></span><svg class="ico"><use href="#star"/></svg></div>
+  <div id="inspect" hidden><div id="inspectName"></div><span id="inspectText"></span></div>
+  <div id="tips" class="keytips">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>移动</span>
+    <span><svg class="ico"><use href="#mouse"/></svg><b id="lookHelp">移动鼠标环顾</b></span>
+    <span><kbd>左键</kbd>交互</span>
+    <span><kbd>E</kbd>拾取 / 放下</span>
+    <span id="senseTip" hidden><kbd>H</kbd>感应水晶　<kbd>Shift</kbd>快跑</span>
+  </div>
+  <div id="arrive" hidden><div class="chapter"></div><h2></h2><span class="flourish"></span></div>
+</section>
+<div id="transfer" class="stage ingame" hidden></div>
+<section id="overlay" class="stage" hidden>
+  <article>
+    <button id="closeBtn" class="circle" aria-label="返回" data-do="back"><svg class="ico"><use href="#close"/></svg></button>
+    <div class="panel-crest"><i></i><svg class="ico"><use href="#sun"/></svg><i></i></div>
+    <div id="pause" class="sheet" hidden>
+      <h2>暂停游戏</h2>
+      <p class="brief" id="pausedAt"></p>
+      <div class="stack">
+        <button class="primary" data-do="resume"><span class="inside">继续游戏</span></button>
+        <button data-do="controls">操作说明</button><button data-do="settings">游戏设置</button><button data-do="menu">返回标题</button>
+      </div>
+    </div>
+    <div id="capture" class="sheet" hidden>
+      <h2>锁定鼠标</h2>
+      <p class="brief">鼠标尚未锁定，游戏已暂停。<br><span id="captureNote">如果预览窗口限制了鼠标，请运行独立版《梦隙之书.exe》。</span></p>
+      <div class="stack">
+        <button class="primary" data-do="resume"><span class="inside">锁定鼠标并继续</span></button>
+        <button data-do="keyboard">用方向键预览</button>
+        <button data-do="menu">返回标题</button>
+      </div>
+    </div>
+    <div id="controls" class="sheet" hidden>
+      <h2>操作说明</h2>
+      <dl class="controls-list">
+        <div><dt>移动</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+        <div><dt>环顾四周</dt><dd>移动鼠标 ／ 方向键</dd></div>
+        <div><dt>交互、推进对话</dt><dd>鼠标左键</dd></div>
+        <div><dt>拾取或放下物品</dt><dd><kbd>E</kbd></dd></div>
+        <div><dt>跳过开场</dt><dd><kbd>空格</kbd></dd></div>
+        <div><dt>切换全屏</dt><dd><kbd>F11</kbd> ／ <kbd>Alt</kbd> + <kbd>Enter</kbd></dd></div>
+        <div><dt>暂停</dt><dd><kbd>Esc</kbd></dd></div>
+      </dl>
+      <p class="note">移动鼠标即可连续转身、抬头或低头，无需按键。<br>走近物品，把屏幕中央的准星对准它。<br>按 Esc 释放鼠标，继续游戏时会重新锁定。</p>
+      <button class="back" data-do="back">返回</button>
+    </div>
+    <div id="settings" class="sheet" hidden>
+      <h2>游戏设置</h2>
+      <div class="prefs">
+        <label>总音量<span><input id="volume" type="range" min="0" max="100" step="1"><output id="volValue"></output></span></label>
+        <label>鼠标灵敏度<span><input id="sensitivity" type="range" min="30" max="210" step="5"><output id="sensValue"></output></span></label>
+        <label>画面质量<select id="quality"><option value="high">精致</option><option value="medium">均衡</option><option value="low">流畅</option></select></label>
+        <label>环境音乐<input id="music" type="checkbox"></label>
+        <label>目标指引<input id="guides" type="checkbox"></label>
+        <label>镜头晃动<input id="motion" type="checkbox"></label>
+      </div>
+      <button class="back" data-do="back">完成</button>
+    </div>
+    <div id="confirm" class="sheet" hidden>
+      <h2>重新开始旅程？</h2>
+      <p class="brief">当前章节的存档将被新的旅程替换。</p>
+      <div class="stack"><button class="primary" data-do="restart"><span class="inside">从头开始</span></button><button data-do="back">取消</button></div>
+    </div>
+    <div id="chapter" class="sheet" hidden>
+      <div class="chapter">序 章 完</div><h2>林间来信</h2>
+      <p class="brief">三枚风铃一齐唱响，书页上浮出一片森林。<br>「去找散落在林间的五颗水晶吧。<br>只有把它们拼成钥匙，才能走进深处的树屋。」</p>
+      <div class="stack"><button class="primary" data-do="woods"><span class="inside">进入第一关</span></button><button data-do="resume">留在花庭</button></div>
+    </div>
+    <div id="ending" class="sheet" hidden>
+      <div class="chapter">第 一 关　完 成</div><h2>森林记得你的名字</h2>
+      <p class="brief">五颗水晶在书页上投出一小片星空。<br>「欢迎回来。你小时候，就在这间树屋里<br>写下了第一个梦。」</p>
+      <div class="stack"><button class="primary" data-do="resume"><span class="inside">继续探索</span></button><button data-do="menu">返回标题</button></div>
+    </div>
+  </article>
+</section>
+<noscript>请在启用了 JavaScript 和 WebGL 2 的浏览器内打开游戏。</noscript>
+<!--game-->
+</body>
+</html>

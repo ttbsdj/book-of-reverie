@@ -1,0 +1,274 @@
+import * as T from 'three';
+import { V, PI } from './geometry.js';
+import { walkVector, move, clamp, mix, damp, range, smooth } from './motion.js';
+import { AREAS, bookClue, crystals, countShards } from './story.js';
+import { onDesk, onPlate } from './room.js';
+import { bookRest, spawnPose } from './opening.js';
+
+const click='左键';
+const observations={
+  bed:['查看床铺','我的床','被窝还暖着。刚才的星光，原来是从被子上飘起来的。'],
+  note:['查看信封','一封未寄出的信','致明天的我：睡醒以后，就去看看云上的那座花园吧。'],
+  shelf:['翻看藏书','旧书架','《云间植物志》《会唱歌的水晶》……我什么时候买了这些书？'],
+  chair:['查看扶手椅','阅读角','靠垫里藏着一张书签，上面画着三枚小风铃。'],
+  chart:['查看星图','星图','北方的那颗星，和房门正中的星纹一模一样。'],
+  wardrobe:['查看衣柜','衣柜','里面有件沾着花粉的外套，口袋里还装着一小片云。'],
+  mug:['查看茶杯','热茶','红茶里有淡淡的苹果香。好像有人刚刚来过。']
+};
+
+export function targetAction(id,s,w){
+  if(id.startsWith('gem'))return ['E','拾取'+crystals[Number(id[3])]+'水晶'];
+  if(id==='forge')return s.shards===31&&!s.key?['E','拼合水晶钥匙']:[click,'查看星台'];
+  if(id==='oak')return [click,s.unlocked?'进入树屋':s.key?'使用水晶钥匙':'查看树屋门锁'];
+  if(id==='outside')return [click,'回到萤光秘林'];
+  if(id==='garden')return [click,'返回云上花庭'];
+  if(id==='journal'&&s.area==='house')return [click,'阅读最后一页'];
+  if(id==='journal'&&s.area==='garden'&&s.ended)return [click,'前往萤光秘林'];
+  if(id==='apple')return ['E','拾取苹果'];
+  if(id==='plate')return s.apple==='held'?['E','放下苹果']:[click,s.apple==='plated'?'查看苹果':'查看瓷盘'];
+  if(id==='door')return [click,s.door?'穿过光幕':s.apple==='plated'?'打开房门':'查看封印'];
+  if(id==='journal')return [click,'与魔法书交谈'];
+  if(id==='lamp')return [click,w.lampOn?'关灯':'开灯'];
+  if(id==='globe')return [click,'转动星仪'];
+  if(id==='return')return [click,'回到晨光卧室'];
+  if(id==='fountain')return [click,'查看喷泉'];
+  if(id.startsWith('bell'))return [click,(s.bells&(1<<Number(id[4])))?'再听一次':'轻敲风铃'];
+  if(observations[id])return [click,observations[id][0]];
+  return null;
+}
+export function useTarget(g,button) {
+  const { w, state:s, time, ui, audio, pilot }=g;
+  if(w.flight)return;
+  pilot.aim(g);
+  const item=pilot.aimed;
+  if(!item) {
+    if(pilot.far)ui.feedback('再靠近一些',time,1.46);
+    else if(button==='E')ui.feedback(s.area==='forest'&&s.shards!==31?'靠近水晶，用准星瞄准后按 E':s.apple==='held'?'对准圆桌上的白瓷盘':'对准可拾取的物品',time,1.76);
+    return;
+  }
+  const id=item.id;
+  const describe=(title,msg)=>ui.describe(title,msg,time);
+  if(id.startsWith('gem')){
+    const k=Number(id[3]);
+    if(button!=='E'){describe(crystals[k]+'水晶','手心感到一阵暖意。按 E 收起这枚碎片。');return;}
+    if(g.change(id)){
+      w.pick(k,time);audio.play('crystal',k);ui.inspectUntil=0;
+      ui.feedback(s.shards!==(31^(1<<k))?'已拾取'+crystals[k]+'水晶　'+countShards(g.state)+' / 5':'水晶已集齐，去树屋前的星台拼合钥匙',time,3);
+    }
+    return;
+  }
+  if(id==='forge'){
+    if(s.key){describe('星台','钥匙已拼合。五色星光指向古树上的门。');return;}
+    if(s.shards!==31){describe('五芒星台','还缺 '+(5-countShards(s))+' 颗水晶。按 H 可感应最近的水晶。');return;}
+    if(button!=='E'){ui.feedback('对准星台按 E，拼合五颗水晶',time);return;}
+    if(g.change('forge')){
+      w.craft(time);audio.play('forge');ui.inspectUntil=0;
+      ui.feedback('五色星光汇聚成了水晶钥匙',time,3.1);
+    }
+    return;
+  }
+  if(button==='E'){
+    if(id==='apple'&&s.apple==='desk'){
+      if(g.change('take')){
+        w.flight={start:time,from:onDesk.clone(),toHand:true};
+        audio.play('take');ui.feedback('已拾取苹果',time,1.77);ui.inspectUntil=0;
+        ui.tipUntil=Math.min(ui.tipUntil,time+2.5);
+      }
+    }else if(id==='plate'&&s.apple==='held'){
+      if(g.change('place')){
+        w.flight={start:time,from:w.apple.position.clone(),toHand:false};
+        ui.feedback('苹果已归位，房门的封印解开了',time,3.06);
+        ui.inspectUntil=0;
+      }
+    }else if(id==='plate'&&s.apple==='desk')ui.feedback('先去窗边拿苹果',time);
+    else ui.feedback('用鼠标左键'+targetAction(id,s,w)[1],time,1.78);
+    return;
+  }
+  switch(id){
+    case 'oak':
+      if(!s.key){
+        audio.play('lock');
+        describe('树心锁',s.shards===31?'五颗水晶都在了。到门前的星台把它们拼成钥匙。':'钥匙碎成了五颗水晶。它们还散落在这片森林里。');
+      }else if(!s.unlocked){
+        if(time<w.busyUntil){ui.feedback('等星光凝成钥匙',time,1.1);return;}
+        if(g.change('unlock')){audio.play('door');ui.feedback('门开了，走进树屋吧',time);ui.inspectUntil=0;}
+      }else if(w.treeGate.open>.74)g.transfer('inside');
+      break;
+    case 'garden':case 'outside':g.transfer(id);break;
+    case 'apple':describe('红苹果','一颗刚洗过的苹果。对准它，按 E 拾取。');audio.play('ui');break;
+    case 'plate':
+      if(s.apple==='held')ui.feedback('按 E 把苹果放进盘子',time);
+      else if(s.apple==='plated')describe('早餐','苹果落在了星纹中央，门上的星星也亮了。');
+      else describe('白瓷盘','盘子中央的星纹，正好能托住一颗苹果。');
+      audio.play('ui');break;
+    case 'door':
+      if (!AREAS.room.complete(s)) {
+        audio.play('lock');describe('星之封印',s.apple==='desk'?'门被锁住了。先去窗前的书桌找那颗苹果吧。':'还差一步。把苹果放进圆桌上的白瓷盘。');
+      }else if(!s.door){
+        if(g.change('open')){
+          ui.feedback('门开了，向前走进光里',time);ui.inspectUntil=0;audio.play('door');
+        }
+      }else if(w.door.open>.72)g.transfer('enter');
+      break;
+    case 'journal':
+      audio.play('page');w.book.turn(time);
+      if(s.area==='house'){
+        g.change('read');audio.play('end');g.openModal('ending');
+      }else if(s.area==='garden' && s.bells===7){
+        if(s.ended)g.transfer('woods');
+        else{g.change('finish');audio.play('end');g.openModal('chapter');}
+      }else describe('魔法书',bookClue(s));break;
+    case 'lamp':
+      w.lampOn=!w.lampOn;w.toggleLamp(w.lampOn);
+      w.lampLight.intensity=w.lampOn?1.7:0;
+      audio.play('ui');break;
+    case 'globe':
+      w.globeSpeed=5.78;audio.play('hello');
+      describe('黄铜星仪','转动星环，晨星就会在掌心大小的天空里升起。');
+      break;
+    case 'return':g.transfer('return');break;
+    case 'fountain':
+      describe('许愿泉',s.bells===7?'水面上，倒映出一片从未见过的星空。':'泉眼旁刻着一行小字。「让三枚风铃都响起来。」');audio.play('ui');break;
+    default:
+      if(id.startsWith('bell')){
+        const k=Number(id[4]);audio.play('chime',k);
+        w.bells[k].rungAt=time;
+        if(g.change(id)){
+          if(g.state.bells===7){audio.play('end');ui.feedback('泉水苏醒了，去找魔法书吧',time,3.1);}
+          else ui.feedback(['晨露','芳草','晴空'][k]+'风铃已唤醒',time,1.74);
+        }
+      }else if(observations[id]){
+        const [,title,line]=observations[id];describe(title,line);audio.play(id==='shelf'||id==='note'?'page':'ui');
+      }
+  }
+}
+
+export class Pilot {
+  constructor(cam){
+    this.cam=cam;this.keys=new Set();this.pos=V();
+    this.velocity=V();this.clear();this.phase=0;
+    this.ray=new T.Ray();this.hit=V();
+    this.cam.rotation.order='YXZ';
+  }
+  clear(){
+    this.keys.clear();this.velocity.set(0,0,0);this.stride=0;this.amplitude=0;
+    this.aimed=this.far=null;
+  }
+  spawn(w,viaDoor=false,arrival=null) {
+    this.clear();
+    this.senseUntil=0;
+    if(w.name==='forest'){
+      if(arrival==='outside'){
+        this.cam.position.set(0,1.62,-15.63);this.cam.lookAt(.25,1.3,-7.2);
+      }else{
+        this.cam.position.set(.19,1.62,14.54);this.cam.lookAt(-1.46,1.96,-6.55);
+      }
+    }else if(w.name==='house'){
+      this.cam.position.set(0,1.62,2.55);this.cam.lookAt(0,1.36,-1.48);
+    }else if(w.name==='room' && !viaDoor) spawnPose(this.cam);
+    else if(w.name==='room'){
+      this.cam.position.set(2.24,1.618,-2.308);
+      this.cam.lookAt(-.67,1.12,.42);
+    }else{
+      this.cam.position.set(0,1.61,4.041);
+      this.cam.lookAt(0,1.339,-1.995);
+    }
+    this.cam.fov=66;this.cam.updateProjectionMatrix();
+    this.pos.copy(this.cam.position);
+    this.yaw=this.cam.rotation.y;this.pitch=this.cam.rotation.x;
+  }
+  look(dx,dy,sens) {
+    this.yaw-=dx*.00217*sens*.01;
+    this.pitch=clamp(this.pitch-dy*.00217*sens*.01,-1.503,1.472);
+  }
+  tick(g,dt) {
+    const {w,state:s,opts,audio,cam}=g, held=k=>Number(this.keys.has(k));
+    this.yaw+=(held('ArrowLeft')-held('ArrowRight'))*1.65*dt;
+    this.pitch=clamp(this.pitch+(held('ArrowUp')-held('ArrowDown'))*1.18*dt,-1.503,1.472);
+    const [vx,vz]=walkVector(this.yaw,held('KeyD')-held('KeyA'),held('KeyW')-held('KeyS'));
+    const speed=w.name==='forest'?(held('ShiftLeft')||held('ShiftRight')?5.35:3.32):w.name==='garden'?2.68:2.37;
+    this.velocity.x=damp(this.velocity.x,vx*speed,16.6,dt);
+    this.velocity.z=damp(this.velocity.z,vz*speed,16.6,dt);
+    const ox=this.pos.x,oz=this.pos.z;
+    const wood=w.name==='forest';
+    const through=move(this.pos,this.velocity.x*dt,this.velocity.z*dt,w,wood?(s.unlocked&&w.treeGate.open>.74):!!(s.door&&w.door?.open>.74));
+    if(through){g.transfer(wood?'inside':'enter');return;}
+    const traveled=Math.hypot(this.pos.x-ox,this.pos.z-oz);
+    this.stride+=traveled;this.phase+=traveled*4.53;
+    if(this.stride>.735){audio.play('step');this.stride%=.735;}
+    this.amplitude=damp(this.amplitude,opts.motion?Math.min(1,traveled/Math.max(dt,.001)/speed):0,8,dt);
+    cam.position.copy(this.pos);cam.position.y+=Math.sin(this.phase*2)*.019*this.amplitude;
+    if(wood)cam.position.y+=w.terrain(this.pos.x,this.pos.z);
+    cam.rotation.set(this.pitch,this.yaw,.0032*Math.sin(this.phase)*this.amplitude,'YXZ');
+    if(w.name==='room'){
+      bookRest(w);
+      this.apple(g);
+    }
+    w.book?.tick(g.time,{magic:.56,bob:opts.motion?1:0});
+    this.aim(g);
+    this.guide(g);
+    g.ui.tick(g.time,g.keyboardLook);
+  }
+  apple(g){
+    const {w,state:s,cam,time}=g;
+    const apple=w.apple, f=w.flight;
+    const depth=.186, half=depth*Math.tan(cam.fov*PI/360);
+    const hand=V(half*Math.min(1.246,cam.aspect*.688),-half*(.631+.022*Math.sin(this.phase)*this.amplitude),-depth);
+    hand.applyQuaternion(cam.quaternion).add(cam.position);
+    const handScale=depth*.759*Math.min(1,cam.aspect*1.27);
+    let held=s.apple==='held'?1:0;
+    if(f){
+      const k=clamp((time-f.start)/.492,0,1),t=smooth(k);
+      held=f.toHand?t:1-t;
+      apple.position.copy(f.from).lerp(f.toHand?hand:onPlate,t);
+      apple.position.y+=.117*Math.sin(k*PI);
+      if(k===1){if(!f.toHand)g.audio.play('place');w.flight=null;}
+    }else apple.position.copy(s.apple==='desk'?onDesk:s.apple==='held'?hand:onPlate);
+    apple.scale.setScalar(mix(1,handScale,held));
+    apple.quaternion.identity().slerp(cam.quaternion,held);
+    apple.rotateY(held*(-.47+.126*Math.sin(time*1.325)));
+    apple.rotateZ(-held*.25);
+  }
+  aim(g) {
+    const {cam,w,state:s}=g;
+    cam.updateMatrixWorld(true);
+    this.ray.origin.copy(cam.position);
+    cam.getWorldDirection(this.ray.direction);
+    let best=Infinity;this.aimed=null;this.far=null;
+    for(const obj of w.items) {
+      if(obj.id==='apple'&&s.apple!=='desk')continue;
+      if(obj.id.startsWith('gem')&&(s.shards&(1<<Number(obj.id[3]))))continue;
+      if(!this.ray.intersectBox(obj.box,this.hit))continue;
+      const d=this.hit.distanceTo(cam.position);
+      if(d>=best)continue;
+      best=d;
+      this.aimed=d<=obj.reach?obj:null;this.far=this.aimed?null:obj;
+    }
+    g.ui.prompt(this.aimed&&!w.flight?targetAction(this.aimed.id,s,w):null);
+  }
+  guide(g) {
+    const {cam,w,state:s,ui}=g;
+    let id=AREAS[s.area].goal(s)[0];
+    if(!id||!g.opts.guides || w.flight) {ui.mark(cam,null);return;}
+    if(id==='shards'){
+      const missing=w.items.filter(o=>o.id.startsWith('gem')&&!(s.shards&(1<<Number(o.id[3]))));
+      missing.sort((a,b)=>a.pos.distanceToSquared(cam.position)-b.pos.distanceToSquared(cam.position));
+      const closest=missing[0];
+      if(!closest||(closest.pos.distanceTo(cam.position)>5.5 && g.time>=this.senseUntil)){
+        ui.mark(cam,null);return;
+      }
+      id=closest.id;
+    }
+    if(id==='bells'){
+      const unsolved=w.items.filter(o=>o.id.startsWith('bell') && !(s.bells&(1<<Number(o.id[4]))));
+      unsolved.sort((a,b)=>a.pos.distanceToSquared(cam.position)-b.pos.distanceToSquared(cam.position));
+      id=unsolved[0]?.id;
+    }
+    if(!id||this.aimed?.id===id) {ui.mark(cam,null);return;}
+    const o=w.items.find(obj=>obj.id===id);
+    if(!o){ui.mark(cam,null);return;}
+    const pos=o.pos.clone();pos.y+=({apple:.218,plate:.208,door:.625,journal:.382}[id]??.48);
+    if(id.startsWith('gem'))pos.y+=.45;
+    ui.mark(cam,pos,({apple:'苹果',plate:'瓷盘',door:'房门',journal:'魔法书',forge:'星台',oak:'树屋'})[id]||(id.startsWith('gem')?'水晶':'风铃'));
+  }
+}

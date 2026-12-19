@@ -1,0 +1,321 @@
+import * as T from 'three';
+import { loadArt } from './materials.js';
+import { createRenderer } from './render.js';
+import { makeRoom, titlePose, onDesk, onPlate } from './room.js';
+import { makeGarden } from './garden.js';
+import { makeForest, makeTreeRoom } from './forest.js';
+import { Opening, bookRest } from './opening.js';
+import { Pilot, useTarget } from './explore.js';
+import { MouseLook } from './mouse-look.js';
+import { Soundscape } from './audio.js';
+import { $, Interface, loadPrefs, storage } from './ui.js';
+import { fresh, forestTrial, restore, step, AREAS } from './story.js';
+import { clamp, range } from './motion.js';
+
+class Game {
+  constructor(){
+    this.phase='loading';this.modal=null;
+    this.time=0;this.menuTime=0;this.last=0;this.transition=null;
+    this.state=fresh();this.saved=restore(storage.read('save'));
+    this.opts=loadPrefs();
+    this.audio=new Soundscape();
+    this.audioSync();
+    this.canvas=$('world');
+    this.ui=new Interface(this.opts,a=>this.action(a),key=>this.setting(key));
+    this.cam=new T.PerspectiveCamera(66,innerWidth/innerHeight,.035,80);
+    this.pilot=new Pilot(this.cam);
+    this.keyboardLook=false;
+    this.previewMode=!window.reverieDesktop && !(__TEST__ && location.search.includes('locktest'));
+    this.trial=false;
+    this.mouse=new MouseLook(this.canvas,
+      (dx,dy)=>{
+        if(!this.modal&&this.phase==='play')this.pilot.look(dx,dy,this.opts.sensitivity);
+      },
+      ()=>this.loseFocus(),
+      ()=>this.requireMouse());
+    this.w=null;this.opening=null;
+    this.lastResize=0;
+    this.frame=stamp=>{
+      if(!this.last)this.last=stamp;
+      const dt=Math.max(.0001,Math.min(.083,(stamp-this.last)*.001));
+      this.last=stamp;
+      if(!this.modal && !document.hidden)this.tick(dt);
+      window.requestAnimationFrame(this.frame);
+    };
+  }
+  async start() {
+    this.display=createRenderer(this.canvas);
+    this.resize();
+    await loadArt(GAME_ART);
+    this.room=makeRoom();
+    this.bind();
+    this.menu();
+    this.tick(0);
+    window.reverieDesktop?.ready();
+    if(__TEST__){
+      window.game=this;
+      if(location.search.includes('manual')){
+        window.runFor=(seconds,draw=true)=>{
+          for(let t=0;t<seconds-1e-6;t+=1/60)if(!this.modal)this.tick(Math.min(1/60,seconds-t),false);
+          if(draw)this.draw();
+        };
+        return;
+      }
+    }
+    requestAnimationFrame(this.frame);
+  }
+  resize() {
+    this.cam.aspect=innerWidth/Math.max(1,innerHeight);this.cam.updateProjectionMatrix();
+    this.display.resize(innerWidth,innerHeight,this.opts.quality);
+    if(this.w && this.modal)this.draw();
+  }
+  audioSync(){
+    this.audio.muted=this.opts.muted;this.audio.volume=this.opts.volume/100;
+    this.audio.music=this.opts.music;this.audio.set();
+  }
+  setting(key) {
+    this.audioSync();
+    storage.write('prefs',this.opts);
+    if(key==='quality')this.resize();
+    if(key==='volume' || key==='music')this.audio.start();
+  }
+  bind(){
+    const doc=document, canvas=this.canvas;
+    window.addEventListener('resize',()=>this.resize());
+    doc.addEventListener('visibilitychange',()=>{
+      this.last=0;
+      if(doc.hidden) {
+        this.loseFocus();this.audio.pause();
+      }else if(!this.modal && this.audio.ctx)this.audio.start();
+    });
+    window.addEventListener('blur',()=>this.loseFocus());
+    window.reverieDesktop?.whenInactive(()=>this.loseFocus());
+    canvas.addEventListener('webglcontextlost',e=>{
+      e.preventDefault();this.loseFocus();
+      this.ui.error('画面连接已中断，请重新加载。');
+    });
+    canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    // The window preview intentionally leaves the system cursor free.
+    if(this.previewMode){
+      let last=null;
+      const clear=()=>{last=null;};
+      canvas.addEventListener('mouseleave',clear);
+      window.addEventListener('blur',clear);
+      canvas.addEventListener('mousemove',e=>{
+        if(this.modal||this.phase!=='play'){clear();return;}
+        if(last)this.pilot.look(e.clientX-last.x,e.clientY-last.y,this.opts.sensitivity*1.35);
+        last={x:e.clientX,y:e.clientY};
+      });
+    }
+    canvas.addEventListener('mousedown',e=>{
+      if(this.modal||e.button!==0)return;
+      e.preventDefault();
+      if(this.phase==='intro'){
+        if(this.mouse.failed)this.capture();
+        this.opening.advance(this.time);return;
+      }
+      if(this.phase!=='play')return;
+      if(!this.previewMode&&!this.locked&&!this.keyboardLook){this.capture();return;}
+      useTarget(this,'click');
+    });
+    doc.addEventListener('keydown',e=>{
+      if((e.altKey && e.code==='Enter') || e.code==='F11'){
+        if(!window.reverieDesktop && document.fullscreenEnabled){
+          e.preventDefault();
+          if(!e.repeat)this.action('fullscreen');
+        }
+        return;
+      }
+      if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(e.code==='Escape'){
+        if(e.repeat)return;
+        if(this.modal)this.action('back');
+        else if(this.active())this.openModal('pause');
+        return;
+      }
+      if(this.modal || !this.active())return;
+      if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','KeyE'].includes(e.code))e.preventDefault();
+      if(e.repeat)return;
+      if(this.phase==='intro'){
+        if(e.code==='Space')this.opening.advance(this.time,true);
+        else if(e.code==='Enter')this.opening.advance(this.time);
+      }else if(this.phase==='play'){
+        if(e.code==='KeyE')useTarget(this,'E');
+        else if(e.code==='KeyH'&&this.state.area==='forest'){
+          this.pilot.senseUntil=this.time+8;this.audio.play('hello');
+          this.ui.feedback(this.opts.guides?'星光会指向最近的目标':'可在游戏设置中开启目标指引',this.time);
+        }
+        else if(e.code==='Enter')useTarget(this,'click');
+        else this.pilot.keys.add(e.code);
+      }
+    });
+    doc.addEventListener('keyup',e=>this.pilot.keys.delete(e.code));
+  }
+  get locked(){return this.mouse.locked;}
+  requireMouse(){
+    // A blocked embedded preview may still play the whole opening. Never
+    // silently run camera control with a cursor that can leave the window.
+    if(this.phase==='play'&&!this.modal&&!this.keyboardLook)this.openModal('capture');
+  }
+  capture() {
+    this.keyboardLook=false;
+    if(!this.previewMode)this.mouse.capture();
+  }
+  active(){return this.phase==='intro'||this.phase==='play'||this.phase==='transfer';}
+  loseFocus(){
+    this.pilot.clear();
+    if(!this.modal&&this.active())this.openModal('pause');
+  }
+  openModal(panel){
+    this.modal=panel;
+    this.ui.modal(panel,this.phase==='intro'?'晨光卧室 · 开场':AREAS[this.state.area].name);
+    if(panel){
+      this.pilot.clear();this.mouse.release();
+    }else this.last=0;
+  }
+  action(a) {
+    if(this.phase==='loading')return;
+    this.audio.start();
+    if(a!=='audio'&&a!=='play'&&a!=='restart')this.audio.play('ui');
+    switch(a){
+      case 'audio':
+        if(!this.opts.volume){this.opts.volume=48;this.opts.muted=false;}
+        else this.opts.muted=!this.opts.muted;
+        this.setting('muted');this.ui.syncPrefs();
+        break;
+      case 'fullscreen':
+        if(window.reverieDesktop)window.reverieDesktop.toggle();
+        else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+        else document.documentElement.requestFullscreen?.().catch(()=>{});
+        break;
+      case 'quit':window.reverieDesktop?.quit();break;
+      case 'controls':case 'settings':this.openModal(a);break;
+      case 'new':this.openModal('confirm');break;
+      case 'back':
+        if(['pause','ending','chapter'].includes(this.modal)){this.action('resume');}
+        else this.openModal(this.active()?'pause':null);
+        break;
+      case 'resume':this.openModal(null);this.capture();break;
+      case 'woods':this.openModal(null);this.capture();this.transfer('woods');break;
+      case 'trial':
+        this.trial=true;this.openModal(null);this.capture();
+        this.state=forestTrial();this.setWorld('forest');this.enterWorld(true,true);
+        this.audio.play('start');break;
+      case 'keyboard':
+        this.keyboardLook=true;this.openModal(null);
+        this.ui.tipUntil=this.time+14;
+        break;
+      case 'menu':this.menu();break;
+      case 'restart':this.saved=null;storage.write('save',null);this.begin();break;
+      case 'play':
+        if(this.saved){
+          this.openModal(null);
+          this.state={...this.saved};
+          this.setWorld(this.state.area);
+          this.capture();
+          this.enterWorld(false,true);this.audio.play('hello');
+        }else this.begin();
+        break;
+    }
+  }
+  save(){
+    if(this.trial)return;
+    this.saved={...this.state};storage.write('save',this.saved);
+  }
+  change(action) {
+    const next=step(this.state,action);
+    if(next===this.state)return false;
+    this.state=next;
+    this.save();this.ui.goal(next);
+    return true;
+  }
+  setWorld(name) {
+    const s=this.state;
+    if(name==='garden'&&!this.garden)this.garden=makeGarden();
+    if(name==='forest'&&!this.forest)this.forest=makeForest();
+    if(name==='house'&&!this.house)this.house=makeTreeRoom();
+    this.w=this[name];
+    this.display.shadows();
+    this.audio.garden=name==='garden';this.audio.forest=name==='forest';this.audio.set();
+    this.w.flight=null;
+    if(name==='room'){
+      bookRest(this.w);
+      this.w.door.open=s.door?1:0;
+      this.w.door.unlock=s.apple==='plated'?1:0;
+      this.w.apple.position.copy(s.apple==='plated'?onPlate:onDesk);
+      this.w.apple.scale.setScalar(1);this.w.apple.quaternion.identity();
+      this.w.lampOn=true;this.w.toggleLamp(true);this.w.lampLight.intensity=1.7;
+      this.w.globeSpeed=0;
+    }else if(name==='garden')for(const b of this.w.bells)b.rungAt=-10;
+    else if(name==='forest')this.w.restore(s);
+  }
+  menu(){
+    this.phase='title';this.openModal(null);this.mouse.release();this.keyboardLook=false;
+    this.menuTime=0;this.trial=false;this.state=fresh();this.setWorld('room');this.opening=null;
+    this.ui.screen('title',this.saved);
+    this.pilot.clear();
+  }
+  begin() {
+    this.openModal(null);
+    this.state=fresh();this.setWorld('room');this.phase='intro';
+    this.ui.screen('intro');this.capture();
+    this.opening=new Opening(this.w,this.cam,this.ui,this.audio,()=>{
+      this.opening=null;this.enterWorld(false,true);this.save();
+    },this.opts.motion);
+    this.fx=this.opening.tick(0,this.time);
+  }
+  enterWorld(viaDoor=false,tips=false) {
+    this.phase='play';this.pilot.spawn(this.w,viaDoor,this.arrival);this.arrival=null;
+    this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor);
+    this.pilot.tick(this,.00001);
+    this.fx={};
+    if(this.mouse.failed)this.requireMouse();
+  }
+  transfer(action){
+    if(this.phase!=='play'||step(this.state,action)===this.state)return;
+    this.pilot.clear();this.phase='transfer';
+    this.transition={action,elapsed:0,switched:false};
+    this.ui.screen('transfer');$('transfer').style.opacity='0';this.audio.play('start');
+  }
+  travel(dt) {
+    const t=this.transition;t.elapsed+=dt;
+    const now=t.elapsed;
+    $('transfer').style.opacity=String(range(now,0,.611)*(1-range(now,1.016,1.885)));
+    if(!t.switched){
+      this.cam.translateZ(-.553*dt);
+      if(now>.648){
+        t.switched=true;this.change(t.action);this.setWorld(this.state.area);
+        this.arrival=t.action;this.pilot.spawn(this.w,true,t.action);this.last=0;
+      }
+    }
+    this.w.book?.tick(this.time,{magic:.57});
+    if(now>1.89){this.transition=null;this.enterWorld(true,false);}
+  }
+  tick(dt,draw=true) {
+    this.time+=dt;this.audio.tick();
+    this.fx={};
+    switch(this.phase){
+      case 'title':
+        this.menuTime+=dt;
+        titlePose(this.w,this.cam,this.menuTime,this.opts.motion?1:0);
+        this.fx={dof:3.26,focal:1.869};break;
+      case 'intro':{
+        const fx=this.opening.tick(dt,this.time);
+        if(this.phase==='intro')this.fx=fx;
+        break;
+      }
+      case 'play':
+        this.pilot.tick(this,dt);break;
+      case 'transfer':this.travel(dt);break;
+    }
+    for(const update of this.w.updates)update(this.time,dt,this.state);
+    if(draw)this.draw();
+  }
+  draw(){this.display.render(this.w.scene,this.cam,this.fx);}
+}
+
+const game=new Game();
+game.start().catch(error=>{
+  console.error(error);
+  game.ui.error('游戏未能启动。请使用支持 WebGL 2 的新版 Chrome 或 Edge，开启硬件加速后再试。');
+});
