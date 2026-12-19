@@ -4,6 +4,7 @@ import {woodland,sites,terrain,stone,trunk} from './woodland.js';
 import {entrance} from './treehouse.js';
 import {particles} from './magic.js';
 import {colors} from './story.js';
+import {keeper,crystalSeal} from './keeper.js';
 import {range,seeded,mix} from './motion.js';
 export {makeTreeRoom} from './treehouse.js';
 
@@ -79,16 +80,18 @@ function fragment(w,k,x,z){
   const gem=crystal(anchor,k);
   const pulse=glow(anchor,0,0,0,2.42,colors[k],.48);
   const dust=particles(anchor,46,[1.11,1.82,1.11],233+k*266,true);
-  const item=w.item('gem'+k,x,y+1.211,z,.86,1.038,.862,2.86);
-  const effect={picked:-30,anchor};w.pieces.push(effect);
+  w.item('gem'+k,x,y+1.211,z,.924,1.124,.924,2.86);
+  const seal=crystalSeal(anchor,k);
+  const effect={picked:-30,seal};w.pieces.push(effect);
   w.updates.push((t,dt,s)=>{
     const age=t-effect.picked,done=!!(s.shards&(1<<k));
     anchor.visible=!done||age<.68;
     if(!anchor.visible)return;
+    const reveal=seal.tick(t,dt,s);
     const take=done?range(age,0,.49):0;
     gem.position.y=.102*sin(t*1.57+k)+.481*take;
     gem.rotation.y=t*1.003+k;gem.rotation.z=.108*sin(t+k*4);
-    gem.scale.setScalar(1-take);
+    gem.scale.setScalar((1-take)*(.702+.298*reveal));
     pulse.material.opacity=done?.94*(1-range(age,.087,.62)):.34+.14*sin(3*t+k);
     pulse.scale.setScalar(done?1.6+take*2.36:2.24);
     dust.tick(t,done?1-take:1);
@@ -168,10 +171,10 @@ function returnGate(w){
 export function makeForest(){
   const w=zone('forest',[14.67,16.8]);
   w.pieces=[];w.pick=(k,t)=>{w.pieces[k].picked=t;};
-  woodland(w);entrance(w);returnGate(w);
+  woodland(w);entrance(w);returnGate(w);keeper(w);
   sites.forEach(([x,z],k)=>fragment(w,k,x,z));starTable(w);
   w.restore=s=>{
-    for(const e of w.pieces)e.picked=-30;
+    for(const e of w.pieces){e.picked=-30;e.seal.sync(s);}
     w.treeGate.open=Number(s.unlocked);w.crafted=-30;w.busyUntil=-1;
   };
   batch(w.statics);return w;

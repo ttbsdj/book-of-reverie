@@ -176,3 +176,18 @@ input[type=checkbox]:checked:before{transform:translateX(1.16em);background:#fff
 @media(max-height:550px){.corner-actions{gap:7px}.corner-actions .circle{width:32px;height:32px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}#arrive{animation:none;opacity:0}}
 noscript{position:absolute;inset:25%;text-align:center;z-index:10}
+#checkVersion{padding:0 1.14em;gap:.57em;border:1px solid #ffe4a475;border-radius:3em;color:#ffedbf;background:#0e1c28bb;font-size:clamp(13px,1.05vw,20px);letter-spacing:.1em;backdrop-filter:blur(9px)}
+#checkVersion:hover{border-color:#ffdf95;background:#182f41}
+#checkVersion .ico{width:1.25em;height:1.25em}
+#updates{background:none;overflow:visible;border:none;padding:0;width:min(92%,30em);font-size:clamp(15px,min(1.26vw,2.45vh),21px);color:var(--paper);margin:auto}
+#updates::backdrop{background:#061121b2;backdrop-filter:blur(11px)}
+#updates article{width:100%;padding:2em 2.4em}
+#closeUpdate{position:absolute;right:1em;top:1em;width:2.3em;height:2.3em;font-size:1em;z-index:2}
+#updateHeading{margin-top:.47em}
+#buildInfo{color:#e2c189;font-size:.82em;letter-spacing:.12em;margin:1em auto}
+#updateNote{white-space:pre-line;word-break:break-word;margin:1.15em auto 1.6em}
+#updateAction .inside{letter-spacing:.13em}
+#downloadBar{display:block;width:100%;height:.63em;accent-color:#eec572;margin:-.36em 0 1.58em}
+#releasePage{font:normal .79em var(--sans);color:var(--gold)}
+@media(max-width:650px){#checkVersion span{display:none}#checkVersion{width:40px;padding:0}}
+@media(max-height:550px){#updates article{padding:1em 1.6em}#updates .panel-crest{display:none}#checkVersion{font-size:12px}}

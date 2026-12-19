@@ -25,7 +25,12 @@ export const AREAS = {
     name:'萤光秘林',number:'01',chapter:'第 一 关',
     complete:s=>s.shards===31 && s.key && s.unlocked,
     goal(s){
-      if(s.shards!==31)return ['shards','寻找遗失的水晶　'+countShards(s)+' / 5'];
+      if(!s.feather)return ['keeper','与林间的守林鸮栗羽交谈'];
+      if(s.shards!==31){
+        const free=crystals.findIndex((_,i)=>(s.unsealed&~s.shards)&(1<<i));
+        return free<0 ? ['shards','解开封印，收集水晶　'+countShards(s)+' / 5']
+          : ['gem'+free,'拾取已解封的'+crystals[free]+'水晶'];
+      }
       if(!s.key)return ['forge','在树屋前的星台拼合钥匙'];
       return ['oak',s.unlocked?'穿过门槛，进入树屋':'用水晶钥匙打开树屋'];
     }
@@ -40,7 +45,7 @@ export const AREAS = {
 export const crystals=['晨露','暮霞','新叶','流萤','月影'];
 export const colors=['#47efff','#ff8eac','#70ffac','#ffc65e','#c596ff'];
 export const countShards=s=>crystals.filter((_,i)=>s.shards&(1<<i)).length;
-export const fresh = () => ({ area: 'room', apple: 'desk', door: false, bells: 0, ended: false,shards:0,key:false,unlocked:false,complete:false });
+export const fresh = () => ({ area: 'room', apple: 'desk', door: false, bells: 0, ended: false,feather:false,unsealed:0,shards:0,key:false,unlocked:false,complete:false });
 export const forestTrial=()=>({...fresh(),area:'forest',apple:'plated',door:true,bells:7,ended:true});
 export function restore(raw) {
   if (!raw) return null;
@@ -56,7 +61,13 @@ export function restore(raw) {
     if(!Number.isInteger(shards)||shards<0||shards>31||[key,unlocked,complete].some(b=>typeof b!=='boolean'))return null;
     if((s.area==='forest'||s.area==='house'||shards)&&!s.ended)return null;
     if(key&&shards!==31 || unlocked&&!key || (s.area==='house'||complete)&&!unlocked)return null;
-    return { area: s.area, apple: s.apple, door: s.door, bells: s.bells, ended: s.ended,shards,key,unlocked,complete };
+    // In 1.0 picked crystals had no seals. Keep those picks and make all
+    // remaining crystals playable without forcing a return to the entrance.
+    const legacy=!Object.hasOwn(s,'feather')&&!Object.hasOwn(s,'unsealed');
+    const feather=legacy?!!shards:s.feather,unsealed=legacy?shards:s.unsealed;
+    if(typeof feather!=='boolean'||!Number.isInteger(unsealed)||unsealed<0||unsealed>31)return null;
+    if((feather&&!s.ended)||(unsealed&&!feather)||(shards&~unsealed))return null;
+    return { area: s.area, apple: s.apple, door: s.door, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete };
   } catch { return null; }
 }
 
@@ -77,9 +88,14 @@ export function step(s, action) {
     if (action === 'return') return { ...s, area: 'room' };
   }
   if(s.area==='forest'){
+    if(action==='keeper'&&!s.feather)return {...s,feather:true};
+    if(s.feather&&/^seal[0-4]$/.test(action)){
+      const bit=1<<Number(action[4]);
+      if(!(s.unsealed&bit))return {...s,unsealed:s.unsealed|bit};
+    }
     if(/^gem[0-4]$/.test(action)){
       const bit=1<<Number(action[3]);
-      if(!(s.shards&bit))return {...s,shards:s.shards|bit};
+      if((s.unsealed&bit)&&!(s.shards&bit))return {...s,shards:s.shards|bit};
     }
     if(action==='forge'&&s.shards===31&&!s.key)return {...s,key:true};
     if(action==='unlock'&&s.key&&!s.unlocked)return {...s,unlocked:true};

@@ -8,7 +8,10 @@ const cross=['take','place','open','enter'];
 test('the prologue, the five crystals, the key and the treehouse have independent gates',()=>{
   const g=run(...cross,'bell1','bell2','bell0');
   assert.equal(step(g,'woods'),g);
-  const f=step(step(g,'finish'),'woods');
+  const forest=step(step(g,'finish'),'woods');
+  assert.equal(step(forest,'seal0'),forest);
+  assert.equal(step(forest,'gem0'),forest);
+  const f=step(forest,'keeper');
   assert.equal(f.area,'forest');
   let permutations=0;
   function visit(s,remaining){
@@ -18,7 +21,11 @@ test('the prologue, the five crystals, the key and the treehouse have independen
     if(remaining.length){
       assert.equal(step(s,'forge'),s);
       for(const i of remaining){
-        const t=step(s,'gem'+i);
+        assert.equal(step(s,'gem'+i),s);
+        const marked=step(s,'seal'+i);
+        assert.deepEqual(restore(JSON.stringify(marked)),marked);
+        assert.equal(step(marked,'seal'+i),marked);
+        const t=step(marked,'gem'+i);
         assert.equal(step(t,'gem'+i),t);
         visit(t,remaining.filter(n=>n!==i));
       }
@@ -38,8 +45,23 @@ test('the prologue, the five crystals, the key and the treehouse have independen
   }
   visit(f,[0,1,2,3,4]);
   assert.equal(permutations,120);
-  for(const invalid of [{key:true},{unlocked:true},{complete:true},{shards:32},{shards:-1},{area:'house'}])
+  for(const invalid of [{key:true},{unlocked:true},{complete:true},{shards:32},{shards:-1},{area:'house'},
+    {shards:1,unsealed:2},{unsealed:1,feather:false},{unsealed:32},{unsealed:-1},{feather:'false'}])
     assert.equal(restore(JSON.stringify({...f,...invalid})),null);
+});
+
+test('a pre-seal save keeps earned crystals but cannot bypass any new puzzle',()=>{
+  const old={area:'forest',apple:'plated',bells:7,door:true,ended:true,shards:18,key:false,complete:false,unlocked:false};
+  const s=restore(JSON.stringify(old));
+  assert.equal(s.feather,true);assert.equal(s.unsealed,18);assert.equal(s.shards,18);
+  assert.equal(step(s,'gem0'),s);
+  assert.equal(step(s,'gem1'),s);
+  assert.equal(step(s,'forge'),s);
+  const end=restore(JSON.stringify({...old,area:'house',shards:31,key:true,complete:true,unlocked:true}));
+  assert.equal(end.complete,true);assert.equal(end.unsealed,31);
+  assert.equal(restore(JSON.stringify({...old,shards:0})).feather,false);
+  const partial=step(s,'seal3');
+  assert.deepEqual(step(step(partial,'garden'),'woods'),partial);
 });
 
 test('nothing opens the bedroom until the apple is on the plate',()=>{

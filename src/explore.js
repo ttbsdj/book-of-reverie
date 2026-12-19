@@ -2,6 +2,7 @@ import * as T from 'three';
 import { V, PI } from './geometry.js';
 import { walkVector, move, clamp, mix, damp, range, smooth } from './motion.js';
 import { AREAS, bookClue, crystals, countShards } from './story.js';
+import { titles } from './seals.js';
 import { onDesk, onPlate } from './room.js';
 import { bookRest, spawnPose } from './opening.js';
 
@@ -17,7 +18,13 @@ const observations={
 };
 
 export function targetAction(id,s,w){
-  if(id.startsWith('gem'))return ['E','拾取'+crystals[Number(id[3])]+'水晶'];
+  if(id==='keeper')return [click,'与栗羽交谈'];
+  if(id.startsWith('gem')){
+    const k=Number(id[3]);
+    if(!s.feather)return [click,'查看封印'];
+    if(!(s.unsealed&(1<<k)))return [click,titles[k]+' · 解封'];
+    return ['E','拾取'+crystals[k]+'水晶'];
+  }
   if(id==='forge')return s.shards===31&&!s.key?['E','拼合水晶钥匙']:[click,'查看星台'];
   if(id==='oak')return [click,s.unlocked?'进入树屋':s.key?'使用水晶钥匙':'查看树屋门锁'];
   if(id==='outside')return [click,'回到萤光秘林'];
@@ -43,17 +50,30 @@ export function useTarget(g,button) {
   const item=pilot.aimed;
   if(!item) {
     if(pilot.far)ui.feedback('再靠近一些',time,1.46);
-    else if(button==='E')ui.feedback(s.area==='forest'&&s.shards!==31?'靠近水晶，用准星瞄准后按 E':s.apple==='held'?'对准圆桌上的白瓷盘':'对准可拾取的物品',time,1.76);
+    else if(button==='E')ui.feedback(s.area==='forest'&&s.shards!==31?'先用左键解封，再对准水晶按 E':s.apple==='held'?'对准圆桌上的白瓷盘':'对准可拾取的物品',time,1.76);
     return;
   }
   const id=item.id;
   const describe=(title,msg)=>ui.describe(title,msg,time);
+  if(id==='keeper'){
+    if(button==='E')ui.feedback('对准栗羽，按鼠标左键交谈',time);
+    else g.rites.talk();
+    return;
+  }
   if(id.startsWith('gem')){
     const k=Number(id[3]);
+    if(!s.feather){
+      audio.play('lock');pilot.senseUntil=time+8;
+      describe('一枚羽毛的刻痕','入口的守林鸮也许知道，怎样才能解开这层封印。');return;
+    }
+    if(!(s.unsealed&(1<<k))){
+      if(button==='E'){audio.play('lock');ui.feedback('水晶仍有封印，按鼠标左键解谜',time);return;}
+      g.rites.open(k);return;
+    }
     if(button!=='E'){describe(crystals[k]+'水晶','手心感到一阵暖意。按 E 收起这枚碎片。');return;}
     if(g.change(id)){
       w.pick(k,time);audio.play('crystal',k);ui.inspectUntil=0;
-      ui.feedback(s.shards!==(31^(1<<k))?'已拾取'+crystals[k]+'水晶　'+countShards(g.state)+' / 5':'水晶已集齐，去树屋前的星台拼合钥匙',time,3);
+      ui.feedback(g.state.shards!==31?'已拾取'+crystals[k]+'水晶　'+countShards(g.state)+' / 5':'水晶已集齐，去树屋前的星台拼合钥匙',time,3);
     }
     return;
   }
@@ -198,7 +218,8 @@ export class Pilot {
     if(this.stride>.735){audio.play('step');this.stride%=.735;}
     this.amplitude=damp(this.amplitude,opts.motion?Math.min(1,traveled/Math.max(dt,.001)/speed):0,8,dt);
     cam.position.copy(this.pos);cam.position.y+=Math.sin(this.phase*2)*.019*this.amplitude;
-    if(wood)cam.position.y+=w.terrain(this.pos.x,this.pos.z);
+    if(wood){cam.position.y+=w.terrain(this.pos.x,this.pos.z);w.watch(cam);}
+    if(w.name==='garden')audio.water(Math.hypot(this.pos.x,this.pos.z),s.bells===7);
     cam.rotation.set(this.pitch,this.yaw,.0032*Math.sin(this.phase)*this.amplitude,'YXZ');
     if(w.name==='room'){
       bookRest(w);
@@ -268,7 +289,8 @@ export class Pilot {
     const o=w.items.find(obj=>obj.id===id);
     if(!o){ui.mark(cam,null);return;}
     const pos=o.pos.clone();pos.y+=({apple:.218,plate:.208,door:.625,journal:.382}[id]??.48);
-    if(id.startsWith('gem'))pos.y+=.45;
-    ui.mark(cam,pos,({apple:'苹果',plate:'瓷盘',door:'房门',journal:'魔法书',forge:'星台',oak:'树屋'})[id]||(id.startsWith('gem')?'水晶':'风铃'));
+    if(id.startsWith('gem'))pos.y+=.271;
+    if(id==='keeper')pos.y+=.4;
+    ui.mark(cam,pos,({apple:'苹果',plate:'瓷盘',door:'房门',journal:'魔法书',forge:'星台',oak:'树屋',keeper:'栗羽'})[id]||(id.startsWith('gem')?crystals[Number(id[3])]+'水晶':'风铃'));
   }
 }

@@ -7,11 +7,12 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 process.chdir(root);
 const mode=process.argv[2]||'release';
+const gameVersion=JSON.parse(await readFile('package.json','utf8')).version;
 const lab=mode==='lab';
 const dev=mode!=='release';
 const assets={};
 await mkdir('tmp/maps',{recursive:true});
-for (const name of ['pages','sky','rug','woodland','canopy','moss','bark','fern','blooms','soil']){
+for (const name of ['pages','sky','rug','woodland','canopy','moss','bark','fern','blooms','soil','paradise','wisteria','sakura','roses','mosaic']){
   const file='assets/'+name+'.png',cache='tmp/maps/'+name+'.webp';
   const valid=await stat(cache).catch(()=>null);
   const webp=valid&&valid.mtimeMs>(await stat(file)).mtimeMs?await readFile(cache):await sharp(file)
@@ -23,7 +24,7 @@ const {outputFiles}=await build({
   entryPoints:[lab?'tmp/lab.js':'src/main.js'],
   bundle:true,format:'iife',platform:'browser',target:'es2020',
   charset:'utf8',minify:!dev,legalComments:'none',write:false,
-  define:{ __TEST__:dev?'true':'false' }
+  define:{ __TEST__:dev?'true':'false', __GAME_VERSION__:JSON.stringify(gameVersion) }
 });
 const js=outputFiles[0].text;
 const css=lab?'body{margin:0;background:#161628}canvas{display:block}':await readFile('src/style.css','utf8');

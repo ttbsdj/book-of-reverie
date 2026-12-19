@@ -28,6 +28,12 @@ export class Soundscape {
       cut.type='lowpass';cut.frequency.value=560;
       breeze.connect(cut);cut.connect(this.wind);this.wind.connect(this.bgm);this.wind.gain.value=.018;
       breeze.start();
+      const stream=c.createBufferSource(),splash=c.createBiquadFilter();
+      stream.buffer=buffer;stream.loop=true;stream.playbackRate.value=.83;
+      splash.type='bandpass';splash.frequency.value=2130;splash.Q.value=.58;
+      this.fountain=c.createGain();this.fountain.gain.value=0;
+      stream.connect(splash);splash.connect(this.fountain);this.fountain.connect(this.bgm);
+      stream.start(0,.613);this.nextDrop=0;
     }
     if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     this.set();
@@ -38,6 +44,16 @@ export class Soundscape {
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,t,.042);
     this.bgm.gain.setTargetAtTime(this.music?1:0,t,.16);
     this.wind.gain.setTargetAtTime(this.forest?.106:this.garden?.057:.017,t,.55);
+    if(!this.garden)this.fountain.gain.setTargetAtTime(0,t,.14);
+  }
+  water(distance,awake){
+    if(!this.ctx||!this.garden||!this.music)return;
+    const t=this.ctx.currentTime;
+    if(t<this.nextDrop)return;
+    const amplitude=Math.min(1,2.2/Math.max(1.5,distance));
+    this.nextDrop=t+.14+Math.random()*.31;
+    this.fountain.gain.setTargetAtTime(amplitude*(awake?.04:.023),t,.16);
+    this.tone(720+Math.random()*688,0,.097,.007*amplitude,'sine',.004,1.37,true);
   }
   pause() {this.ctx?.suspend().catch(()=>{});}
   tone(hz,delay=.001,duration=1,gain=.096,type='sine',attack=.018,slide=1,bgm=false) {
@@ -110,6 +126,11 @@ export class Soundscape {
       case 'door': this.noise(385,.93,.177);this.tone(146,.03,.805,.153,'sine',.02,.5);
         [57,64,69,73,76,81].forEach((a,i)=>this.bell(a,.057+i*.14,.102));break;
       case 'chime': this.bell([69,73,76][n],0,.171);this.bell([81,85,88][n],.07,.078);break;
+      case 'keeper':
+        this.tone(486,0,.28,.111,'sine',.064,.81);this.tone(400,.245,.292,.093,'sine',.043,.82);break;
+      case 'echo': this.bell([60,64,67,72][n],0,.172);break;
+      case 'rune':
+        this.noise(700,.106,.085);this.bell([72,69,71,76,79][n],.052,.053);break;
       case 'crystal':this.bell([69,73,76,78,81][n],0,.15);this.bell([81,85,88,90,93][n],.09,.084);break;
       case 'forge':[57,64,69,73,76,78,81,85,88,93].forEach((a,i)=>this.bell(a,.178*i,.11));break;
       case 'end': [57,62,66,69,74,78,81,86].forEach((a,i)=>this.bell(a,.089+i*.183,.116));break;

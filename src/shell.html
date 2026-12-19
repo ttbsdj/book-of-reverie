@@ -65,10 +65,29 @@
   <div class="menu-chapter"><svg class="ico"><use href="#gem"/></svg><span id="saveLabel">序章　晨光卧室</span></div>
 </section>
 <div class="corner-actions" id="quick" hidden>
+  <button id="checkVersion" title="检查更新" aria-label="检查更新">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M20.5 10a8.6 8.6 0 0 0-15.3-3L3 10m0-6v6h6M3.5 14a8.6 8.6 0 0 0 15.3 3l2.2-3m0 6v-6h-6"/></svg><span>检查更新</span>
+  </button>
   <button class="circle" title="声音" aria-label="切换声音" data-do="audio"><svg class="ico"><use id="speakerIcon" href="#speaker"/></svg></button>
   <button class="circle" title="切换全屏 (F11)" aria-label="切换全屏" id="fullButton" data-do="fullscreen"><svg class="ico"><use id="fullIcon" href="#full"/></svg></button>
   <button class="circle" title="退出游戏" aria-label="退出游戏" id="quitButton" data-do="quit" hidden><svg class="ico"><use href="#quit"/></svg></button>
 </div>
+<dialog id="updates" aria-labelledby="updateHeading">
+  <article>
+    <button id="closeUpdate" class="circle" aria-label="关闭更新"><svg class="ico"><use href="#close"/></svg></button>
+    <div class="panel-crest"><i></i><svg class="ico"><use href="#star"/></svg><i></i></div>
+    <div class="sheet">
+      <h2 id="updateHeading">检查更新</h2>
+      <div id="buildInfo"></div>
+      <p id="updateNote" class="brief" role="status"></p>
+      <progress id="downloadBar" max="100" hidden></progress>
+      <div class="stack">
+        <button id="updateAction" class="primary"><span class="inside"></span></button>
+        <button id="releasePage">查看 GitHub 发布页</button>
+      </div>
+    </div>
+  </article>
+</dialog>
 <section id="intro" class="stage ingame" hidden>
   <div id="eyes"></div>
   <div class="bars"></div>

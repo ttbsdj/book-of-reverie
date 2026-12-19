@@ -4,18 +4,66 @@ import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
-const p=await browser.newPage({viewport:{width:1366,height:768}});p.setDefaultTimeout(35000);
+const locked=process.argv.includes('--lock'),compact=process.argv.includes('--compact');
+const p=await browser.newPage({viewport:compact?{width:854,height:490}:{width:1366,height:768}});p.setDefaultTimeout(35000);
+const folder='.test-results/forest'+(locked?'-lock':'')+(compact?'-compact':'');
 const errors=[];
 p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
 p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500));});
-await mkdir('.test-results/forest',{recursive:true});
+await mkdir(folder,{recursive:true});
 const run=t=>p.evaluate(t=>runFor(t,false),t);
 const shot=async name=>{
   await p.evaluate(()=>game.draw());await p.waitForTimeout(230);
-  await p.screenshot({path:'.test-results/forest/'+name+'.jpg',quality:94});
+  await p.screenshot({path:folder+'/'+name+'.jpg',quality:94});
 };
 const action=async key=>{if(key==='click'){await p.mouse.down();await p.mouse.up();}else await p.keyboard.press(key);await run(.1);};
 const state=()=>p.evaluate(()=>({...game.state,modal:game.modal,phase:game.phase,id:game.pilot.aimed?.id}));
+const visitOwl=async()=>{
+  await reach('keeper');await shot('01-keeper');await action('click');
+  await p.waitForSelector('#sealLayer.keeper-speech');await shot('01-dialogue');
+  assert.equal(await p.evaluate(()=>document.pointerLockElement===null),true);
+  await p.click('[data-rite=next]');await p.click('[data-rite=next]');await p.click('[data-rite=accept]');
+  await run(.32);assert.equal((await state()).feather,true);
+  if(locked)await p.waitForFunction(()=>game.locked);
+};
+const answers=[
+  [0,1,1,2,2,2,3,3,3,4,4,5,6,8,8,8,9,10,11],
+  [0,2,1,3,1,2,2,0],
+  [10,5,0,1,2,7,6,11,16,17,18,19,14,13,8,9,4],
+  [0,2,4,5,7],[0,0,1,1,1,2,2]
+];
+const solve=async (k,pick=true)=>{
+  await action('e');assert.equal((await state()).shards&(1<<k),0);
+  await action('click');await p.waitForSelector('#sealBoard');
+  assert.equal(await p.evaluate(()=>document.pointerLockElement===null),true);
+  await shot('seal-'+k);
+  const cell=n=>p.locator('#sealBoard [data-cell="'+n+'"]').click();
+  if(k===0){
+    await cell(0);await p.click('[data-rite=reset]');await p.click('[data-rite=hint]');
+    assert.ok((await p.textContent('#sealHint')).length>0);
+    const before=await state();
+    await action('Escape');assert.equal((await state()).unsealed,before.unsealed);
+    if(locked)await p.waitForFunction(()=>game.locked);
+    await action('click');
+  }else if(k===1){
+    await cell(2);
+    assert.ok((await p.textContent('#sealHint')).includes('不同'));
+  }else if(k===2){
+    await cell(16);await p.click('[data-rite=undo]');await cell(10);await cell(15);
+  }
+  for(const n of answers[k])await cell(n);
+  await p.waitForSelector('.seal-win');
+  const after=await state();
+  assert.ok(after.unsealed&(1<<k));assert.equal(after.shards&(1<<k),0);
+  if(k===0)await shot('seal-win');
+  if(!pick)return;
+  await p.click('#sealTake');await run(.68);
+  if(locked)await p.waitForFunction(()=>game.locked);
+  assert.equal((await state()).id,'gem'+k);
+  await action('e');await run(.76);
+  assert.ok((await state()).shards&(1<<k));
+  console.log('Solved and collected',k);
+};
 const reach=async id=>{
   // Compute a route around solid obstacles. Simulate only turning and holding
   // the same W key as the player, never write camera position or quest flags.
@@ -70,18 +118,21 @@ const reach=async id=>{
   assert.equal(outcome.aim,id,JSON.stringify(outcome));
 };
 try{
-  await p.goto(pathToFileURL('tmp/debug.html').href+'?manual');
+  await p.goto(pathToFileURL('tmp/debug.html').href+'?manual'+(locked?'&locktest':''));
   await p.waitForFunction(()=>window.runFor);
   await p.click('#trial');await run(5);await shot('01-trail');
   assert.equal((await state()).area,'forest');
-  assert.equal(await p.evaluate(()=>document.pointerLockElement===null),true);
+  assert.equal(await p.evaluate(()=>!!document.pointerLockElement),locked);
+  await reach('gem0');await action('e');await action('click');
+  assert.equal((await state()).modal,null);assert.equal((await state()).shards,0);
+  await visitOwl();
   await p.keyboard.press('h');await run(.35);assert.ok((await p.isVisible('#marker'))||(await p.isVisible('#offscreen')));
-  await reach('gem0');await shot('02-first');await action('e');await run(.75);
+  await reach('gem0');await shot('02-first');await solve(0);
   assert.equal((await state()).shards,1);
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
   await reach('forge');await action('e');assert.equal((await state()).key,false);
   for(const [idx,k] of [4,2,1,3].entries()){
-    await reach('gem'+k);await shot('03-gem'+k);await action('e');await run(.74);
+    await reach('gem'+k);await shot('03-gem'+k);await solve(k);
     assert.equal((await state()).shards,[17,21,23,31][idx]);
   }
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
@@ -101,6 +152,22 @@ try{
   await reach('journal');await action('click');await run(2.48);
   assert.equal((await state()).area,'forest');assert.equal((await state()).shards,31);
   assert.equal((await state()).complete,true);
-  assert.deepEqual(errors,[]);console.log('PASS forest, both gates, 5 unique gems, key, cabin, return, trial save isolation');
+  assert.deepEqual(errors,[]);console.log('PASS forest, guardian, five independent seals, 5 unique gems, key, cabin, return, trial save isolation');
+  // Only the isolated browser test profile gets this 1.0 fixture. A reload
+  // while the seal is broken but the crystal is unpicked must keep the win.
+  await p.evaluate(()=>localStorage.setItem('reverie.v1.save',JSON.stringify({
+    area:'forest',apple:'plated',bells:7,door:true,ended:true,shards:18,
+    key:false,complete:false,unlocked:false
+  })));
+  const loadGame=async()=>{
+    await p.reload();await p.waitForFunction(()=>window.runFor);
+    await p.click('#play');await run(1);
+    if(locked)await p.waitForFunction(()=>game.locked);
+  };
+  await loadGame();assert.equal((await state()).unsealed,18);
+  await reach('gem0');await solve(0,false);
+  await loadGame();assert.equal((await state()).unsealed,19);assert.equal((await state()).shards,18);
+  await reach('gem0');await action('e');assert.equal((await state()).shards,19);
+  assert.deepEqual(errors,[]);console.log('PASS old save, unsealed progress after reload, pickup');
 }catch(e){console.error(await state());console.error(errors);await shot('failure');throw e;}
 finally{await browser.close();}

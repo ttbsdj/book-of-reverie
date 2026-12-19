@@ -11,7 +11,11 @@ const version='45.5.0';
 const archiveName='electron-v'+version+'-win32-x64.zip';
 const input='tmp/desktop',stage='tmp/win-x64',target=join(stage,'resources/app');
 const name='梦隙之书';
+const game=JSON.parse(await readFile('package.json','utf8'));
+const parts=game.version.split('.').map(Number);
+if(!/^\d+\.\d+\.\d+$/.test(game.version)||parts.some(v=>v>65535))throw Error('Expected a three-part Windows application version');
 for(const dir of [input,stage,target,'dist',join(stage,'locales')])await mkdir(dir,{recursive:true});
+await writeFile('tmp/version.nsh','!define GAME_VERSION "'+game.version+'"\r\n!define GAME_VERSION_QUAD "'+game.version+'.0"\r\n');
 
 async function locate(){
   if(process.env.REVERIE_ELECTRON_ZIP)return resolve(process.env.REVERIE_ELECTRON_ZIP);
@@ -54,8 +58,8 @@ const icons=re.Data.IconFile.from(ico).icons.map(i=>i.data);
 for(const group of re.Resource.IconGroupEntry.fromEntries(res.entries))
   re.Resource.IconGroupEntry.replaceIconsForResource(res.entries,group.id,group.lang,icons);
 for(const info of re.Resource.VersionInfo.fromEntries(res.entries)){
-  info.setFileVersion(1,0,0,0,1033);
-  info.setProductVersion(1,0,0,0,1033);
+  info.setFileVersion(...parts,0,1033);
+  info.setProductVersion(...parts,0,1033);
   for(const loc of info.getAllLanguagesForStringValues())info.setStringValues(loc,{
     FileDescription:name+' · 第一人称解谜冒险',ProductName:name,
     OriginalFilename:name+'.exe',InternalName:'BookOfReverie',CompanyName:'Book of Reverie',
@@ -65,7 +69,9 @@ for(const info of re.Resource.VersionInfo.fromEntries(res.entries)){
 }
 res.outputResource(exe);
 await writeFile(join(stage,name+'.exe'),Buffer.from(exe.generate()));
-for(const file of ['main.cjs','preload.cjs','package.json'])await copyFile(join('desktop',file),join(target,file));
+for(const file of ['main.cjs','preload.cjs','updates.cjs','github.cjs','repository.json'])await copyFile(join('desktop',file),join(target,file));
+const desktopMeta=JSON.parse(await readFile('desktop/package.json','utf8'));
+await writeFile(join(target,'package.json'),JSON.stringify({...desktopMeta,version:game.version},null,2));
 await copyFile('index.html',join(target,'index.html'));
 await copyFile('node_modules/three/LICENSE',join(stage,'LICENSE.three.txt'));
 const removeList=[];

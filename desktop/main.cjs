@@ -65,6 +65,7 @@ async function open(){
     }
   });
   const wc=game.webContents;
+  require('./updates.cjs').register(require('electron'),game,isLocal);
   wc.setWindowOpenHandler(()=>({action:'deny'}));
   wc.on('will-navigate',(e,url)=>{if(url!==origin)e.preventDefault();});
   wc.on('before-input-event',input);

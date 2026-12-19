@@ -1,14 +1,15 @@
 import * as T from 'three';
-import { PI,TAU,V,mat,tex,lit,group,mesh,box,plane,ball,cyl,lathe,ring,bar,curve,star,grid,shade,glow,batch,noCast,zone } from './geometry.js';
-import { clamp, mix, range, seeded, damp } from './motion.js';
+import { PI,TAU,V,mat,group,mesh,box,ball,cyl,lathe,ring,bar,curve,star,shade,glow,batch,noCast,zone } from './geometry.js';
+import { seeded } from './motion.js';
 import { lighting } from './architecture.js';
-import { createBook, particles } from './magic.js';
-import { pot, leaf, vine, bouquet } from './props.js';
+import { particles } from './magic.js';
+import { pot, vine } from './props.js';
+import { fountain } from './wishing-spring.js';
+import { altar,orchard,flowers,hangingGarden,starsAbove,petals,bellCrown } from './cloud-garden.js';
 
 const SIZE=5.65;
-const shell='#f6e5bb',stone='#fff4d6',turq='#328789',slate='#205362',moss='#4a883f';
+const shell='#f6e5bb',stone='#fff4d6',turq='#267c83',slate='#194561';
 const R=seeded(191221);
-const clockwork=()=>mat('#ebfeff',{roughness:.16,metalness:.085});
 function arcade(w) {
   const p=w.statics;
   const tiles=['#f0daba','#efdebd','#ebdebf','#f9eacf','#fcf0d9'];
@@ -19,11 +20,7 @@ function arcade(w) {
     box(p,rim?turq:tiles[Math.floor(R()*5)],x*len,-.032,z*len,len-.008,.069,len-.008,.008);
     if(x<6&&z<6)box(p,slate,(x+.5)*len,.004,(z+.5)*len,.163,.009,.163).rotation.y=PI/4;
   }
-  for(const r of [1.634,1.791,2.228,2.296,4.89,4.95])ring(p,r<2.24?turq:'gold',0,.004,0,r,.016,PI/2,0,TAU,96);
-  for(let i=0;i<32;i++){
-    const a=i*TAU/32;
-    star(p,i%2?'antique':slate,Math.sin(a)*2.004,.011,Math.cos(a)*2.004,i%2?.088:.157,.34,4,.009).rotation.set(-PI/2,a,0,'YXZ');
-  }
+  for(const r of [4.89,4.95])ring(p,'gold',0,.009,0,r,.017,PI/2,0,TAU,96);
   for(let j=0;j<4;j++){
     const g=group(p,0,0,0,j*PI/2);
     const step=SIZE*2/3;
@@ -58,19 +55,7 @@ function arcade(w) {
         a.rotation.z=k*.44;
         box(a,shell,0,0,0,.202,.542,.417,.044);
       }
-      if(!opening) {
-        for(let k=0;k<4;k++){
-          const x0=x+.2+.42*k;
-          const h=3.602+1.399*Math.sqrt(1-((x0-center)/1.89)**2);
-          vine(g,x0,h,-SIZE+.144,.48+R()*.772,k%2?1:-1);
-          const c=['#9a76d1','#b299d9','#8f7bd7','#d597db'][k];
-          const s0=.42+R()*.589;
-          for(let l=0;l<9;l++){
-            const b=(1-l/12)*.116;
-            ball(g,c,x0+Math.sin(l*2.4)*.07,h-.07-l*s0/9,-SIZE+.177+Math.cos(l*2.4)*.067,b,b*1.3,b,7);
-          }
-        }
-      }
+      hangingGarden(g,x,step,SIZE,opening);
       const tx=Math.sin(j*PI/2),tz=Math.cos(j*PI/2);
       w.circle(tz*x-tx*SIZE,-x*tx-tz*SIZE,.365);
     }
@@ -86,92 +71,17 @@ function arcade(w) {
   bar(p,'gold',[0,6.91,0],[0,5.274,0],.024);
   ring(p,'gold',0,4.757,0,.57,.048,0,0);
   star(p,'gold',0,4.749,0,.481,.24,8,.048);
-  for(const k of [-1,1])for(const j of [-1,1]){
-    const x=k*4.53,z=j*4.597;
-    const bed=group(p,x,0,z);
-    cyl(bed,turq,0,.21,0,.948,.42,1.067,12);
-    cyl(bed,stone,0,.451,0,1.018,.112,1.011,12);
-    cyl(bed,'#835b36',0,.515,0,.923,.04,.913,20);
-    w.circle(x,z,1.015);
-    bar(bed,'walnut',[0,.424,0],[.189,2.129,.125],.189,.096);
-    for(let i=0;i<10;i++){
-      const a=i*2.4;const e=[Math.cos(a)*(.41+R()*.47),1.639+R()*1.288,Math.sin(a)*.87];
-      bar(bed,'walnut',[.08,1.27,.092],e,.051,.021);
-      const c=['#418248','#69a449','#9bbc54','#67a659','#4b9660'][i%5];
-      for(let h=0;h<4;h++){
-        const pt=e.map(n=>n+R()*.54-.27);
-        const s=.229+R()*.23;
-        ball(bed,c,...pt,s,s*.944,s,9);
-        if(h<2)ball(bed,'#ff982b',pt[0],pt[1]-s*.71,pt[2]+s*.54,.092,.107,.092,10);
-      }
-    }
-    for(let i=0;i<18;i++){
-      const a=i*2.4;
-      leaf(bed,[0,.519,0],[Math.sin(a)*1.1,.528+R()*.485,Math.cos(a)*1.1],.361,i%2?'#86b443':moss,.67,.33);
-    }
-    for(const i of [-1,1])bouquet(bed,i*.664,.53,.08,.828,6,['#ff9c38','#fffdda','#ee7f87']);
-  }
+  starsAbove(p);
+  for(const k of [-1,1])for(const j of [-1,1])orchard(w,k*4.53,j*4.597);
   for(let i=0;i<4;i++){
     const g=group(p,0,0,0,i*PI/2);
     for(const s of [-1,1]){
       const y=group(g,2.481*s,0,-5.041);
-      pot(y,0,0,0,1.62,'fern',slate);
-      bouquet(y,0,.399,0,1.61,8,['#ffe186','#fff7e5','#ff9fb5']);
+      pot(y,0,0,0,1.62,'none',slate);
+      flowers(y,0,.514,0,.484);
       const pos=y.getWorldPosition(V());w.circle(pos.x,pos.z,.371);
     }
   }
-}
-function fountain(w){
-  const g=w.statics;
-  shade(g,0,.008,0,3.986,3.986,.56);
-  const base=[[0,.009],[1.56,.009],[1.581,.058],[1.551,.171],[1.39,.193],[1.345,.344],[1.406,.405],[1.408,.487],[1.29,.487],[1.288,.136],[0,.136]];
-  lathe(g,stone,0,0,0,base,56);
-  for(const [y,r] of [[.18,1.485],[.319,1.361],[.435,1.417]])ring(g,y===.319?'gold':turq,0,y,0,r,.022,PI/2,0,TAU,64);
-  const waterMat=mat('#3db7bd',{roughness:.216,emissive:'#176f77',emissiveIntensity:.378});
-  cyl(g,waterMat,0,.362,0,1.294,.056,1.294,64);
-  lathe(g,shell,0,.377,0,[[.482,0],[.438,.084],[.196,.166],[.157,.294],[.19,.412],[.274,.453],[.521,.55],[.658,.631],[.681,.699],[.622,.716],[.517,.61],[0,.591]],40);
-  cyl(g,waterMat,0,1.041,0,.62,.083,.618,40);
-  ring(g,'gold',0,1.042,0,.675,.024,PI/2);
-  lathe(g,turq,0,1.064,0,[[.242,0],[.203,.061],[.154,.121],[.184,.158],[.088,.229],[.082,.281],[0,.298]]);
-  const sun=group(w.scene,0,1.903,0);
-  const gem=mesh(sun,new T.OctahedronGeometry(.244),mat('#8ffff0',{emissive:'#28f0e4',emissiveIntensity:.435,roughness:.13,metalness:.355}));
-  gem.scale.y=1.653;
-  ring(sun,'gold',0,0,0,.447,.024);
-  ring(sun,'gold',0,0,0,.475,.011,.56);
-  ring(sun,'polished',0,0,0,.37,.014,-.529);
-  const rays=glow(sun,0,0,0,1.93,'#9bfff5',.38);
-  noCast(sun);
-  const flow=group(w.scene);
-  for(let i=0;i<10;i++){
-    const q=group(flow,0,0,0,TAU*i/10);
-    const m=mat('#c4faff',{transparent:true,opacity:.71,roughness:.12,depthWrite:false});
-    curve(q,m,[[0,1.273,.061],[0,1.565,.331],[0,1.424,.772],[0,.947,.997],[0,.371,1.132]],.016,20);
-    for(let j=0;j<5;j++)ball(q,clockwork(),(R()-.5)*.154,.405+R()*.07,1.132+(R()-.5)*.146,.023,.04,.023,6);
-  }
-  noCast(batch(flow));
-  const dust=particles(w.scene,91,[1.82,1.627,1.83],22,true);
-  dust.mesh.position.y=1.364;
-  const rings=[];
-  for(const r of [.551,.898,1.157]){
-    const o=ring(w.scene,lit('#dcfffe',1,{transparent:true,opacity:.36,depthWrite:false}),0,.396,0,r,.008,PI/2);
-    rings.push(o);
-  }
-  w.updates.push((t,dt,state)=>{
-    const awake=state.bells===7;
-    sun.rotation.y=t*.655;
-    sun.position.y=1.929+Math.sin(t*2.36)*.088;
-    rays.material.opacity=awake?.83:.25;
-    flow.visible=awake;
-    flow.rotation.y=t*.336;
-    flow.scale.y=1+Math.sin(t*4.71)*.014;
-    dust.tick(t,awake?.911:.182);
-    rings.forEach((o,i)=>{
-      const k=.5+.5*Math.sin(t*1.356+i*2);
-      o.scale.setScalar(.922+.147*k);o.material.opacity=(awake?.61:.26)*k;
-    });
-  });
-  w.circle(0,0,1.557);
-  w.item('fountain',0,1.194,0,1.461,2.26,1.461,2.701);
 }
 function addBell(w,index,x,z,clr) {
   const g=group(w.statics,x,0,z,-.21+index*.27);
@@ -187,7 +97,15 @@ function addBell(w,index,x,z,clr) {
   ring(g,turq,0,1.843,0,.427,.098,0,0,PI);
   ring(g,'gold',0,1.858,.026,.353,.031,0,0,PI);
   star(g,'gold',0,2.367,0,.18,.332,4,.042);
-  const hanging=group(w.scene,x,2.213,z);
+  for(const k of [-1,1]){
+    ring(g,'gold',k*.415,.69,0,.087,.016,PI/2);
+    flowers(g,k*.379,.371,0,.216);
+  }
+  bellCrown(g);
+  ring(g,'polished',0,1.84,0,.534,.017,0,0,PI);
+  ring(g,'gold',0,.308,0,.527,.021,PI/2);
+  star(g,'gold',0,.16,.562,.132,.32,8,.02);
+  const hanging=group(w.scene,x,2.213,z,-.21+index*.27);
   bar(hanging,'gold',[0,0,0],[0,-.326,0],.011);
   lathe(hanging,'gold',0,-.469,0,[[0,0],[.191,0],[.192,.031],[.149,.062],[.122,.172],[.083,.209],[0,.219]]);
   for(let i=-2;i<=2;i++){
@@ -196,6 +114,17 @@ function addBell(w,index,x,z,clr) {
   }
   const m=new T.MeshStandardMaterial({color:clr,emissive:clr,emissiveIntensity:.126,roughness:.23,metalness:.227});
   const gem=mesh(hanging,new T.OctahedronGeometry(.167),m,0,-.949,0);gem.scale.y=1.437;
+  gem.add(new T.LineSegments(new T.EdgesGeometry(gem.geometry),new T.LineBasicMaterial({color:'#ffffda',transparent:true,opacity:.88})));
+  ring(hanging,'polished',0,-.446,0,.193,.009,PI/2);
+  ring(hanging,'polished',0,-.329,0,.13,.009,PI/2);
+  for(let i=0;i<8;i++){
+    const a=group(hanging,0,0,0,i*TAU/8);
+    star(a,'polished',0,-.381,.153,.039,.37,4,.006);
+  }
+  cyl(hanging,'gold',0,-.718,0,.026,.108,.012);
+  ball(hanging,'polished',0,-.739,0,.035,.053,.035,10);
+  ball(hanging,'polished',0,-1.17,0,.032,.066,.032,10);
+  glow(hanging,.079,-.902,.117,.279,'#fffde9',.86,'twinkle');
   star(hanging,'gold',0,-1.246,0,.073,.272,4,.026);
   const light=glow(hanging,0,-.928,.164,.96,clr,.585);
   const sparks=particles(hanging,37,[.807,1.1,.732],871*index,true);sparks.mesh.position.y=-.881;
@@ -240,11 +169,7 @@ export function makeGarden() {
   addBell(w,0,-3.123,1.651,'#e4a0ff');
   addBell(w,1,3.478,1.16,'#65ffcc');
   addBell(w,2,1.648,-3.728,'#ff9e57');
-  w.book=createBook(w.scene);w.book.root.position.set(-1.263,1.467,-3.916);w.book.root.rotation.set(-.39,.152,.034);
-  w.item('journal',-1.263,1.386,-3.916,.964,.94,.769,2.322);
-  w.circle(-1.263,-3.916,.532);
-  lathe(w.statics,stone,-1.263,0,-3.916,[[0,0],[.475,0],[.464,.162],[.211,.235],[.162,.718],[.375,.814],[.47,.831],[.464,.941],[0,.941]],12);
-  cyl(w.statics,turq,-1.263,.936,-3.916,.46,.054,.46,12);
+  altar(w);petals(w);
   const dust=particles(w.scene,398,[10.89,4.69,10.89],105);
   dust.mesh.position.y=2.43;w.updates.push(t=>dust.tick(t,.897));
   batch(w.statics);

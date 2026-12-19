@@ -1,4 +1,5 @@
 import * as T from 'three';
+import './updates.js';
 import { loadArt } from './materials.js';
 import { createRenderer } from './render.js';
 import { makeRoom, titlePose, onDesk, onPlate } from './room.js';
@@ -7,6 +8,7 @@ import { makeForest, makeTreeRoom } from './forest.js';
 import { Opening, bookRest } from './opening.js';
 import { Pilot, useTarget } from './explore.js';
 import { MouseLook } from './mouse-look.js';
+import { ForestRites } from './forest-rites.js';
 import { Soundscape } from './audio.js';
 import { $, Interface, loadPrefs, storage } from './ui.js';
 import { fresh, forestTrial, restore, step, AREAS } from './story.js';
@@ -22,6 +24,7 @@ class Game {
     this.audioSync();
     this.canvas=$('world');
     this.ui=new Interface(this.opts,a=>this.action(a),key=>this.setting(key));
+    this.rites=new ForestRites(this);
     this.cam=new T.PerspectiveCamera(66,innerWidth/innerHeight,.035,80);
     this.pilot=new Pilot(this.cam);
     this.keyboardLook=false;
@@ -133,6 +136,7 @@ class Game {
         else if(this.active())this.openModal('pause');
         return;
       }
+      if(this.modal==='rites'){this.rites.key(e);return;}
       if(this.modal || !this.active())return;
       if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','KeyE'].includes(e.code))e.preventDefault();
       if(e.repeat)return;
@@ -167,6 +171,7 @@ class Game {
     if(!this.modal&&this.active())this.openModal('pause');
   }
   openModal(panel){
+    if(this.modal==='rites'&&panel!=='rites')this.rites.close();
     this.modal=panel;
     this.ui.modal(panel,this.phase==='intro'?'晨光卧室 · 开场':AREAS[this.state.area].name);
     if(panel){
@@ -192,6 +197,7 @@ class Game {
       case 'controls':case 'settings':this.openModal(a);break;
       case 'new':this.openModal('confirm');break;
       case 'back':
+        if(this.modal==='rites'){this.rites.leave();break;}
         if(['pause','ending','chapter'].includes(this.modal)){this.action('resume');}
         else this.openModal(this.active()?'pause':null);
         break;
@@ -250,6 +256,7 @@ class Game {
     else if(name==='forest')this.w.restore(s);
   }
   menu(){
+    this.rites.clear();
     this.phase='title';this.openModal(null);this.mouse.release();this.keyboardLook=false;
     this.menuTime=0;this.trial=false;this.state=fresh();this.setWorld('room');this.opening=null;
     this.ui.screen('title',this.saved);

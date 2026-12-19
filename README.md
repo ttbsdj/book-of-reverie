@@ -1,44 +1,76 @@
-# 梦隙之书 1.0
+# 梦隙之书
 
-一款可离线游玩的第一人称 3D 解谜游戏。序章包含晨光卧室、云上花庭，第一关包含萤光秘林、树心阁。这个版本的主线在树屋中结束。魔法书对白使用中文字幕，配有音乐和场景音效。
+一款可以离线游玩的第一人称 3D 解谜游戏。你从晨光卧室醒来，和魔法书一起寻找出口。序章的终点是云上花庭，第一关从萤光秘林开始，在树心阁收尾。
+
+![从云上花庭入口望向莲花泉与圣坛](docs/cloud-garden.jpg)
 
 ## 开始游玩
 
-- Windows 64 位安装包为 dist/梦隙之书-安装包.exe。按向导为当前用户安装，会生成桌面和开始菜单快捷方式。卸载入口位于 Windows 的已安装应用中，存档保留。
-- 免安装版为 dist/梦隙之书.exe，直接双击即可。启动时会临时展开运行文件，请稍候。两种独立版均不需要另外安装浏览器、游戏引擎或 Node.js。发布文件未做数字签名。
-- 窗口试玩版为 dist/梦隙之书-窗口试玩.html，也可打开根目录的 index.html。使用开启硬件加速和 WebGL 2 的 Chrome 或 Edge，鼠标自由进出窗口。窗口版与独立版存档彼此独立。
-- 选择「开始游戏」可以从序章开始。选择「第一关试玩」可跳到森林，进度仅在本次试玩中有效，返回标题后不覆盖主线。正常旅程会在关键任务完成时存档，读档从该区域的入口恢复。独立版数据位于 %APPDATA%\BookOfReverie。
+从[私有发布页](https://github.com/ttbsdj/book-of-reverie/releases/latest)下载。只有获得此仓库访问权限的账号可以看到附件。下载后无需联网即可游玩。
+
+| 版本 | 使用方式 |
+| --- | --- |
+| Setup | Windows 64 位。打开安装向导，点「下一步」，浏览或手动输入空目录，如 `D:\Games\梦隙之书`。只选盘符会自动添加游戏子目录。 |
+| Portable | Windows 64 位。直接运行单文件，首次解包需要一点时间。 |
+| Playtest | 解压并用支持 WebGL 2 的 Chrome 或 Edge 打开 `index.html`，请开启硬件加速。 |
+
+Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从所在区域入口恢复。独立版数据位于 `%APPDATA%\BookOfReverie`。窗口试玩版在浏览器里另存进度。标题页的「第一关试玩」会直接进入森林，本次试玩不会覆盖主线。
 
 ## 操作
 
-| 操作 | 按键 |
-|---|---|
-| 走动 | W、A、S、D |
-| 环顾 | 移动鼠标，也可以用方向键 |
-| 交互、开门、推进对白 | 鼠标左键 |
-| 拾取、放下、拼合 | 对准物品后按 E |
-| 感应最近的水晶 | H，持续 8 秒，需要开启目标指引 |
-| 森林中快跑 | 按住 Shift 走动 |
+| 动作 | 操作方式 |
+| --- | --- |
+| 移动、林中快跑 | WASD，按住 Shift 加速 |
+| 环顾 | 移动鼠标或按方向键 |
+| 对话、开门、解谜 | 鼠标左键 |
+| 拾取、放下、拼合 | 对准物品按 E |
+| 感应林中目标 | H，需要开启目标指引 |
 | 跳过开场 | 空格 |
-| 暂停、释放鼠标 | Esc，继续游戏后独立版重新锁定鼠标 |
-| 全屏、窗口切换 | F11 或 Alt + Enter |
+| 暂停、释放鼠标 | Esc |
+| 独立版全屏切换 | F11 或 Alt + Enter |
 
-独立版首次全屏启动，会记住上次的显示模式。探索时水平转向没有圈数限制，俯仰在接近竖直时停止以避免翻转。切换窗口会暂停游戏。窗口试玩版不请求锁定，鼠标移出画面时停止转向，可用方向键连续转身。
+独立版首次全屏启动，之后记住上次显示模式。探索时鼠标锁在游戏内，水平转向没有圈数限制。窗口试玩版的鼠标可以自由移出画面，也可以用方向键连续转身。
 
-## 剧透提示
+<details>
+<summary>卡关时展开查看路线</summary>
 
-1. 走到卧室窗前，瞄准红苹果按 E。找到圆桌上的白瓷盘，再按 E。左键开门，向前穿过光幕。
-2. 在云上花庭敲响三枚不同的风铃，回到魔法书边，选择「进入第一关」。
-3. 在林中寻找晨露、暮霞、新叶、流萤和月影。留意树桩、蘑菇圈、石拱遗迹、倒木和紫花岩。五颗水晶顺序不限。
-4. 在树屋门前左侧的五芒星台上按 E 拼合钥匙。左键开启树屋的门，向前走进树屋或再次左键进入。翻开书桌上的魔法书完成第一关。
+1. 瞄准窗边的苹果按 E，找到圆桌上的白瓷盘，再按 E。左键开门，走进光幕。
+2. 在云上花庭敲响三枚不同的风铃。圣坛上的宝石全部点亮后，回到魔法书旁，选择「进入第一关」。
+3. 找守林鸮栗羽交谈并接过引路羽。五道封印可按任意顺序解开，进度随主线存档保留。走近水晶后左键解谜，解开后按 E 拾取。谜盘可以重置或点击「栗羽提示」。
+4. 树桩的水渠要全部接通，菌伞要回应两段旋律。石门的每片叶子只能走一次，倒木的萤灯会联动，月岩上的三个天体要对准指定月相。
+5. 在树屋门前左侧的星台按 E 拼合钥匙，左键开门并走进去。翻开书桌上的魔法书完成第一关。
 
-## 开发与构建
+</details>
 
-在项目根目录使用 Node.js 和 npm。源文件位于 src，构建产物 index.html 已嵌入所有美术和代码，可独立复制。
+## 更新和换盘
 
-- npm ci 安装锁定的依赖。npm run build 重新构建窗口版。
-- npm test 验证区域门槛、物品状态、所有 120 种水晶收集顺序、存档、碰撞与鼠标状态。npm run test:browser 用本机 Chrome 测试实际画面和键鼠流程。
-- Windows 上运行 npm run desktop 生成 tmp/win-x64。打包脚本使用 Electron 45.5.0 的官方 win32-x64 ZIP，优先读取 REVERIE_ELECTRON_ZIP 指向的文件，也可读取 Electron 本地缓存。脚本会核对归档哈希。
-- 在项目根目录运行 makensis /INPUTCHARSET UTF8 desktop\installer.nsi 和 makensis /INPUTCHARSET UTF8 desktop\portable.nsi 生成两个发行文件。安装程序仅移除打包时列出的文件。可用 --reverie-check 参数单独验证启动和全屏切换，不安装到日常目录。
-- src/story.js 控制任务和关卡门槛。src/woodland.js 包含地形与五件物品的坐标。src/forest.js 处理水晶和星台，src/treehouse.js 搭建树屋。src/explore.js 负责移动、碰撞和交互。src/mouse-look.js 管理锁定和相对位移。src/main.js 管理流程及存档。
-- 原始纹理与图像生成提示词见 assets/README.md、assets/FOREST.md 和 assets/SOIL.md。Three.js 许可包含在 HTML 中。桌面运行包包含 Electron、Chromium 和 Three.js 许可文件。
+1.0 玩家先手动安装一次新版。已有安装会沿用原目录。想换盘时，请先在 Windows 设置中的「已安装的应用」卸载原版，再运行安装向导选择新位置。卸载会保留存档。
+
+在标题页或暂停菜单点「检查更新」。独立版经确认后使用系统默认安装位置的 GitHub CLI 或 Git for Windows 的已登录账号读取私有发布页。账号需有仓库读取权限，凭据不会打包进游戏。发现新版后选择「下载并安装」，游戏会核对安装包大小与 [GitHub 发布附件](https://docs.github.com/en/rest/releases/assets) 的 SHA-256，校验通过后退出并打开安装向导。
+
+免安装玩家若想继续使用单文件，可在发布页另下 Portable。没有本机 GitHub 登录环境、或使用窗口版时，可直接进入发布页，通过已授权的浏览器账号下载。
+
+## 构建与测试
+
+使用 Windows、Node.js、npm 和本机 Chrome。运行 `npm ci` 安装锁定依赖。执行 `npm run build` 生成已嵌入美术和代码的单文件 `index.html`。
+
+- `npm test` 验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑。
+- `npm run test:browser` 验证实际场景、键鼠流程和通关路径。`npm run test:updates` 验证两种窗口尺寸下的更新界面。
+- `npm run pack:win` 构建 Windows 发行文件与校验清单，输出在 `dist`。使用 Electron 45.5.0 官方 win32-x64 ZIP 和 NSIS。可以将 `REVERIE_ELECTRON_ZIP` 指向官方归档，将 `MAKENSIS` 指向 makensis.exe。打包脚本也会查找本机缓存。
+- `node tools/installer-test.mjs` 测试安装目录规则。两个 EXE 都可带 `--reverie-check` 参数在临时目录验证游戏启动及全屏切换。
+
+## 向玩家发布下一版
+
+游戏跟踪私有仓库的最新正式 Release。普通源码提交、草稿和预发布版不会触发更新。
+
+1. 合入改动后，在 main 上用 `npm version patch --no-git-tag-version` 递增版本，也可按需要选择 minor。打包使用根目录 package.json 的版本。同步维护 desktop/package.json，改写 RELEASE.md 作为本次发布说明。
+2. 运行 `npm test`、`npm run pack:win`、`npm run test:browser` 和 `npm run test:updates`，验证两份 EXE。
+3. 提交本版源码、版本号与发布说明，执行 `git push origin main`。确保工作区干净且本地 HEAD 与远端 main 一致。
+4. 使用有发布权限的 GitHub 账号执行 `npm run release:win`。脚本核对私有仓库和构建清单，上传三份附件，逐份验证 SHA-256，再发布为最新版。中断时可在同一提交、同一套构建文件下重试。已发布的版本不会被覆盖。
+
+## 项目结构
+
+- `src/story.js` 与 `src/main.js` 负责主线进度和存档。`src/explore.js` 与 `src/mouse-look.js` 负责移动、碰撞与鼠标。
+- `src/cloud-garden.js`、`src/wishing-spring.js` 负责花庭与喷泉。`src/keeper.js`、`src/forest-rites.js`、`src/seals.js` 负责栗羽、对话和谜题。
+- `desktop` 包含 Windows 外壳、安装向导与更新服务。`tools` 包含构建、测试和发布脚本。
+- 美术素材和生成说明见 [卧室与基础场景](assets/README.md)、[云上花庭](assets/GARDEN.md)、[森林](assets/FOREST.md)和[地表](assets/SOIL.md)。HTML 内含 Three.js 许可，桌面版随附相关运行时许可。

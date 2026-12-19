@@ -10,11 +10,12 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 SetDatablockOptimize on
 CRCCheck on
-VIProductVersion "1.0.0.0"
+!include "..\tmp\version.nsh"
+VIProductVersion "${GAME_VERSION_QUAD}"
 VIAddVersionKey /LANG=2052 "ProductName" "梦隙之书"
 VIAddVersionKey /LANG=2052 "FileDescription" "梦隙之书 · 第一人称解谜冒险（免安装）"
-VIAddVersionKey /LANG=2052 "FileVersion" "1.0.0.0"
-VIAddVersionKey /LANG=2052 "ProductVersion" "1.0.0.0"
+VIAddVersionKey /LANG=2052 "FileVersion" "${GAME_VERSION_QUAD}"
+VIAddVersionKey /LANG=2052 "ProductVersion" "${GAME_VERSION}"
 VIAddVersionKey /LANG=2052 "LegalCopyright" "梦隙之书 · 附带第三方许可说明"
 VIAddVersionKey /LANG=2052 "OriginalFilename" "梦隙之书.exe"
 !include "FileFunc.nsh"
@@ -35,7 +36,7 @@ Section
       ExecWait '"$PLUGINSDIR\Reverie\梦隙之书.exe" --reverie-check' $1
     ${Else}
       Banner::destroy
-      ExecWait '"$PLUGINSDIR\Reverie\梦隙之书.exe"' $1
+      ExecWait '"$PLUGINSDIR\Reverie\梦隙之书.exe" --portable' $1
     ${EndIf}
     ${If} ${Errors}
       SetErrorLevel 41

@@ -13,32 +13,32 @@ export function skyBackdrop(scene,garden=false) {
   }else{
     // Mirrored longitude and feathered poles leave no hard edge overhead.
     const dome=new T.Mesh(new T.SphereGeometry(48,48,32),new T.ShaderMaterial({
-      side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:tex.sky}},
+      side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:tex.paradise}},
       vertexShader:'varying vec3 pos;void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:[
         'varying vec3 pos;uniform sampler2D panorama;',
         'void main(){vec3 d=normalize(pos);float lon=atan(d.x,-d.z);',
-        'float u=1.-abs(mod(lon*0.318309886+.52,2.)-1.);',
-        'float v=.51+asin(clamp(d.y,-1.,1.))*.896;',
+        'float u=1.-abs(mod(lon*0.318309886+.315,2.)-1.);',
+        'float v=.425+asin(clamp(d.y,-1.,1.))*.994;',
         'vec3 sky=texture2D(panorama,vec2(u,clamp(v,.002,.998))).rgb;',
-        'vec3 top=mix(vec3(.172,.463,.911),vec3(.064,.238,.697),smoothstep(.33,.991,d.y));',
-        'sky=mix(sky,top,smoothstep(.765,1.01,v));',
-        'sky=mix(vec3(.9,.928,.997),sky,smoothstep(.042,.261,v));',
+        'vec3 top=mix(vec3(.078,.397,.827),vec3(.039,.133,.452),smoothstep(.49,.996,d.y));',
+        'sky=mix(sky,top,smoothstep(.863,1.02,v));',
+        'sky=mix(vec3(.561,.693,.956),sky,smoothstep(.008,.153,v));',
         'gl_FragColor=vec4(sky,1.);',
         '#include <colorspace_fragment>',
         '}'
       ].join('\n')
     }));
-    dome.renderOrder=-3;scene.add(dome);
+    dome.renderOrder=-3;dome.position.y=1.56;scene.add(dome);
   }
 }
 
 export function lighting(world, garden=false) {
   const sc=world.scene;
   skyBackdrop(sc,garden);
-  sc.fog=new T.FogExp2(garden?'#cfe8eb':'#ffe3bc',garden?.042:.021);
-  sc.add(new T.HemisphereLight(garden?0xfff6df:0xffeacf,garden?0xb9d7bc:0xebae8b,garden?1.53:1.26));
-  const sun=new T.DirectionalLight(0xffe2a1,garden?2.28:3.48);
+  sc.fog=new T.FogExp2(garden?'#f1dff4':'#ffe3bc',garden?.023:.021);
+  sc.add(new T.HemisphereLight(garden?0xe0eaff:0xffeacf,garden?0xf5cbd9:0xebae8b,garden?1.39:1.26));
+  const sun=new T.DirectionalLight(garden?0xffdda7:0xffe2a1,garden?2.76:3.48);
   sun.position.set(garden?-5.8:-5.15,garden?10:6.45,-10);
   sun.target.position.set(.24,.03,0);
   sc.add(sun,sun.target);

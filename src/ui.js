@@ -75,10 +75,10 @@ export class Interface {
     }
   }
   modal(panel,brief) {
-    hide('overlay',!panel);
+    hide('overlay',!panel||panel==='rites');
     if(panel)put('pausedAt',brief||'');
     document.body.classList.toggle('modal',!!panel);
-    for(const el of document.querySelectorAll('.sheet'))el.hidden=panel!==el.id;
+    for(const el of document.querySelectorAll('#overlay .sheet'))el.hidden=panel!==el.id;
     hide('quick',!((!panel&&this.phase==='title')||panel==='pause'));
   }
   clear(){
@@ -112,16 +112,16 @@ export class Interface {
   }
   goal(s){
     const a=AREAS[s.area];put('areaNum',a.number);put('areaName',a.name);
-    hide('senseTip',s.area!=='forest'||s.shards===31);
+    hide('senseTip',s.area!=='forest'||!s.feather||s.shards===31);
     put('goal',a.goal(s)[1]);reveal($('quest'));
     const rack=$('shards');rack.hidden=s.area!=='forest';
     if(!rack.hidden){
       rack.replaceChildren(...colors.map((color,i)=>{
         const n=document.createElement('i');
-        if(s.shards&(1<<i)){n.style.setProperty('--gem',color);n.className='found';}
+        if(s.unsealed&(1<<i)){n.style.setProperty('--gem',color);n.className=s.shards&(1<<i)?'found':'unsealed';}
         return n;
       }));
-      if(s.key){const n=document.createElement('span');n.textContent=s.unlocked?'树屋已开启':'水晶钥匙';rack.append(n);}
+      if(s.key||!s.feather){const n=document.createElement('span');n.textContent=!s.feather?'缺少引路羽':s.unlocked?'树屋已开启':'水晶钥匙';rack.append(n);}
     }
   }
   feedback(text,t,ttl=2.3) {
