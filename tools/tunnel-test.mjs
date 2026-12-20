@@ -9,12 +9,8 @@ const oldSave={
   bloom:'placed',ticket:false
 };
 const answers=[
-  [1,0,1,0,0, 1,1,0,1,0],
-  [0,0,4,2],
-  [1,4,2,3,0],
-  [3,2,1,4, 4,1,3,2, 1,4,2,3, 2,3,4,1],
-  [1,0,2,3, 2,3,1,0],
-  [4,2,0,3]
+  ['scarf','basket','cat'],['glass','tower'],['tag','blue'],
+  ['window','match','lamp','mirror'],['shell','needle'],['stop','door','go']
 ];
 const compact=process.argv.includes('--compact');
 const locked=process.argv.includes('--lock');
@@ -88,23 +84,48 @@ async function solve(i){
   await run(2);
   assert.equal((await status()).depth,before.depth,'the puzzle must stop the fall');
   await shot('case-'+(i+1));
+  const obj=id=>p.locator('#archive [data-object="'+id+'"]');
+  const drag=async(id,x,y)=>{
+    const a=await obj(id).boundingBox(),b=await p.locator('#instrument').boundingBox();
+    await p.mouse.move(a.x+a.width/2,a.y+a.height/2);
+    await p.mouse.down();
+    await p.mouse.move(b.x+x*b.width,b.y+y*b.height,{steps:9});
+    if(id==='glass')assert.ok((await p.getAttribute('#wipeTrace','d')).startsWith('M'));
+    await p.mouse.up();
+  };
   if(i===5){
-    await act('check');await p.waitForSelector('#archiveNote.ac-error');
+    await obj('door').click();
+    assert.equal(await p.textContent('#archiveNote'),cases[i].look.door);
     assert.equal((await status()).memories,0);
     await p.click('#archive [data-archive=hint]');
-    assert.equal(await p.textContent('#archiveNote'),cases[i].help[0]);
+    assert.equal(await p.textContent('#archiveNote'),cases[i].steps[0][2]);
+    await obj('stop').click();
     await p.click('#archive [data-archive=reset]');
   }
-  const cell=j=>p.locator('#instrument [data-cell="'+j+'"]');
-  if(i===1)await p.keyboard.type(answers[i].join(''));
-  else for(const [j,n] of answers[i].entries()){
-    if(i===2||i===5)await p.click('#instrument [data-pick="'+n+'"]');
-    else if(i===4)await cell(j).selectOption(String(n));
-    else if(i===3&&n>=3){
-      for(let k=0;k<5-n;k++)await cell(j).click({button:'right'});
-    }else for(let k=0;k<n;k++)await cell(j).click();
+  if(!compact&&i===5){
+    await drag('stop',.47,.47);
+    assert.equal(await obj('stop').count(),1);
   }
-  await act('check');
+  for(const id of answers[i]){
+    if(!compact&&id==='scarf')await drag(id,.73,.68);
+    else if(!compact&&id==='basket')continue;
+    else if(!compact&&id==='glass')await drag(id,.24,.28);
+    else if(!compact&&id==='shell')await drag(id,.22,.57);
+    else if(!compact&&id==='stop')await drag(id,.17,.22);
+    else if(!compact&&id==='tag')await obj(id).press('Enter');
+    else await obj(id).click();
+    if(id==='glass')await shot('wiped');
+    if(id==='window'){
+      await p.keyboard.press('Escape');await aim('memory3');await click();
+      await p.waitForSelector('#instrument');
+      assert.equal(await p.textContent('#archiveNote'),cases[i].steps[0][1]);
+    }
+  }
+  await shot('solved-'+(i+1));
+  assert.ok(await p.evaluate(()=>{
+    const a=document.querySelector('#archive');
+    return a.scrollHeight<=a.clientHeight+1&&a.scrollWidth<=a.clientWidth+1;
+  }),'dialog must fit the viewport');
   assert.equal((await status()).memories,before.memories|(1<<i),cases[i].name);
   const digit=await p.textContent('.ac-seal');
   assert.equal(digit,String(cases[i].digit));
@@ -113,6 +134,11 @@ async function solve(i){
   if(i===5){
     await aim('memory5');await click();
     assert.equal(await p.textContent('.ac-seal'),digit);
+    await p.click('#archive [data-archive=replay]');
+    await p.waitForSelector('#instrument');
+    for(const id of answers[i])await obj(id).click();
+    assert.equal(await p.textContent('.ac-seal'),digit);
+    assert.equal((await status()).memories,32);
     await p.keyboard.press('Escape');
   }
   console.log('PASS archive',i+1,cases[i].name);

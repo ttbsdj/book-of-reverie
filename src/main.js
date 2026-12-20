@@ -16,7 +16,8 @@ import { MouseLook } from './mouse-look.js';
 import { ForestRites } from './forest-rites.js';
 import { Soundscape } from './audio.js';
 import { $, Interface, loadPrefs, storage } from './ui.js';
-import { fresh, forestTrial, restore, step, AREAS } from './story.js';
+import { fresh, restore, step, AREAS } from './story.js';
+import { chapterStart, visitedAreas } from './chapters.js';
 import { clamp, range } from './motion.js';
 
 class Game {
@@ -24,11 +25,18 @@ class Game {
     this.phase='loading';this.modal=null;
     this.time=0;this.menuTime=0;this.last=0;this.transition=null;
     this.state=fresh();this.saved=restore(storage.read('save'));
+    this.chapters=[];
+    if(!__STATION_PREVIEW__){
+      let last;
+      try{last=JSON.parse(storage.read('chapters'));}catch{}
+      this.chapters=visitedAreas(this.saved,last);
+      if(this.chapters.length&&this.chapters.at(-1)!==last)storage.write('chapters',this.chapters.at(-1));
+    }
     this.opts=loadPrefs();
     this.audio=new Soundscape();
     this.audioSync();
     this.canvas=$('world');
-    this.ui=new Interface(this.opts,a=>this.action(a),key=>this.setting(key));
+    this.ui=new Interface(this.opts,(a,area)=>this.action(a,area),key=>this.setting(key));
     this.rites=new ForestRites(this);
     this.events=new TideEvents(this);
     this.archive=new Archive(this);
@@ -201,12 +209,13 @@ class Game {
     if(this.modal==='archive'&&panel!=='archive')this.archive.close();
     if(panel==='pause'&&this.phase==='play'&&this.state.area==='tunnel')this.save();
     this.modal=panel;
-    this.ui.modal(panel,this.phase==='intro'?'晨光卧室 · 开场':AREAS[this.state.area].name);
+    const brief=this.phase==='intro'?'晨光卧室 · 开场':AREAS[this.state.area].name;
+    this.ui.modal(panel,this.trial?brief+'　·　不保存进度':brief);
     if(panel){
       this.pilot.clear();this.mouse.release();
     }else this.last=0;
   }
-  action(a) {
+  action(a,area) {
     if(this.phase==='loading')return;
     this.audio.start();
     if(a!=='audio'&&a!=='play'&&a!=='restart')this.audio.play('ui');
@@ -224,6 +233,10 @@ class Game {
       case 'quit':window.reverieDesktop?.quit();break;
       case 'controls':case 'settings':this.openModal(a);break;
       case 'new':this.openModal('confirm');break;
+      case 'chapters':
+        if(this.phase!=='title'||__STATION_PREVIEW__)break;
+        this.ui.chapters(this.chapters,this.saved);
+        this.openModal('chapters');break;
       case 'back':
         if(this.modal==='rites'){this.rites.leave();break;}
         if(this.modal==='archive'){this.archive.leave();break;}
@@ -232,9 +245,15 @@ class Game {
         break;
       case 'resume':this.openModal(null);this.capture();break;
       case 'woods':this.openModal(null);this.capture();this.transfer('woods');break;
-      case 'trial':
-        this.trial=true;this.openModal(null);this.capture();
-        this.state=forestTrial();
+      case 'trial':case 'replay':
+        if(this.phase!=='title'||__STATION_PREVIEW__)break;
+        if(a==='trial')area='forest';
+        else if(this.modal!=='chapters'||!this.chapters.includes(area))break;
+        this.trial=true;
+        $('replayHint').hidden=a!=='replay';
+        if(area==='room'){this.begin();break;}
+        this.openModal(null);this.capture();
+        this.state=chapterStart(area);
         this.setWorld(this.state.area);this.enterWorld(true,true);
         this.audio.play('start');break;
       case 'keyboard':
@@ -257,6 +276,10 @@ class Game {
   save(){
     if(this.trial)return;
     this.saved={...this.state};storage.write('save',this.saved);
+    if(!__STATION_PREVIEW__&&!this.chapters.includes(this.saved.area)){
+      this.chapters=visitedAreas(this.saved,this.chapters.at(-1));
+      storage.write('chapters',this.chapters.at(-1));
+    }
   }
   change(action) {
     const next=step(this.state,action);
@@ -302,9 +325,12 @@ class Game {
     this.archive.reset();
     this.phase='title';this.openModal(null);this.mouse.release();this.keyboardLook=false;
     this.menuTime=0;this.trial=false;this.state=fresh();this.setWorld('room');this.opening=null;
+    this.arrival=null;this.transition=null;
+    $('replayHint').hidden=true;
     this.ui.screen('title',this.saved);
     if(__STATION_PREVIEW__){
       $('trial').hidden=true;
+      $('selectChapter').hidden=true;
       $('playCaption').textContent=this.saved?'继续第二关':'从车站开始';
       if(!this.saved)$('saveLabel').textContent='第二关　·　独立试玩';
     }
@@ -313,7 +339,7 @@ class Game {
   begin() {
     this.openModal(null);
     if(__STATION_PREVIEW__){
-      this.state={...forestTrial(),area:'station',feather:true,unsealed:31,shards:31,key:true,unlocked:true,complete:true,bloom:'placed'};
+      this.state=chapterStart('station');
       this.capture();this.setWorld('station');this.enterWorld(true,true);this.save();this.audio.play('start');
       return;
     }

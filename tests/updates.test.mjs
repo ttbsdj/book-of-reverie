@@ -13,9 +13,9 @@ import {check,compare,download,register,select} from '../desktop/updates.cjs';
 const bytes=Buffer.from('MZ - offline test fixture');
 const token='offline-test-placeholder';
 const digest=b=>'sha256:'+createHash('sha256').update(b).digest('hex');
-const installed='1.1.0',next='1.10.0';
+const installed='0.1.5',next='0.1.10';
 const {api,slug,cfg,releases,names}=github;
-const repo={id:cfg.id,owner:{id:cfg.ownerId},full_name:slug,private:true};
+const repo={id:cfg.id,owner:{id:cfg.ownerId},full_name:slug,private:false};
 const file={name:names(next).setup,id:213,size:bytes.length,state:'uploaded',digest:digest(bytes)};
 const release={draft:false,prerelease:false,tag_name:'v'+next,assets:[file]};
 const asset=select(release,installed);
@@ -41,7 +41,7 @@ test('versions are numeric, strict Windows triples; only newer stable releases a
   for(const v of ['01.2.3','1.2','1.2.3-beta','1.2.3+dev','v1.2.3','65536.0.0','1/2/3','1.2.3\n',null]){
     assert.throws(()=>compare(v,installed),failure('format'));
   }
-  for(const tag_name of ['v1.0.99','v'+installed]){
+  for(const tag_name of ['v0.1.4','v'+installed]){
     assert.deepEqual(select({...release,tag_name},installed),{state:'current',version:installed});
   }
   const other=[names(next).trial,names(next).portable].map(name=>({...file,name}));
@@ -55,6 +55,13 @@ test('versions are numeric, strict Windows triples; only newer stable releases a
     {size:0},{size:1.1},{size:512*1024*1024+1},{digest:null},{digest:'sha256:00'},{digest:'md5:'+'0'.repeat(64)}]){
     assert.throws(()=>select({...release,assets:[{...file,...changes}]},installed),failure('format'));
   }
+});
+
+test('the new client never offers old 1.x builds as updates, even if marked latest',()=>{
+  const selectVersion=version=>select({...release,tag_name:'v'+version,assets:[{...file,name:names(version).setup}]},installed);
+  for(let i=0;i<=5;i++)assert.equal(selectVersion('1.'+i+'.0').state,'current');
+  for(const v of ['0.1.6','0.1.10','0.2.0','1.5.1','1.6.0'])assert.equal(selectVersion(v).state,'available');
+  assert.ok(compare('0.1.5','1.5.0')<0); // Old builds only know how to compare numeric triples.
 });
 
 test('check pins repository ID, owner ID and full name before requesting a release',async()=>{
@@ -154,9 +161,9 @@ test('corruption, truncation, wrong file type, streaming failure and cancellatio
 
 // Model the Electron main process entirely in memory. Do not invoke the real
 // login helper, dialog, shell, browser or global network implementation.
-async function desktop(t,responses=[0]){
+async function desktop(t){
   const dir=await scratch(t),handlers=new Map(),ipcMain=new EventEmitter(),game=new EventEmitter();
-  const seen={logins:0,dialogs:0,external:[],urls:[],opened:[],progress:[],quits:0};
+  const seen={external:[],urls:[],opened:[],progress:[],quits:0};
   const controls={release,openError:'',onProgress(){}};
   const sender={send(channel,n){
     assert.equal(channel,'update:progress');
@@ -165,8 +172,8 @@ async function desktop(t,responses=[0]){
   const event={sender};
   ipcMain.handle=(key,fn)=>handlers.set(key,fn);
   game.isDestroyed=()=>false;
-  t.mock.method(github,'login',async()=>{seen.logins++;return token;});
-  t.mock.method(globalThis,'fetch',async url=>{
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(new Headers(init.headers).has('authorization'),false);
     seen.urls.push(url);
     if(url===api)return json(repo);
     if(url===api+'/releases/latest')return json(controls.release);
@@ -183,24 +190,22 @@ async function desktop(t,responses=[0]){
     }
   };
   const app={getVersion:()=>installed,getPath:k=>{assert.equal(k,'temp');return dir;},quit:()=>seen.quits++};
-  const dialog={showMessageBox:async()=>{seen.dialogs++;return {response:responses.shift()};}};
-  register({app,ipcMain,dialog,shell},game,e=>e===event);
-  return {dir,seen,controls,game,external:e=>handlers.get('update:releases')(e),
+  register({app,ipcMain,shell},game,e=>e===event);
+  return {dir,seen,controls,game,external:(e=event)=>handlers.get('update:releases')(e),
     request:(task,e=event)=>handlers.get('update:request')(e,task),
     cancel:()=>ipcMain.emit('update:cancel',event)};
 }
 
-test('IPC requires a local caller and explicit permission before accessing a private release',async t=>{
-  const d=await desktop(t,[2,1,0]);
+test('IPC requires a local caller and accesses the public release without GitHub credentials',async t=>{
+  const d=await desktop(t);
   assert.equal((await d.request('check',{})).state,'cancelled');
   assert.equal((await d.request('unexpected')).state,'cancelled');
   await d.external({});
   assert.deepEqual(d.seen.external,[]);
   assert.equal((await d.request('install')).state,'error');
-  assert.equal((await d.request('check')).state,'cancelled');
-  assert.equal((await d.request('check')).state,'cancelled');
+  await d.external();
   assert.deepEqual(d.seen.external,[releases]);
-  assert.equal(d.seen.logins,0);
+  assert.equal(github.login,undefined);
   assert.deepEqual(d.seen.urls,[]);
   const pending=d.request('check');
   assert.equal((await d.request('install')).state,'cancelled');
@@ -208,7 +213,6 @@ test('IPC requires a local caller and explicit permission before accessing a pri
   assert.equal(result.state,'available');
   assert.equal(result.version,next);
   assert.deepEqual(Object.keys(result).sort(),['portable','size','state','version']);
-  assert.equal(d.seen.dialogs,3);
   assert.deepEqual(d.seen.opened,[]);
   assert.deepEqual(d.seen.urls,[api,api+'/releases/latest']);
 });
@@ -221,7 +225,6 @@ test('installation revalidates the accepted offer; a changed release cannot be l
     d.controls.release={...release,tag_name:'v'+v,assets:[{...file,...patch,name:names(v).setup}]};
     assert.equal((await d.request('install')).state,'error');
   }
-  assert.equal(d.seen.dialogs,1);
   assert.equal(d.seen.urls.includes(assetURL),false);
   assert.deepEqual(d.seen.opened,[]);
   assert.equal(d.seen.quits,0);
@@ -234,7 +237,7 @@ test('a second check that finds no update discards a previous offer',async t=>{
   assert.equal((await d.request('check')).state,'current');
   d.controls.release=release;
   assert.equal((await d.request('install')).state,'error');
-  assert.equal(d.seen.logins,2);
+  assert.deepEqual(d.seen.urls,[api,api+'/releases/latest',api,api+'/releases/latest']);
   assert.deepEqual(d.seen.opened,[]);
 });
 

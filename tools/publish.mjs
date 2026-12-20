@@ -1,5 +1,5 @@
-// Publish a previously verified Windows build. Only a matching, private,
-// unpublished release can be changed. No git pushes or local changes here.
+// Publish a previously verified Windows build. Only a matching draft in the target
+// public repository can be changed. No git pushes or local changes here.
 import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {request as httpsRequest} from 'node:https';
@@ -8,8 +8,11 @@ import {fileURLToPath} from 'node:url';
 import github from '../desktop/github.cjs';
 import updates from '../desktop/updates.cjs';
 import {files,inputs,readJSON,receipt,root,sha256} from './pack.mjs';
+import {nextPatch,readVersions,seriesStart,validateVersion} from './version.mjs';
 
-const {api,apiHeaders,login,verifyRepo,names,slug}=github;
+import auth from './release-auth.cjs';
+
+const {api,apiHeaders,verifyRepo,names,slug}=github;
 const uploadBase='https://uploads.github.com/repos/'+slug;
 const check=(ok,reason)=>{if(!ok)throw Error(reason);};
 const id=n=>{check(Number.isSafeInteger(n)&&n>0,'GitHub 返回了无效的对象编号。');return n;};
@@ -25,8 +28,7 @@ async function artifactData(a){
   return data;
 }
 export async function validatedBuild(){
-  const {version}=await readJSON('package.json');
-  updates.compare(version,version);
+  const {version}=await readVersions();
   const build=await readJSON(receipt);
   check(build.version===version&&JSON.stringify(build.inputs)===JSON.stringify(await inputs()),
     '版本或构建输入已变更，请重新执行 npm run pack:win。');
@@ -82,8 +84,8 @@ export function transport(token,request=httpsRequest){
 
 async function checkRemote(send,sha,tag){
   const repo=verifyRepo(await send('GET',''));
-  check(repo.private===true&&repo.visibility==='private'&&repo.default_branch==='main',
-    '目标仓库必须为预期的私有仓库，且默认分支为 main。');
+  check(repo.private===false&&repo.visibility==='public'&&repo.default_branch==='main',
+    '目标仓库必须为预期的公开仓库，且默认分支为 main。');
   const branch=await send('GET','/git/ref/heads/main');
   check(branch.object?.type==='commit'&&branch.object.sha===sha,'本地提交与 GitHub main 不一致，请先同步。');
   const ref=await send('GET','/git/ref/tags/'+tag,{optional:true});
@@ -97,7 +99,7 @@ function verifyDraft(d,tag,sha,title){
     '同版本已发布或现有草稿与该提交不一致，未覆盖。');
 }
 async function findDraft(send,version,tag,sha,title){
-  let found;
+  let found,previous;
   for(let page=1;;page++){
     const result=await send('GET','/releases?per_page=100&page='+page);
     check(Array.isArray(result),'无法读取发布版本列表。');
@@ -105,11 +107,18 @@ async function findDraft(send,version,tag,sha,title){
       if(r.tag_name===tag){
         verifyDraft(r,tag,sha,title);check(!found,'发现多个同名草稿。');found=r;
       }else if(!r.draft&&!r.prerelease&&/^v\d+\.\d+\.\d+$/.test(r.tag_name)){
-        check(updates.compare(r.tag_name.slice(1),version)<0,'已有更高的正式版本，拒绝降级。');
+        const released=r.tag_name.slice(1);
+        if(updates.isLegacyVersion(released))continue;
+        check(updates.compare(released,version)<0,'已有更高的正式版本，拒绝降级。');
+        if(updates.compare(released,seriesStart)>=0&&(!previous||updates.compare(released,previous)>0))
+          previous=released;
       }
     }
-    if(result.length<100)return found;
+    if(result.length<100)break;
   }
+  const expected=previous?nextPatch(previous):seriesStart;
+  check(version===expected,'下一次正式发布应为 '+expected+'，不允许跳号。');
+  return found;
 }
 function verifyFile(remote,local){
   check(remote?.name===local.name&&remote.state==='uploaded'&&remote.size===local.size&&
@@ -130,7 +139,7 @@ async function inventory(send,path,artifacts,complete){
   return byName;
 }
 export async function publish({version,artifacts,notes,sha},send,preflight=()=>{},log=console.log){
-  updates.compare(version,version);
+  validateVersion(version);
   check(/^[a-f0-9]{40}$/.test(sha),'本地提交编号无效。');
   const required=Object.values(names(version));
   check(artifacts.length===required.length&&required.every(name=>artifacts.some(a=>a.name===name)),
@@ -162,7 +171,7 @@ export async function publish({version,artifacts,notes,sha},send,preflight=()=>{
     verifyFile(attached,file);
     log('SHA-256 校验通过 '+file.name);
   }
-  // Verify the local commit, private repo, draft, and all assets again right
+  // Verify the local commit, public repo, draft, and all assets again right
   // before publication. Leave an incomplete upload as a resumable draft.
   await preflight();
   await checkRemote(send,sha,tag);
@@ -180,7 +189,7 @@ export async function publish({version,artifacts,notes,sha},send,preflight=()=>{
 async function main(){
   process.chdir(root);
   const sha=cleanHead(),build=await validatedBuild();
-  const token=process.env.GH_TOKEN||process.env.GITHUB_TOKEN||await login();
+  const token=process.env.GH_TOKEN||process.env.GITHUB_TOKEN||await auth.login();
   const send=transport(token);
   await publish({...build,sha},send,async ()=>{
     check(cleanHead()===sha,'上传期间本地分支发生变化，请检查后重试。');

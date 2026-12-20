@@ -16,12 +16,15 @@ function compare(a,b){
   const x=parseVersion(a),y=parseVersion(b);
   return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];
 }
+// Only these original builds predate the 0.1.5 renumbering. Old binaries
+// used numeric comparison, so their owners must switch manually once.
+const isLegacyVersion=v=>/^1\.[0-5]\.0$/.test(v);
 function select(release,installed){
   if(!release||release.draft!==false||release.prerelease!==false||!/^v[0-9]/.test(release.tag_name))
     throw error('format');
   const version=release.tag_name.slice(1);
   const cmp=compare(version,installed);
-  if(cmp<=0)return {state:'current',version:installed};
+  if(cmp<=0||(installed.startsWith('0.')&&isLegacyVersion(version)))return {state:'current',version:installed};
   const name=names(version).setup;
   const matches=release.assets?.filter(a=>a.name===name);
   if(matches?.length!==1)throw error('format');
@@ -83,7 +86,7 @@ async function download(a,token,dir,progress=()=>{},signal=AbortSignal.timeout(6
   }
 }
 const reasons={
-  access:'未找到可访问此私有仓库的 GitHub 登录。可在浏览器登录后下载，或先在 Git for Windows 或 GitHub CLI 中登录。',
+  access:'无法读取公开发布页，请稍后重试，或在浏览器中查看。',
   rate:'GitHub 暂时限制了查询次数，请稍后再试。',
   identity:'发布仓库或下载地址与预期不符，已停止更新。',
   format:'发布文件不完整或缺少校验信息，请在发布页查看。',
@@ -94,8 +97,8 @@ const reasons={
   expired:'版本信息已过期，请重新检查更新。',
   ENOSPC:'临时文件所在磁盘空间不足。'
 };
-function register({app,ipcMain,dialog,shell},game,isLocal){
-  let busy=null,offer=null,consented=false;
+function register({app,ipcMain,shell},game,isLocal){
+  let busy=null,offer=null;
   const version=app.getVersion(),portable=process.argv.includes('--portable');
   const local=(e)=>!game.isDestroyed()&&isLocal(e);
   ipcMain.handle('update:releases',e=>{if(local(e))return shell.openExternal(github.releases);});
@@ -109,27 +112,15 @@ function register({app,ipcMain,dialog,shell},game,isLocal){
     try{
       if(task==='check'){
         offer=null;
-        if(!consented){
-          const permission=await dialog.showMessageBox(game,{
-            type:'question',title:'检查更新',message:'使用本机的 GitHub 登录检查私有版本？',
-            detail:'将通过 GitHub CLI 或 Git for Windows 已登录的账户访问 '+github.slug+' 的发布文件。登录凭据只用于本次运行，不会写入游戏或存档。也可以选择浏览器查看。',
-            buttons:['允许本次运行','浏览器查看','取消'],cancelId:2,defaultId:0,noLink:true
-          });
-          if(permission.response===1)await shell.openExternal(github.releases);
-          if(permission.response!==0||signal.aborted)return {state:'cancelled'};
-          consented=true;
-        }
-        const token=await github.login();
-        const result=await check(token,version,fetch,signal);
+        const result=await check(null,version,fetch,signal);
         if(result.state==='available')offer=result;
         return {state:result.state,version:result.version,size:result.size,portable};
       }
-      if(!offer||!consented)throw error('expired');
-      const token=await github.login();
-      const asset=await check(token,version,fetch,signal);
+      if(!offer)throw error('expired');
+      const asset=await check(null,version,fetch,signal);
       if(asset.state!=='available'||offer.id!==asset.id||asset.sha256!==offer.sha256||asset.version!==offer.version)
         throw error('expired');
-      pendingFile=await download(asset,token,app.getPath('temp'),n=>{
+      pendingFile=await download(asset,null,app.getPath('temp'),n=>{
         if(local(e))e.sender.send('update:progress',n);
       },signal);
       signal.throwIfAborted();
@@ -151,4 +142,4 @@ function register({app,ipcMain,dialog,shell},game,isLocal){
     }
   });
 }
-module.exports={register,select,check,download,compare};
+module.exports={register,select,check,download,compare,isLegacyVersion};

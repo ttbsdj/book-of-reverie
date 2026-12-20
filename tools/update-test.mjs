@@ -110,8 +110,8 @@ async function exercise(desktop){
     await ask();await p.keyboard.press('Escape');await closed(origin);
     assert.equal((await calls()).at(-1),'cancel');
     await ask();await payload('check',sampleOffer);await checkBox('检查更新','取消');
-    await payload('check',{state:'error',message:'未找到可访问此私有仓库的 GitHub 登录。可在浏览器登录后下载，或先在 Git for Windows 或 GitHub CLI 中登录。'});
-    await checkBox('暂时无法更新','重新检查');assert.match(await text('updateNote'),/私有仓库/);
+    await payload('check',{state:'error',message:'无法读取公开发布页，请稍后重试，或在浏览器中查看。'});
+    await checkBox('暂时无法更新','重新检查');assert.match(await text('updateNote'),/公开发布页/);
     await click('updateAction');await payload('check',null);
     await checkBox('暂时无法更新','重新检查');
     await click('updateAction');await payload('check',{...sampleOffer,portable:true});

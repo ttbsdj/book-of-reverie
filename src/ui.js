@@ -29,6 +29,11 @@ export class Interface {
       btn.blur();
       action(btn.dataset.do);
     }));
+    $('chapterList').addEventListener('click',event=>{
+      const button=event.target.closest('button[data-area]');
+      if(button)action('replay',button.dataset.area);
+    });
+    hide('retainChapters',__STATION_PREVIEW__);
     for(const key of ['volume','sensitivity','quality','music','motion','guides']){
       const el=$(key);
       const check=el.type==='checkbox';
@@ -77,11 +82,39 @@ export class Interface {
     }
   }
   modal(panel,brief) {
+    const leaving=!$('chapters').hidden;
+    $('title').inert=!!panel;
     hide('overlay',!panel||panel==='rites'||panel==='archive');
     if(panel)put('pausedAt',brief||'');
     document.body.classList.toggle('modal',!!panel);
     for(const el of document.querySelectorAll('#overlay .sheet'))el.hidden=panel!==el.id;
     hide('quick',!((!panel&&this.phase==='title')||panel==='pause'));
+    if(panel==='chapters'){
+      $('overlay').scrollTop=0;
+      $('chapterList').scrollTop=0;
+      ($('chapterList').firstElementChild||$('chapters').querySelector('.back')).focus({preventScroll:true});
+    }else if(leaving&&!panel)$('selectChapter').focus({preventScroll:true});
+  }
+  chapters(visited,save){
+    put('chapterNote',visited.length?'从所选地点的开头重玩。重玩不存档，也不会解锁新地点。':'还没有留下足迹。开始游戏后，来过的地方会记录在这里。');
+    const art={
+      room:'M18 10Q12 7 8 12C3 21 12 31 15 30L18 29L21 30C25 31 33 21 28 12Q25 7 18 10ZM18 12Q18 5 13 4M19 8Q20 2 27 3Q26 8 19 8ZM12 14Q10 15 10 18',
+      garden:'M18 2V7M7 20C10 18 7 7 18 7S26 18 29 20ZM8 16H28M15 21Q18 26 21 21M18 24V26L21 29L18 34L15 29L18 26M3 12L5 14M33 12L31 14',
+      forest:'M18 3L26 14L23 15L30 24L18 33L6 24L13 15L10 14ZM18 3V33M13 15L18 19L23 15M6 24L18 27L30 24',
+      house:'M3 18L18 5L33 18M8 15V29H28V15M14 29V23A4 4 0 0 1 22 23V29M18 12L21 15L18 18L15 15Z',
+      station:'M4 9H32V14C27 14 27 22 32 22V27H4V22C9 22 9 14 4 14ZM23 10V13M23 17V19M23 23V26M12 15H19M12 20H16',
+      tunnel:'M7 4H29M10 4C10 13 14 14 18 18C22 14 26 13 26 4M7 32H29M10 32C10 23 14 22 18 18C22 22 26 23 26 32M12 11H24M13 29L18 25L23 29Z',
+      ocean:'M18 3V27M14 8L18 3L22 8M8 8V13A10 10 0 0 0 28 13V8M5 12L8 8L11 12M25 12L28 8L31 12M4 30Q8 26 12 30T20 30T28 30L32 31'
+    };
+    $('chapterList').replaceChildren(...visited.map(area=>{
+      const row=$('chapterLeaf').content.firstElementChild.cloneNode(true);
+      row.dataset.area=area;
+      row.querySelector('path').setAttribute('d',art[area]);
+      row.querySelector('.leaf-part').textContent=AREAS[area].chapter.split('　')[0].replaceAll(' ','');
+      row.querySelector('b').textContent=AREAS[area].name;
+      row.querySelector('.leaf-last').hidden=save?.area!==area;
+      return row;
+    }));
   }
   clear(){
     this.noticeUntil=0;this.inspectUntil=0;this.titleUntil=0;

@@ -18,7 +18,7 @@ function close(){
 async function run(task){
   if(task==='close'||busy){close();return;}
   if(!win){
-    show('窗口试玩版','新版试玩文件和独立版会同步发布在 GitHub。请使用有权限的账户登录后，下载最新的 Playtest 压缩包。','返回游戏','close');
+    show('窗口试玩版','新版试玩文件和独立版会同步发布在 GitHub。打开发布页即可下载最新的 Playtest 压缩包，解压后打开 index.html。','返回游戏','close');
     return;
   }
   const id=++sequence;

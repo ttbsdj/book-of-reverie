@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {AREAS,fresh,restore,step} from '../src/story.js';
-import {blank,cases,correct,countMemories,depths,knownDigits,vaultCode} from '../src/dossiers.js';
+import {cases,correct,countMemories,depths,knownDigits,vaultCode} from '../src/dossiers.js';
 
 // A real pre-tunnel save shape. Do not spread fresh() here, as that would
 // silently populate fields that were absent in 1.4.
@@ -22,12 +22,8 @@ const fall=step(rift,'descend');
 const floating=step(fall,'bless');
 
 const answers=[
-  [1,0,1,0,0, 1,1,0,1,0],
-  [0,0,4,2],
-  [1,4,2,3,0],
-  [3,2,1,4, 4,1,3,2, 1,4,2,3, 2,3,4,1],
-  [1,0,2,3, 2,3,1,0],
-  [4,2,0,3]
+  ['scarf','basket','cat'],['glass','tower'],['tag','blue'],
+  ['window','match','lamp','mirror'],['shell','needle'],['stop','door','go']
 ];
 const recall=(i,answer=answers[i])=>({type:'recall',i,answer});
 const dial=code=>({type:'dial',code});
@@ -64,8 +60,8 @@ test('blank, wrong, or repeated answers never grant additional digits',()=>{
     const here={...floating,depth:depths[i]};
     assert.equal(correct(i,answer),true,cases[i].name);
     const wrong=answer.slice();
-    wrong[0]=(wrong[0]+1)%2;
-    reject(here,recall(i,blank(i)),recall(i,wrong),recall(i,null));
+    wrong[0]='unknown';
+    reject(here,recall(i,[]),recall(i,wrong),recall(i,null));
     const solved=roundtrip(step(here,recall(i)));
     assert.equal(solved.memories,1<<i);
     assert.equal(countMemories(solved),1);

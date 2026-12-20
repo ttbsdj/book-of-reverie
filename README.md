@@ -6,7 +6,7 @@
 
 ## 开始游玩
 
-从[私有发布页](https://github.com/ttbsdj/book-of-reverie/releases/latest)下载。只有获得此仓库访问权限的账号可以看到附件。下载后无需联网即可游玩。
+从[公开发布页](https://github.com/ttbsdj/book-of-reverie/releases/latest)下载。无需登录 GitHub。下载后无需联网即可游玩。
 
 | 版本 | 使用方式 |
 | --- | --- |
@@ -14,7 +14,11 @@
 | Portable | Windows 64 位。直接运行单文件，首次解包需要一点时间。 |
 | Playtest | 解压并用支持 WebGL 2 的 Chrome 或 Edge 打开 `index.html`，请开启硬件加速。 |
 
-Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从所在区域入口恢复。独立版数据位于 `%APPDATA%\BookOfReverie`。窗口试玩版在浏览器里另存进度。标题页的「第一关试玩」会直接进入森林，本次试玩不会覆盖主线。
+Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从所在区域入口恢复。独立版数据位于 `%APPDATA%\BookOfReverie`。窗口试玩版在浏览器里另存进度。标题页的「选择关卡」会列出主线曾到过的地方，点地点名即可从该处开头重玩。重玩不存档，也不会解锁新地点。回到标题页选「继续旅程」就能回到原来的主线。「从头开始」会重置主线存档，保留已解锁的地点。
+
+旧版存档会根据当前位置和任务进度还原足迹。若以前短暂到过某地又折返，没有留下记录，再去一次就会解锁。
+
+标题页的「第一关试玩」会直接进入森林，本次试玩不会覆盖主线。
 
 ## 操作
 
@@ -31,6 +35,8 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 独立版首次全屏启动，之后记住上次显示模式。探索时鼠标锁在游戏内，水平转向没有圈数限制。窗口试玩版的鼠标可以自由移出画面，也可以用方向键连续转身。
 
+回忆中的时间会暂停。可以点画面里的物件、拖动某些东西，或用 Tab 移动焦点、按回车操作。卡住时点「提示」查看当前一步。已完成的片段可以「重温这一幕」，不会丢失印记。
+
 靠近栗羽，用鼠标左键交谈。对白以文字显示，点击「继续交谈」翻到下一句。
 
 <details>
@@ -46,11 +52,11 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 ## 更新和换盘
 
-1.0 玩家先手动安装一次新版。已有安装会沿用原目录。想换盘时，请先在 Windows 设置中的「已安装的应用」卸载原版，再运行安装向导选择新位置。卸载会保留存档。
+版本号从 0.1.5 重新起算。使用 1.x 的玩家请先退出游戏，手动下载并运行一次新安装包，或替换免安装文件。独立版存档位置没有变化。切换后可继续在游戏内检查更新。已有安装会沿用原目录。想换盘时，请先在 Windows 设置中的「已安装的应用」卸载原版，再运行安装向导选择新位置。卸载会保留存档。
 
-在标题页或暂停菜单点「检查更新」。独立版经确认后使用系统默认安装位置的 GitHub CLI 或 Git for Windows 的已登录账号读取私有发布页。账号需有仓库读取权限，凭据不会打包进游戏。发现新版后选择「下载并安装」，游戏会核对安装包大小与 [GitHub 发布附件](https://docs.github.com/en/rest/releases/assets) 的 SHA-256，校验通过后退出并打开安装向导。
+在标题页或暂停菜单点「检查更新」。独立版通过 GitHub 公开接口检查新版本，无需安装 Git 或登录账号。发现新版后选择「下载并安装」，游戏会核对安装包大小与 [GitHub 发布附件](https://docs.github.com/en/rest/releases/assets) 的 SHA-256，校验通过后退出并打开安装向导。
 
-免安装玩家若想继续使用单文件，可在发布页另下 Portable。没有本机 GitHub 登录环境、或使用窗口版时，可直接进入发布页，通过已授权的浏览器账号下载。
+免安装玩家若想继续使用单文件，可在发布页另下 Portable。窗口版玩家可以直接在浏览器中下载 Playtest。
 
 ## 构建与测试
 
@@ -58,24 +64,24 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 使用 `node tools/build.mjs station` 生成供开发者测试的 `dist/梦隙之书-第二关试玩.html`。它从潮汐车站开始，用独立的浏览器存档保存进度。正式发行版保留原来的入口和主线流程。
 
-- `npm test` 验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑，包含六份档案的唯一解校验。
+- `npm test` 验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑，包含六幕回忆的交互和关卡重玩测试。
 - `npm run test:browser` 验证实际场景、键鼠流程和通关路径。随后运行 `node tools/tunnel-test.mjs --compact --lock` 可以补测小窗口鼠标锁定模式。`npm run test:updates` 验证两种窗口尺寸下的更新界面。
 - `npm run pack:win` 构建 Windows 发行文件与校验清单，输出在 `dist`。使用 Electron 45.5.0 官方 win32-x64 ZIP 和 NSIS。可以将 `REVERIE_ELECTRON_ZIP` 指向官方归档，将 `MAKENSIS` 指向 makensis.exe。打包脚本也会查找本机缓存。
 - `node tools/installer-test.mjs` 测试安装目录规则。两个 EXE 都可带 `--reverie-check` 参数在临时目录验证游戏启动及全屏切换。
 
 ## 向玩家发布下一版
 
-游戏跟踪私有仓库的最新正式 Release。普通源码提交、草稿和预发布版不会触发更新。
+游戏跟踪公开仓库的最新正式 Release。普通源码提交、草稿和预发布版不会触发更新。
 
-1. 合入改动后，在 main 上用 `npm version patch --no-git-tag-version` 递增版本，也可按需要选择 minor。打包使用根目录 package.json 的版本。同步维护 desktop/package.json，改写 RELEASE.md 作为本次发布说明。
+1. 每次发行前执行一次 `npm run bump:patch`，同步项目、桌面端和依赖锁文件的版本号。自 0.1.5 起只增加末段，依次为 0.1.6、0.1.7，过了 0.1.9 就是 0.1.10。只有项目所有者明确要求升级至 0.2.0 时，才调整 `tools/version.mjs` 的系列起点和对应测试。保留历史 1.x 标签。更新 `RELEASE.md` 作为本次发布说明。
 2. 运行 `npm test`、`npm run pack:win`、`npm run test:browser` 和 `npm run test:updates`，验证两份 EXE。
 3. 提交本版源码、版本号与发布说明，执行 `git push origin main`。确保工作区干净且本地 HEAD 与远端 main 一致。
-4. 使用有发布权限的 GitHub 账号执行 `npm run release:win`。脚本核对私有仓库和构建清单，上传三份附件，逐份验证 SHA-256，再发布为最新版。中断时可在同一提交、同一套构建文件下重试。已发布的版本不会被覆盖。
+4. 使用有发布权限的 GitHub 账号执行 `npm run release:win`。脚本核对公开仓库和构建清单，上传三份附件，逐份验证 SHA-256，再发布为最新版。中断时可在同一提交、同一套构建文件下重试。已发布的版本不会被覆盖。
 
 ## 项目结构
 
 - `src/story.js` 与 `src/main.js` 负责主线进度和存档。`src/explore.js` 与 `src/mouse-look.js` 负责移动、碰撞与鼠标。
 - `src/cloud-garden.js`、`src/wishing-spring.js` 负责花庭与喷泉。`src/keeper.js`、`src/forest-rites.js`、`src/seals.js` 负责栗羽、对话和谜题。
-- `src/station-rift.js`、`src/tide-events.js` 负责车站和入场演出。`src/time-tunnel.js`、`src/atlantis.js` 负责新场景。`src/dossiers.js` 定义谜题规则，`src/archive.js` 负责界面和交互。
+- `src/station-rift.js`、`src/tide-events.js` 负责车站和入场演出。`src/time-tunnel.js`、`src/atlantis.js` 负责新场景。`src/dossiers.js` 定义谜题规则，`src/archive.js`、`src/memory-art.js` 和 `src/memory-gestures.js` 负责交互插画与手势。`src/chapters.js` 管理关卡足迹和重玩起点。
 - `desktop` 包含 Windows 外壳、安装向导与更新服务。`tools` 包含构建、测试和发布脚本。
 - 美术素材和生成说明见 [卧室与基础场景](assets/README.md)、[云上花庭](assets/GARDEN.md)、[森林](assets/FOREST.md)和[地表](assets/SOIL.md)。HTML 内含 Three.js 许可，桌面版随附相关运行时许可。

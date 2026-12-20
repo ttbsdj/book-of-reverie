@@ -53,7 +53,8 @@
     <div class="english">THE BOOK OF REVERIE</div>
     <nav class="main-actions">
       <button id="play" class="primary" data-do="play"><span class="inside"><svg class="ico"><use href="#star"/></svg><b id="playCaption">开始游戏</b><svg class="ico"><use href="#star"/></svg></span></button>
-      <div class="choices"><button id="new" class="subtle" data-do="new" hidden>从头开始</button>
+      <div class="choices"><button id="selectChapter" class="subtle" data-do="chapters" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5zM8 7h8M8 11h5"/></svg>选择关卡</button>
+      <button id="new" class="subtle" data-do="new" hidden>从头开始</button>
       <button id="trial" title="独立体验第一关，不覆盖旅程存档" class="subtle" data-do="trial"><svg class="ico"><use href="#gem"/></svg>第一关试玩</button></div>
       <div class="subactions">
         <button data-do="controls"><svg class="ico"><use href="#codex"/></svg>操作说明</button><i></i>
@@ -109,7 +110,7 @@
     <div id="depthGauge"><b id="depthRead"></b><div id="depthMarks"></div><i id="depthCursor"></i><em id="floatState"></em></div>
     <div class="floatKeys"><kbd>空格</kbd> 按住上升　·　松开下落</div>
   </div>
-  <div class="pause-tip"><kbd>Esc</kbd>暂停</div>
+  <div class="pause-tip"><span id="replayHint" hidden>重玩中</span><kbd>Esc</kbd>暂停</div>
   <div id="marker" hidden><svg class="ico"><use href="#target"/></svg><span></span></div>
   <div id="offscreen" hidden><svg class="ico"><use href="#arrow"/></svg><span></span></div>
   <div id="cross"><i></i></div>
@@ -135,6 +136,21 @@
   <article>
     <button id="closeBtn" class="circle" aria-label="返回" data-do="back"><svg class="ico"><use href="#close"/></svg></button>
     <div class="panel-crest"><i></i><svg class="ico"><use href="#sun"/></svg><i></i></div>
+    <div id="chapters" class="sheet" role="dialog" aria-modal="true" aria-labelledby="chapterTitle" hidden>
+      <h2 id="chapterTitle">选择关卡</h2>
+      <p id="chapterNote" class="brief"></p>
+      <div id="chapterList"></div>
+      <template id="chapterLeaf">
+        <button type="button">
+          <svg class="ico leaf-art" viewBox="0 0 36 36" aria-hidden="true"><path/></svg>
+          <span class="leaf-part"></span>
+          <b></b>
+          <span class="leaf-last" hidden>上次停留</span>
+          <svg class="ico leaf-arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </template>
+      <button class="back" data-do="back">返回</button>
+    </div>
     <div id="pause" class="sheet" hidden>
       <h2>暂停游戏</h2>
       <p class="brief" id="pausedAt"></p>
@@ -180,7 +196,7 @@
     </div>
     <div id="confirm" class="sheet" hidden>
       <h2>重新开始旅程？</h2>
-      <p class="brief">当前章节的存档将被新的旅程替换。</p>
+      <p class="brief">新的旅程会替换当前存档。<span id="retainChapters"><br>已解锁的关卡仍可重玩。</span></p>
       <div class="stack"><button class="primary" data-do="restart"><span class="inside">从头开始</span></button><button data-do="back">取消</button></div>
     </div>
     <div id="chapter" class="sheet" hidden>
