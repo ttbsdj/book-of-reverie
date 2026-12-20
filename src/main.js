@@ -43,7 +43,7 @@ class Game {
       if(!this.last)this.last=stamp;
       const dt=Math.max(.0001,Math.min(.083,(stamp-this.last)*.001));
       this.last=stamp;
-      if(!this.modal && !document.hidden)this.tick(dt);
+      if(!document.hidden)this.advance(dt);
       window.requestAnimationFrame(this.frame);
     };
   }
@@ -60,7 +60,7 @@ class Game {
       window.game=this;
       if(location.search.includes('manual')){
         window.runFor=(seconds,draw=true)=>{
-          for(let t=0;t<seconds-1e-6;t+=1/60)if(!this.modal)this.tick(Math.min(1/60,seconds-t),false);
+          for(let t=0;t<seconds-1e-6;t+=1/60)this.advance(Math.min(1/60,seconds-t),false);
           if(draw)this.draw();
         };
         return;
@@ -90,7 +90,7 @@ class Game {
       this.last=0;
       if(doc.hidden) {
         this.loseFocus();this.audio.pause();
-      }else if(!this.modal && this.audio.ctx)this.audio.start();
+      }else if((!this.modal||this.modal==='rites')&&this.audio.ctx)this.audio.start();
     });
     window.addEventListener('blur',()=>this.loseFocus());
     window.reverieDesktop?.whenInactive(()=>this.loseFocus());
@@ -157,10 +157,19 @@ class Game {
           this.ui.feedback(this.opts.guides?'星光会指向最近的目标':'可在游戏设置中开启目标指引',this.time);
         }
         else if(e.code==='Enter')useTarget(this,'click');
-        else this.pilot.keys.add(e.code);
+        else {
+          // A room change clears movement. Recover a modifier held across
+          // the transition, without making the player walk automatically.
+          const keys=this.pilot.keys;
+          if(e.shiftKey&&/^Key[WASD]$/.test(e.code)&&!keys.has('ShiftLeft')&&!keys.has('ShiftRight'))keys.add('Shift');
+          keys.add(e.code);
+        }
       }
     });
-    doc.addEventListener('keyup',e=>this.pilot.keys.delete(e.code));
+    doc.addEventListener('keyup',e=>{
+      this.pilot.keys.delete(e.code);
+      if(e.code==='ShiftLeft'||e.code==='ShiftRight')this.pilot.keys.delete('Shift');
+    });
   }
   get locked(){return this.mouse.locked;}
   requireMouse(){
@@ -364,6 +373,16 @@ class Game {
     }
     this.w.book?.tick(this.time,{magic:.57});
     if(now>1.89){this.transition=null;this.enterWorld(true,false);}
+  }
+  advance(dt,draw=true){
+    if(!this.modal)return this.tick(dt,draw);
+    // Only the owl moves while talking. The game clock, pilot and quest
+    // timers stay paused as they do in the other dialogue panels.
+    if(this.modal==='rites'&&this.rites.lines){
+      this.w.talkLevel=this.audio.talkLevel();
+      this.w.tickKeeper(this.time,dt,this.state);
+      if(draw)this.draw();
+    }
   }
   tick(dt,draw=true) {
     this.time+=dt;this.audio.tick();

@@ -196,6 +196,9 @@ export function useTarget(g,button) {
   }
 }
 
+// Keep the original forest walking and running speeds, with the same boost indoors.
+const forestWalk=3.32, sprintRatio=5.35/forestWalk;
+
 export class Pilot {
   constructor(cam){
     this.cam=cam;this.keys=new Set();this.pos=V();
@@ -243,11 +246,12 @@ export class Pilot {
     this.yaw+=(held('ArrowLeft')-held('ArrowRight'))*1.65*dt;
     this.pitch=clamp(this.pitch+(held('ArrowUp')-held('ArrowDown'))*1.18*dt,-1.503,1.472);
     const [vx,vz]=walkVector(this.yaw,held('KeyD')-held('KeyA'),held('KeyW')-held('KeyS'));
-    const speed=w.name==='forest'?(held('ShiftLeft')||held('ShiftRight')?5.35:3.32):w.name==='garden'?2.68:2.37;
+    const wood=w.name==='forest';
+    const walk=wood?forestWalk:w.name==='garden'?2.68:2.37;
+    const speed=held('ShiftLeft')||held('ShiftRight')||held('Shift')?walk*sprintRatio:walk;
     this.velocity.x=damp(this.velocity.x,vx*speed,16.6,dt);
     this.velocity.z=damp(this.velocity.z,vz*speed,16.6,dt);
     const ox=this.pos.x,oz=this.pos.z;
-    const wood=w.name==='forest';
     const through=move(this.pos,this.velocity.x*dt,this.velocity.z*dt,w,wood?(s.unlocked&&w.treeGate.open>.74):!!(s.door&&w.door?.open>.74));
     if(through){g.transfer(wood?'inside':'enter');return;}
     if(w.wardrobe?.ready && this.pos.z>2.34 && Math.abs(this.pos.x-3.052)<.52 && vz>.45){

@@ -1,4 +1,5 @@
-// All sounds are synthesized locally after the first user gesture.
+// Music and effects are synthesized locally. The owl's speech is bundled
+// with the game, so it also works offline and without a system TTS voice.
 export class Soundscape {
   constructor() {
     this.volume=.48;this.music=true;this.muted=false;
@@ -56,7 +57,8 @@ export class Soundscape {
     if(!this.ctx)return;
     const t=this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,t,.042);
-    this.bgm.gain.setTargetAtTime(this.music?1:0,t,.16);
+    const musicLevel=this.line?.source ? .32 : 1;
+    this.bgm.gain.setTargetAtTime(this.music?musicLevel:0,t,.16);
     this.wind.gain.setTargetAtTime(this.forest?.106:this.garden?.057:.017,t,.55);
     this.surf.gain.setTargetAtTime(this.station?1:0,t,.31);
     if(!this.garden||!this.music||this.muted||!this.volume){
@@ -65,6 +67,52 @@ export class Soundscape {
       this.fountain.gain.setTargetAtTime(0,t,.045);
       this.flowing=false;this.nextDrop=0;
     }
+  }
+  async say(id,delay=.04){
+    this.stopLine();
+    const ctx=this.ctx;
+    if(!ctx||!KEEPER_VOICE[id])return;
+    const line=this.line={id};
+    try{
+      const bytes=Uint8Array.from(atob(KEEPER_VOICE[id]),c=>c.charCodeAt(0));
+      const buffer=await ctx.decodeAudioData(bytes.buffer);
+      // Closing or paging the conversation may race an asynchronous decode.
+      if(this.line!==line)return;
+      const source=line.source=ctx.createBufferSource();
+      const gain=line.gain=ctx.createGain();
+      source.buffer=buffer;
+      source.connect(gain);gain.connect(this.master);
+      source.onended=()=>{
+        gain.disconnect();
+        if(this.line===line){this.line=null;this.set();}
+      };
+      this.set();
+      line.start=ctx.currentTime+delay;
+      source.start(line.start);
+    }catch{
+      if(this.line===line){this.line=null;this.set();}
+    }
+  }
+  stopLine(){
+    const line=this.line;
+    this.line=null;
+    if(!line?.source)return;
+    const now=this.ctx.currentTime;
+    line.gain.gain.setTargetAtTime(0,now,.005);
+    line.source.stop(now+.023);
+    this.set();
+  }
+  talkLevel(){
+    const line=this.line,clip=line?.source?.buffer;
+    if(!clip||this.ctx.state!=='running')return 0;
+    // Track the syllable envelope on the audio clock, even with muted output.
+    const i=Math.floor((this.ctx.currentTime-line.start)*clip.sampleRate);
+    if(i<0||i>=clip.length)return 0;
+    const samples=clip.getChannelData(0);
+    const end=Math.min(i+Math.round(clip.sampleRate*.032),clip.length);
+    let energy=0;
+    for(let j=i;j<end;j+=8)energy+=samples[j]**2;
+    return Math.min(1,5.3*Math.sqrt(energy*8/(end-i)));
   }
   water(distance,awake){
     if(!this.ctx||!this.garden||!this.music||this.muted||!this.volume)return;

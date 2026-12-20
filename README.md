@@ -20,7 +20,7 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 | 动作 | 操作方式 |
 | --- | --- |
-| 移动、林中快跑 | WASD，按住 Shift 加速 |
+| 移动、加速 | WASD 移动，在所有区域按住左侧或右侧 Shift 加速，松开恢复步行 |
 | 环顾 | 移动鼠标或按方向键 |
 | 对话、开门、解谜 | 鼠标左键 |
 | 拾取、放下、拼合 | 对准物品按 E |
@@ -30,6 +30,8 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 | 独立版全屏切换 | F11 或 Alt + Enter |
 
 独立版首次全屏启动，之后记住上次显示模式。探索时鼠标锁在游戏内，水平转向没有圈数限制。窗口试玩版的鼠标可以自由移出画面，也可以用方向键连续转身。
+
+靠近栗羽，用鼠标左键交谈。栗羽会说普通话，点击对话框左上角的喇叭可以重听当前这句话。关闭背景音乐仍可听到对白，调整游戏总音量可以改变人声大小。字幕始终保留。
 
 <details>
 <summary>卡关时展开查看路线</summary>
@@ -53,6 +55,8 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 ## 构建与测试
 
 使用 Windows、Node.js、npm 和本机 Chrome。运行 `npm ci` 安装锁定依赖。执行 `npm run build` 生成已嵌入美术和代码的单文件 `index.html`。
+
+栗羽的对白使用 [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 和 [sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html) 在本地预先合成（中文声线 58），经过调音后保存为单声道 Opus。字幕与台词编号见 `src/keeper-lines.js`，对应音频在 `assets/keeper`。游戏构建和游玩均无需语音模型或在线服务。
 
 - `npm test` 验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑。
 - `npm run test:browser` 验证实际场景、键鼠流程和通关路径。`npm run test:updates` 验证两种窗口尺寸下的更新界面。

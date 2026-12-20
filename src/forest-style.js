@@ -66,6 +66,16 @@ body.in-rites #hud{visibility:hidden}
 #sealLayer.keeper-speech .seal-caption{font-size:1em;letter-spacing:.145em;color:var(--gold)}
 .keeper-speech .keeper-lines p{max-width:30em;margin:.73em auto .98em;font:500 1.15em/1.78 var(--serif);letter-spacing:.063em;text-wrap:balance;text-shadow:0 2px 6px #000}
 #sealLayer .keeper-lines .seal-close{top:1em;right:.7em}
+#sealLayer .keeper-lines .repeat{left:.7em;right:auto;color:var(--gold)}
+#sealLayer .keeper-lines .repeat svg{width:1.28em;height:1.28em}
+.keeper-note{font-size:.88em;color:#f6d598;letter-spacing:.06em;margin:-.58em auto 1.1em}
+@media(max-height:600px){
+ #sealLayer.keeper-speech{padding-bottom:2.4vh}
+ #sealLayer .keeper-lines{padding:.84em 1.6em .92em}
+ #sealLayer .keeper-lines .seal-close{top:.46em}
+ #sealLayer .keeper-lines p{margin:.5em auto .66em;font-size:1.065em;line-height:1.57}
+ .keeper-note{margin:-.15em auto .58em}
+}
 #sealLayer .seal-win{margin:1em auto .3em;padding:.42em 0}
 .seal-win svg{width:7.56em;margin:.2em auto 1.5em;filter:drop-shadow(0 0 .86em var(--gem))}
 .seal-win p{color:#e5eee5;font-size:1.02em;letter-spacing:.063em;text-wrap:balance;margin:1.1em auto 1.48em}
