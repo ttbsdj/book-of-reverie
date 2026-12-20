@@ -148,7 +148,9 @@ const reach=async id=>{
     let goal=null;
     for(let j=0;j<q.length;j++){
       const cell=q[j],[x,z]=cell;
-      if(dist(x,z)<(id==='oak'?1.86:1.63)){goal=cell;break;}
+      const near=id==='bloom'? Math.hypot(x-target.x-1.1,z-target.z+.15)<.22 :
+        id==='wardrobe'?Math.hypot(x-target.x,z-target.z+1.57)<.24 : dist(x,z)<(id==='oak'?1.86:1.63);
+      if(near){goal=cell;break;}
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         const nx=x+dx*.298,nz=z+dz*.298;
         if(Math.abs(nx)>world.limits[0]-.32||Math.abs(nz)>world.limits[1]-.32||blocked(nx,nz))continue;
@@ -176,7 +178,7 @@ const reach=async id=>{
       }
       const [x,z]=path[last];face(x,1.5,z);
       document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));
-      runFor(Math.hypot(x-w.pos.x,z-w.pos.z)/({garden:2.68,house:2.37,forest:3.32}[world.name]),false);
+      runFor(Math.hypot(x-w.pos.x,z-w.pos.z)/({garden:2.68,house:2.37,forest:3.32,room:2.37,station:2.37}[world.name]),false);
       document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));runFor(.46,false);
       i=last;
     }
@@ -213,6 +215,8 @@ try{
   await run(4);await shot('09-house');
   await reach('journal');await action('click');await shot('10-end');
   assert.equal((await state()).complete,true);assert.equal((await state()).modal,'ending');
+  assert.match(await p.innerText('#ending'),/游戏就这么长/);
+  assert.doesNotMatch(await p.innerText('#ending'),/衣柜|车站|花|第二关/);
   await p.click('#ending [data-do=resume]');await reach('outside');await action('click');await run(2.4);
   assert.equal((await state()).area,'forest');
   await reach('garden');await action('click');await run(2.38);
@@ -221,6 +225,37 @@ try{
   await reach('journal');await action('click');await run(2.48);
   assert.equal((await state()).area,'forest');assert.equal((await state()).shards,31);
   assert.equal((await state()).complete,true);
+  await reach('bloom');await shot('11-hidden');
+  for(const id of ['#prompt','#marker','#offscreen','#notice','#cross.focus'])assert.equal(await p.isVisible(id),false);
+  await action('click');assert.equal((await state()).bloom,'wild');
+  await action('e');await run(.56);await shot('12-held');
+  assert.equal((await state()).bloom,'held');
+  assert.equal(await p.evaluate(()=>game.w.scene.getObjectByName('moon-lily').visible),false);
+  assert.equal(await p.isVisible('#notice'),false);
+  for(const [exit,area] of [['garden','garden'],['return','room']]){
+    await reach(exit);await action('click');await run(2.42);
+    assert.equal((await state()).area,area);assert.equal((await state()).bloom,'held');
+    assert.equal(await p.evaluate(()=>game.pilot.flower.parent===game.w.scene),true);
+  }
+  await reach('wardrobe');await shot('13-door');
+  assert.doesNotMatch(await p.innerText('#hud'),/放入|放下花|花朵|车站|第二关/);
+  await action('click');assert.equal((await state()).bloom,'held');
+  await action('e');await run(1.64);await shot('14-light');
+  assert.equal((await state()).bloom,'placed');
+  assert.equal(await p.evaluate(()=>game.w.wardrobe.ready),false);
+  await run(2.2);await shot('15-sea');await run(.95);
+  assert.equal(await p.evaluate(()=>game.w.wardrobe.ready),true);
+  await p.keyboard.down('w');await run(.79);await p.keyboard.up('w');await run(2.6);
+  assert.equal((await state()).area,'station');await shot('16-arrival');await run(4);await shot('17-station');
+  await reach('ticket');await action('click');await shot('18-pass');
+  assert.equal((await state()).ticket,true);assert.equal((await state()).modal,'ticket');
+  await p.click('#ticket [data-do=resume]');await run(.2);
+  if(locked)await p.waitForFunction(()=>game.locked);
+  await reach('home');await action('click');await run(2.42);
+  assert.equal((await state()).area,'room');await reach('wardrobe');await action('click');await run(2.43);
+  assert.equal((await state()).area,'station');assert.equal((await state()).ticket,true);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('reverie.v1.save')),null);
+  console.log('PASS unmarked pickup, carrying between zones, opening scene, walking through, ticket and return trip');
   assert.deepEqual(errors,[]);console.log('PASS forest trail and 8 mushrooms, guardian, five seals and gems, key, gate question + retry, cabin, return, trial save isolation');
   // Only the isolated browser test profile gets this 1.0 fixture. A reload
   // while the seal is broken but the crystal is unpicked must keep the win.

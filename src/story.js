@@ -19,6 +19,7 @@ export const AREAS = {
     goal(s) {
       if (s.apple === 'desk') return ['apple', '拾取窗边书桌上的苹果', 'E', '拾取'];
       if (s.apple === 'held') return ['plate', '把苹果放进圆桌上的盘子', 'E', '放下'];
+      if (s.complete) return [null,'自由探索'];
       if (!s.door) return ['door', '打开亮起的房门', '左键', '开门'];
       return ['door', '穿过门后的光幕', 'W', '前进'];
     }
@@ -27,6 +28,7 @@ export const AREAS = {
     name: '云上花庭', number: '序 · Ⅱ',chapter:'序 章　下',
     complete: s => s.bells === 7,
     goal(s) {
+      if (s.complete) return [null,'自由探索'];
       if (s.bells !== 7) {
         return ['bells', '唤醒庭中的风铃', '左键', '轻敲'];
       }
@@ -37,6 +39,7 @@ export const AREAS = {
     name:'萤光秘林',number:'01',chapter:'第 一 关',
     complete:s=>s.shards===31 && s.key && s.unlocked,
     goal(s){
+      if(s.complete)return [null,'自由探索'];
       if(!s.feather)return ['keeper','与林间的守林鸮栗羽交谈'];
       if(s.shards!==31){
         const free=crystals.findIndex((_,i)=>(s.unsealed&~s.shards)&(1<<i));
@@ -50,14 +53,20 @@ export const AREAS = {
   house:{
     name:'树心阁',number:'01',chapter:'第 一 关　树 屋',
     complete:s=>s.complete,
-    goal:s=>s.complete?[null,'第一关已完成 · 自由探索']:['journal','翻开树屋里的魔法书']
+    goal:s=>s.complete?[null,'自由探索']:['journal','翻开树屋里的魔法书']
+  },
+  station:{
+    name:'潮汐车站',number:'02',chapter:'第 二 关',
+    complete:()=>false,
+    goal:s=>s.ticket?[null,'探索月下的站台']:['ticket','去售票亭取车票']
   }
 };
 
 export const crystals=['晨露','暮霞','新叶','流萤','月影'];
 export const colors=['#47efff','#ff8eac','#70ffac','#ffc65e','#c596ff'];
 export const countShards=s=>crystals.filter((_,i)=>s.shards&(1<<i)).length;
-export const fresh = () => ({ area: 'room', apple: 'desk', door: false, heard:false, bells: 0, ended: false,feather:false,unsealed:0,shards:0,key:false,unlocked:false,complete:false });
+export const fresh = () => ({ area: 'room', apple: 'desk', door: false, heard:false, bells: 0, ended: false,feather:false,unsealed:0,shards:0,key:false,unlocked:false,complete:false,bloom:'wild',ticket:false });
+export const passageOpen=s=>s.complete && s.bloom==='placed';
 export const forestTrial=()=>({...fresh(),area:'forest',apple:'plated',door:true,heard:true,bells:7,ended:true});
 export function restore(raw) {
   if (!raw) return null;
@@ -86,12 +95,20 @@ export function restore(raw) {
     const feather=legacy?!!shards:s.feather,unsealed=legacy?shards:s.unsealed;
     if(typeof feather!=='boolean'||!Number.isInteger(unsealed)||unsealed<0||unsealed>31)return null;
     if((feather&&!s.ended)||(unsealed&&!feather)||(shards&~unsealed))return null;
-    return { area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete };
+    // An old ending is still playable. No need to replay the forest to
+    // collect the flower, and its location survives every return journey.
+    const {bloom='wild',ticket=false}=s;
+    if(!['wild','held','placed'].includes(bloom)||typeof ticket!=='boolean')return null;
+    if(bloom!=='wild'&&!s.ended)return null;
+    if((s.area==='station'||ticket)&&!passageOpen({complete,bloom}))return null;
+    return { area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete,bloom,ticket };
   } catch { return null; }
 }
 
 export function step(s, action) {
   if (s.area === 'room') {
+    if (action==='offer' && s.bloom==='held') return {...s,bloom:'placed'};
+    if (action==='passage' && passageOpen(s)) return {...s,area:'station'};
     if (action === 'take' && s.apple === 'desk') return { ...s, apple: 'held' };
     if (action === 'place' && s.apple === 'held') return { ...s, apple: 'plated' };
     if (action === 'open' && AREAS.room.complete(s) && !s.door) return { ...s, door: true };
@@ -108,6 +125,7 @@ export function step(s, action) {
     if (action === 'return') return { ...s, area: 'room' };
   }
   if(s.area==='forest'){
+    if(action==='pluck'&&s.bloom==='wild')return {...s,bloom:'held'};
     if(action==='keeper'&&!s.feather)return {...s,feather:true};
     if(s.feather&&/^seal[0-4]$/.test(action)){
       const bit=1<<Number(action[4]);
@@ -126,6 +144,10 @@ export function step(s, action) {
     if(action==='read'&&!s.complete)return {...s,complete:true};
     if(action==='outside')return {...s,area:'forest'};
   }
+  if(s.area==='station'){
+    if(action==='ticket'&&!s.ticket)return {...s,ticket:true};
+    if(action==='home')return {...s,area:'room'};
+  }
   return s;
 }
 
@@ -141,6 +163,7 @@ export const lines = [
 ];
 
 export function bookClue(s) {
+  if(s.complete)return s.ticket?'嘘。那张票，替我好好保管。':'故事已经讲完了。难得这么安静，陪我再坐一会儿吧。';
   if (s.area === 'garden') return s.bells === 7
     ? '听，泉水又流起来了。我们在这儿歇一会儿吧。'
     : '你听，连风都静下来了。它好像在等什么。';

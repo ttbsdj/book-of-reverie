@@ -16,6 +16,7 @@ export const RED_MUSHROOMS=[
   [-.04,-9.54,1.09,.15],[.68,-9.07,.79,-.15]
 ];
 const pond=(x,z)=>hypot((x-6.9)/3.08,(z-.14)/2.76);
+export const bloomSite=[11.24,.19];
 export function terrain(x,z){
   const outside=Math.max(abs(x)-13.3,abs(z)-15.89);
   const slope=range(abs(x),1.74,9)*range(z,-16.9,-12.8);
@@ -249,7 +250,8 @@ function groundCover(w,R){
     const bright=.68+R()*.46,arr=fern?ferns:blooms;
     // Leave a pocket of grass around each cap. Still advance the seeded
     // generator so the same forest grows around older saves.
-    const clear=RED_MUSHROOMS.some(([mx,mz])=>hypot(x-mx,z-mz)<.49+size*.46);
+    const clear=RED_MUSHROOMS.some(([mx,mz])=>hypot(x-mx,z-mz)<.49+size*.46)
+      || hypot(x-bloomSite[0],z-bloomSite[1])<.44+size*.46;
     for(let j=0;j<2;j++){
       const card=[x,y+h*.357,z,size,h,-.105-R()*.27,a+PI*.5*j,(R()-.5)*.158,bright];
       if(!clear)arr.push(card);
@@ -313,6 +315,10 @@ function pool(w,R){
     const a=i/36*TAU,r=.23+R()*.49;
     stone(p,x+cos(a)*3.42,0,z+sin(a)*3.1,r,r*.62,r*.91,i);
   }
+  // The east-bank outcrop shields the far shore from the main path.
+  stone(p,10.36,.19,.24,.626,1.087,.681,5);
+  stone(p,10.5,.09,-.485,.438,.664,.557,3);
+  w.circle(10.36,.24,.697);
   for(let i=0;i<26;i++){
     const a=R()*TAU,r=1.54+R()*1.04,px=x+cos(a)*r,pz=z+sin(a)*r*.84;
     const pad=mesh(p,new T.CircleGeometry(.09+R()*.157,17,.09,6.02),i%2?'#41844b':'#548b49',px,.034+R()*.007,pz);

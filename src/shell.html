@@ -183,9 +183,30 @@
       <div class="stack"><button class="primary" data-do="woods"><span class="inside">进入第一关</span></button><button data-do="resume">留在花庭</button></div>
     </div>
     <div id="ending" class="sheet" hidden>
-      <div class="chapter">第 一 关　完 成</div><h2>森林记得你的名字</h2>
-      <p class="brief">五颗水晶在书页上投出一小片星空。<br>「欢迎回来。你小时候，就在这间树屋里<br>写下了第一个梦。」</p>
-      <div class="stack"><button class="primary" data-do="resume"><span class="inside">继续探索</span></button><button data-do="menu">返回标题</button></div>
+      <svg class="last-page" viewBox="0 0 340 106" aria-hidden="true" fill="none" stroke="currentColor">
+        <path opacity=".5" d="M16 80H99M35 85H106M324 80H241M305 85H234M119 59a51 51 0 0 1 102 0M124 59a46 46 0 0 1 92 0"/>
+        <path d="M170 95Q143 79 105 85L117 62Q146 58 170 77Q194 58 223 62L235 85Q197 79 170 95Z" stroke-width="1.7"/>
+        <path d="M170 77V94M117 70Q144 67 165 80M223 70Q196 67 175 80M114 76Q136 73 158 82M226 76Q204 73 182 82M102 88Q146 85 170 101Q194 85 238 88"/>
+        <path fill="currentColor" d="M170 17Q173 39 192 42Q173 45 170 67Q167 45 148 42Q167 39 170 17ZM138 31l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM202 31l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+        <g fill="currentColor"><circle cx="148" cy="54" r="1.5"/><circle cx="192" cy="54" r="1.5"/><circle cx="14" cy="80" r="2"/><circle cx="326" cy="80" r="2"/></g>
+      </svg>
+      <div class="chapter">梦 隙 之 书</div><h2>全剧终</h2>
+      <div class="end-sign">魔法书</div>
+      <p class="brief">「还记得那颗苹果吗？你把它放下的时候，<br>我就知道，你一定能走到这里。<br>好啦，游戏就这么长。这是最后一页了。」</p>
+      <div class="stack"><button class="primary" data-do="resume"><span class="inside">再逛一会儿</span></button><button data-do="menu">返回标题</button></div>
+    </div>
+    <div id="ticket" class="sheet" hidden>
+      <div class="rail-pass">
+        <div class="pass-face">
+          <div class="rail-head">月　夜　铁　道</div>
+          <h2>潮汐车站</h2>
+          <div class="rail-detail">单程客票　·　靠窗席</div>
+          <div class="rail-number">Nº　000 002</div>
+        </div>
+        <div class="pass-stub">站台<strong>02</strong><svg class="ico"><use href="#star"/></svg></div>
+      </div>
+      <p class="brief">车票背面是魔法书的笔迹。<br>「好吧，我撒了个小谎。<br>你说过想看海，我替你留了靠窗的座位。」</p>
+      <div class="stack"><button class="primary" data-do="resume"><span class="inside">收好车票</span></button></div>
     </div>
   </article>
 </section>

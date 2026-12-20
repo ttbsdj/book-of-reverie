@@ -2,7 +2,7 @@
 export class Soundscape {
   constructor() {
     this.volume=.48;this.music=true;this.muted=false;
-    this.garden=false;this.stepCount=0;
+    this.garden=false;this.station=false;this.stepCount=0;
   }
   start() {
     if(!window.AudioContext)return;
@@ -36,6 +36,18 @@ export class Soundscape {
       this.fountain=c.createGain();this.fountain.gain.value=0;
       stream.connect(splash);splash.connect(this.fountain);this.fountain.connect(this.bgm);
       stream.start(0,.613);this.nextDrop=0;
+      // Two offset, slow swells of filtered noise, limited to the pier.
+      this.surf=c.createGain();this.surf.gain.value=0;this.surf.connect(this.bgm);
+      for(const [hz,rate,period] of [[470,.49,6.7],[1320,.72,9.4]]){
+        const src=c.createBufferSource(),filter=c.createBiquadFilter(),swash=c.createGain();
+        src.buffer=buffer;src.loop=true;src.playbackRate.value=rate;
+        filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.59;
+        swash.gain.value=.067;
+        const tide=c.createOscillator(),depth=c.createGain();
+        tide.frequency.value=1/period;depth.gain.value=.047;
+        tide.connect(depth);depth.connect(swash.gain);tide.start();
+        src.connect(filter);filter.connect(swash);swash.connect(this.surf);src.start(0,hz/1300);
+      }
     }
     if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     this.set();
@@ -46,6 +58,7 @@ export class Soundscape {
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,t,.042);
     this.bgm.gain.setTargetAtTime(this.music?1:0,t,.16);
     this.wind.gain.setTargetAtTime(this.forest?.106:this.garden?.057:.017,t,.55);
+    this.surf.gain.setTargetAtTime(this.station?1:0,t,.31);
     if(!this.garden||!this.music||this.muted||!this.volume){
       this.stopSpring();
       this.fountain.gain.cancelScheduledValues(t);
@@ -168,7 +181,7 @@ export class Soundscape {
     if(t<this.springEnd)return;
     if(t-this.lastBar>7.16){
       const chords=[[50,57,61,64,69],[47,54,57,62,66],[43,50,57,59,66],[45,52,57,59,64]];
-      const chord=chords[this.bar%4],lift=this.garden?5:0;
+      const chord=chords[this.bar%4],lift=this.garden?5:this.station?-2:0;
       for(let i=0;i<chord.length;i++){
         const f=440*2**((chord[i]+lift-69)/12);
         this.tone(f,.44*i,9.45,i<2?.066:.044,'sine',1.83,1.001,true);
@@ -180,7 +193,7 @@ export class Soundscape {
       });
       this.bar++;this.lastBar=t;
     }
-    if(t>this.bird) {
+    if(!this.station&&t>this.bird) {
       this.bird=t+(this.forest?1.6+Math.random()*4:5.16+Math.random()*14);
       for(let i=0;i<3;i++)this.tone(1560+Math.random()*480,.163*i,.175,.019,'sine',.05,1.37,true);
     }
@@ -200,6 +213,18 @@ export class Soundscape {
         this.noise(310+Math.random()*95,.168,.155);
         this.noise(1020,.19,.032,.032);
         this.tone(113+Math.random()*12,0,.119,.061,'sine',.012,.53);break;
+      case 'petal':this.noise(2720,.17,.047);this.noise(1420,.31,.038,.084);break;
+      case 'unfold':
+        this.noise(1510,.32,.051);
+        [69,76,78,81,85,88].forEach((a,i)=>this.bell(a,.76+i*.19,.076));
+        this.tone(110,1.72,2.72,.104,'sine',.51,1.49);
+        this.noise(275,2.15,.14,1.93);this.noise(417,1.85,.092,2.37);break;
+      case 'crossing':
+        this.noise(674,1.95,.105);
+        [55,59,62,69,74].forEach((a,i)=>this.bell(a,.68+i*.159,.076));break;
+      case 'punch':
+        this.noise(745,.119,.132);this.noise(2215,.16,.058,.127);
+        this.bell(83,.216,.086);this.bell(79,.465,.104);break;
       case 'take': this.noise(1078,.245,.048);this.bell(74,0,.09);this.bell(81,.113,.085);break;
       case 'place':this.tone(522,0,.51,.121,'sine',.004);this.tone(1140,.012,.555,.075,'sine',.01);
         [62,66,69,74,78].forEach((a,i)=>this.bell(a,.181+i*.106,.104));break;

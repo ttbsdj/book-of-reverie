@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {V,TAU,PI,tex,lit,mat,group,mesh,box,plane,bar,cyl,lathe,ball,ring,star,point,glow,batch,noCast,zone,curve,shade} from './geometry.js';
-import {woodland,sites,terrain,stone,trunk} from './woodland.js';
+import {woodland,sites,terrain,stone,trunk,bloomSite} from './woodland.js';
+import {makeBloom} from './moon-flower.js';
 import {entrance} from './treehouse.js';
 import {particles} from './magic.js';
 import {colors} from './story.js';
@@ -173,7 +174,20 @@ export function makeForest(){
   w.pieces=[];w.pick=(k,t)=>{w.pieces[k].picked=t;};
   woodland(w);entrance(w);returnGate(w);keeper(w);
   sites.forEach(([x,z],k)=>fragment(w,k,x,z));starTable(w);
+  const [x,z]=bloomSite,y=terrain(x,z)-.015;
+  const blossom=makeBloom(w.scene);
+  blossom.position.set(x,y,z);
+  blossom.scale.setScalar(1.35);
+  blossom.rotation.y=1.09;
+  blossom.name='moon-lily';
+  w.item('bloom',x,y+.491,z,.55,.61,.55,1.77);
+  const updateBloom=s=>{blossom.visible=s.bloom==='wild';};
+  w.updates.push((t,dt,s)=>{
+    updateBloom(s);
+    if(blossom.visible)blossom.rotation.z=.024*sin(t*1.59)+.015*sin(t*2.11);
+  });
   w.restore=s=>{
+    updateBloom(s);
     for(const e of w.pieces){e.picked=-30;e.seal.sync(s);}
     w.treeGate.open=Number(s.unlocked);w.crafted=-30;w.busyUntil=-1;
   };

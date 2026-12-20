@@ -114,7 +114,7 @@ export class Interface {
     const a=AREAS[s.area];put('areaNum',a.number);put('areaName',a.name);
     hide('senseTip',s.area!=='forest'||!s.feather||s.shards===31);
     put('goal',a.goal(s)[1]);reveal($('quest'));
-    const rack=$('shards');rack.hidden=s.area!=='forest';
+    const rack=$('shards');rack.hidden=s.area!=='forest'||s.complete;
     if(!rack.hidden){
       rack.replaceChildren(...colors.map((color,i)=>{
         const n=document.createElement('i');

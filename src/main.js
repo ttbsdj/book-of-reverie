@@ -5,6 +5,7 @@ import { createRenderer } from './render.js';
 import { makeRoom, titlePose, onDesk, onPlate } from './room.js';
 import { makeGarden } from './garden.js';
 import { makeForest, makeTreeRoom } from './forest.js';
+import { makeStation } from './tide-station.js';
 import { Opening, bookRest } from './opening.js';
 import { Pilot, useTarget } from './explore.js';
 import { MouseLook } from './mouse-look.js';
@@ -114,6 +115,7 @@ class Game {
       if(this.modal||e.button!==0)return;
       e.preventDefault();
       if(this.phase==='spring'){this.endSpring();return;}
+      if(this.phase==='passage'){this.finishPassage(true);return;}
       if(this.phase==='intro'){
         if(this.mouse.failed)this.capture();
         this.opening.advance(this.time);return;
@@ -141,14 +143,16 @@ class Game {
       if(this.modal || !this.active())return;
       if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','KeyE'].includes(e.code))e.preventDefault();
       if(e.repeat)return;
-      if(this.phase==='spring'){
+      if(this.phase==='passage'){
+        if(e.code==='Space'||e.code==='Enter')this.finishPassage(true);
+      }else if(this.phase==='spring'){
         if(e.code==='Space'||e.code==='Enter')this.endSpring();
       }else if(this.phase==='intro'){
         if(e.code==='Space')this.opening.advance(this.time,true);
         else if(e.code==='Enter')this.opening.advance(this.time);
       }else if(this.phase==='play'){
         if(e.code==='KeyE')useTarget(this,'E');
-        else if(e.code==='KeyH'&&this.state.area==='forest'){
+        else if(e.code==='KeyH'&&this.state.area==='forest'&&this.state.shards!==31){
           this.pilot.senseUntil=this.time+8;this.audio.play('hello');
           this.ui.feedback(this.opts.guides?'星光会指向最近的目标':'可在游戏设置中开启目标指引',this.time);
         }
@@ -168,7 +172,7 @@ class Game {
     this.keyboardLook=false;
     if(!this.previewMode)this.mouse.capture();
   }
-  active(){return ['intro','play','spring','transfer'].includes(this.phase);}
+  active(){return ['intro','play','spring','passage','transfer'].includes(this.phase);}
   loseFocus(){
     this.pilot.clear();
     if(!this.modal&&this.active())this.openModal('pause');
@@ -201,7 +205,7 @@ class Game {
       case 'new':this.openModal('confirm');break;
       case 'back':
         if(this.modal==='rites'){this.rites.leave();break;}
-        if(['pause','ending','chapter'].includes(this.modal)){this.action('resume');}
+        if(['pause','ending','chapter','ticket'].includes(this.modal)){this.action('resume');}
         else this.openModal(this.active()?'pause':null);
         break;
       case 'resume':this.openModal(null);this.capture();break;
@@ -235,7 +239,8 @@ class Game {
     const next=step(this.state,action);
     if(next===this.state)return false;
     this.state=next;
-    this.save();this.ui.goal(next);
+    this.save();
+    if(action!=='pluck'&&action!=='offer')this.ui.goal(next);
     return true;
   }
   setWorld(name) {
@@ -243,9 +248,12 @@ class Game {
     if(name==='garden'&&!this.garden)this.garden=makeGarden();
     if(name==='forest'&&!this.forest)this.forest=makeForest();
     if(name==='house'&&!this.house)this.house=makeTreeRoom();
+    if(name==='station'&&!this.station)this.station=makeStation();
+    this.pilot.flower?.removeFromParent();this.pilot.picking=null;
     this.w=this[name];
     this.display.shadows();
-    this.audio.garden=name==='garden';this.audio.forest=name==='forest';this.audio.set();
+    this.audio.garden=name==='garden';this.audio.forest=name==='forest';
+    this.audio.station=name==='station';this.audio.set();
     this.w.flight=null;
     if(name==='room'){
       bookRest(this.w);
@@ -255,6 +263,7 @@ class Game {
       this.w.apple.scale.setScalar(1);this.w.apple.quaternion.identity();
       this.w.lampOn=true;this.w.toggleLamp(true);this.w.lampLight.intensity=1.7;
       this.w.globeSpeed=0;
+      this.w.wardrobe.restore(s);
     }else if(name==='garden')for(const b of this.w.bells)b.rungAt=-10;
     else if(name==='forest')this.w.restore(s);
   }
@@ -276,7 +285,7 @@ class Game {
   }
   enterWorld(viaDoor=false,tips=false) {
     this.phase='play';this.pilot.spawn(this.w,viaDoor,this.arrival);this.arrival=null;
-    this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor);
+    this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor&&(!this.state.complete||this.state.area==='station'));
     this.pilot.tick(this,.00001);
     this.fx={};
     if(this.mouse.failed)this.requireMouse();
@@ -308,11 +317,39 @@ class Game {
     }
     if(this.mouse.failed)this.requireMouse();
   }
+  watchPassage(){
+    if(!this.opts.motion)return;
+    this.phase='passage';this.pilot.clear();
+    this.ui.screen('passage');
+    this.reveal={start:this.time,eye:this.cam.position.clone(),orientation:this.cam.quaternion.clone()};
+  }
+  passage(){
+    const r=this.reveal,t=this.time-r.start,c=this.cam;
+    // Ease away from the swinging leaves, without passing through the frame.
+    const k=range(t,.02,1.3),u=range(t,1.3,4.2);
+    c.position.set(2.99,1.505,1.04+.17*u).lerp(r.eye,1-k);
+    c.lookAt(3.052,1.35,2.67);c.quaternion.slerp(r.orientation,1-k);
+    c.fov=66+11*k-5*u;c.updateProjectionMatrix();
+    this.w.book.tick(this.time,{magic:.5,bob:1});
+    if(t>=4.2&&this.w.wardrobe.ready)this.finishPassage(false);
+  }
+  finishPassage(skip){
+    this.phase='play';this.reveal=null;
+    if(skip)this.w.wardrobe.restore(this.state);
+    const c=this.cam,p=this.pilot;
+    p.pos.set(2.99,1.618,1.21);
+    c.position.copy(p.pos);c.lookAt(3.052,1.35,2.67);c.fov=66;c.updateProjectionMatrix();
+    p.yaw=c.rotation.y;p.pitch=c.rotation.x;
+    this.ui.enter(this.state,this.time,false);p.tick(this,.00001);
+    if(this.mouse.failed)this.requireMouse();
+  }
   transfer(action){
     if(this.phase!=='play'||step(this.state,action)===this.state)return;
     this.pilot.clear();this.phase='transfer';
     this.transition={action,elapsed:0,switched:false};
-    this.ui.screen('transfer');$('transfer').style.opacity='0';this.audio.play('start');
+    this.ui.screen('transfer');$('transfer').style.opacity='0';
+    $('transfer').classList.toggle('by-sea',action==='passage'||action==='home');
+    this.audio.play(action==='passage'?'crossing':'start');
   }
   travel(dt) {
     const t=this.transition;t.elapsed+=dt;
@@ -344,6 +381,7 @@ class Game {
       case 'play':
         this.pilot.tick(this,dt);break;
       case 'spring':this.spring(dt);break;
+      case 'passage':this.passage();break;
       case 'transfer':this.travel(dt);break;
     }
     for(const update of this.w.updates)update(this.time,dt,this.state);

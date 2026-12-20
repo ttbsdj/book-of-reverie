@@ -2,6 +2,7 @@ import * as T from 'three';
 import { PI,TAU,V,mat,mats,tex,lit,group,mesh,box,plane,ball,cyl,lathe,ring,bar,curve,star,grid,shade,glow,batch,noCast,point } from './geometry.js';
 import { seeded, mix } from './motion.js';
 import { X, Z, WX } from './architecture.js';
+import { wardrobe } from './wardrobe.js';
 import { frame, knob, leg, vase, pot, vine, candle, bookStack, volumes, mug, armillary, deskLamp, plate, bouquet } from './props.js';
 
 const R=seeded(678);
@@ -274,29 +275,6 @@ function readingChair(world) {
   bar(ribbon,'gold',[0,.008,.267],[0,-.115,.281],.004,.014);
   ball(ribbon,'teal',0,-.025,.272,.017);
   world.item('chair',-3.418,.61,-.365,1.24,1.2,1.236,2.1);
-}
-function wardrobe(world) {
-  const g=group(world.statics,3.052,0,3.135,PI);
-  world.solid(3.052,3.135,1.739,.926);
-  shade(g,0,.002,.012,2.963,1.89,.72);
-  box(g,'walnut',0,1.266,0,1.672,2.4,.762,.046);
-  for(const [h,w,d] of [[.14,1.774,.854],[.417,1.674,.821],[2.421,1.753,.84],[2.526,1.809,.892]]) {
-    box(g,'cherry',0,h,0,w,.132,d,.018);
-    box(g,'gold',0,h+.046,0,w+.015,.019,d+.012,.006);
-  }
-  for(const k of [-1,1]) {
-    const x=k*.398;
-    box(g,'oak',x,1.434,.397,.751,1.839,.065,.029);
-    box(g,'cherry',x,1.435,.427,.614,1.689,.054,.028);
-    box(g,'walnut',x,1.438,.447,.552,1.628,.043,.018);
-    ring(g,'antique',x,1.686,.475,.173,.012);
-    star(g,'gold',x,1.682,.482,.208,.231,4,.017);
-    bar(g,'gold',[x,.736,.482],[x,1.28,.482],.009);
-    knob(g,k*.099,1.21,.486,1.226);
-    box(g,'oak',x,.29,.403,.742,.142,.026);
-    knob(g,x,.291,.432,.757);
-  }
-  world.item('wardrobe',3.052,1.253,3.135,1.749,2.604,1.023,2.32);
 }
 export function furnish(world) {
   const p=world.statics;

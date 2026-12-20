@@ -5,17 +5,22 @@ import { AREAS, bookClue, crystals, countShards, score } from './story.js';
 import { titles } from './seals.js';
 import { onDesk, onPlate } from './room.js';
 import { bookRest, spawnPose } from './opening.js';
+import { makeBloom } from './moon-flower.js';
 
 const click='左键';
 const observations={
   bed:['查看床铺','我的床','被窝还暖着。刚才的星光，原来是从被子上飘起来的。'],
   shelf:['翻看藏书','旧书架','《云间植物志》《会唱歌的水晶》……我什么时候买了这些书？'],
   chart:['查看星图','星图','北方的那颗星，和房门正中的星纹一模一样。'],
-  wardrobe:['查看衣柜','衣柜','里面有件沾着花粉的外套，口袋里还装着一小片云。'],
+  wardrobe:['查看衣柜','衣柜','冬天的围巾还挂在里面。那股松木的味道，一直没变。'],
   mug:['查看茶杯','热茶','红茶里有淡淡的苹果香。好像有人刚刚来过。']
 };
 
 export function targetAction(id,s,w){
+  if(id==='bloom')return null;
+  if(id==='wardrobe'&&w.wardrobe.ready)return [click,'走进衣柜'];
+  if(id==='home')return [click,'回到晨光卧室'];
+  if(id==='ticket')return [click,s.ticket?'查看车票':'取走车票'];
   if(id==='keeper')return [click,'与栗羽交谈'];
   if(id.startsWith('gem')){
     const k=Number(id[3]);
@@ -27,7 +32,7 @@ export function targetAction(id,s,w){
   if(id==='oak')return [click,s.unlocked?'进入树屋':s.key?'使用水晶钥匙':'查看树屋门锁'];
   if(id==='outside')return [click,'回到萤光秘林'];
   if(id==='garden')return [click,'返回云上花庭'];
-  if(id==='journal'&&s.area==='house')return [click,'阅读最后一页'];
+  if(id==='journal'&&s.area==='house')return [click,s.ticket?'与魔法书交谈':'阅读最后一页'];
   if(id==='journal'&&s.area==='garden'&&s.ended)return [click,'前往萤光秘林'];
   if(id==='apple')return ['E','拾取苹果'];
   if(id==='plate')return s.apple==='held'?['E','放下苹果']:[click,s.apple==='plated'?'查看苹果':'查看瓷盘'];
@@ -48,12 +53,31 @@ export function useTarget(g,button) {
   pilot.aim(g);
   const item=pilot.aimed;
   if(!item) {
+    if(pilot.far?.id==='bloom')return;
     if(pilot.far)ui.feedback('再靠近一些',time,1.46);
     else if(button==='E')ui.feedback(s.area==='forest'&&s.shards!==31?'先用左键解封，再对准水晶按 E':s.apple==='held'?'对准圆桌上的白瓷盘':'对准可拾取的物品',time,1.76);
     return;
   }
   const id=item.id;
   const describe=(title,msg)=>ui.describe(title,msg,time);
+  if(id==='bloom'){
+    if(button==='E'&&g.change('pluck')){
+      pilot.pickFlower(g,item.pos);
+      audio.play('petal');ui.inspectUntil=ui.noticeUntil=0;
+    }
+    return;
+  }
+  if(id==='wardrobe'){
+    if(w.wardrobe.ready){g.transfer('passage');return;}
+    if(s.bloom==='placed'&&button==='E')return;
+    if(button==='E'&&g.change('offer')){
+      w.wardrobe.offer(time,pilot.releaseFlower());
+      ui.inspectUntil=ui.noticeUntil=0;
+      audio.play(s.complete?'unfold':'petal');
+      if(s.complete)g.watchPassage();
+      return;
+    }
+  }
   if(id==='keeper'){
     if(button==='E')ui.feedback('对准栗羽，按鼠标左键交谈',time);
     else g.rites.talk();
@@ -104,6 +128,9 @@ export function useTarget(g,button) {
     return;
   }
   switch(id){
+    case 'home':g.transfer('home');break;
+    case 'ticket':
+      audio.play(g.change('ticket')?'punch':'page');g.openModal('ticket');break;
     case 'oak':
       if(!s.key){
         audio.play('lock');
@@ -131,7 +158,9 @@ export function useTarget(g,button) {
       break;
     case 'journal':
       audio.play('page');w.book.turn(time);
-      if(s.area==='house'){
+      if(s.area==='house' && s.ticket){
+        describe('魔法书','好吧，我承认。那句话是我编的。你拿到车票了？让我看看，是靠窗的座位吗？');
+      }else if(s.area==='house'){
         g.change('read');audio.play('end');g.openModal('ending');
       }else if(s.area==='garden' && s.bells===7){
         if(s.ended)g.transfer('woods');
@@ -187,8 +216,12 @@ export class Pilot {
       }else{
         this.cam.position.set(.19,1.62,14.54);this.cam.lookAt(-1.46,1.96,-6.55);
       }
+    }else if(w.name==='station'){
+      this.cam.position.set(0,1.62,4);this.cam.lookAt(0,1.75,-6);
     }else if(w.name==='house'){
       this.cam.position.set(0,1.62,2.55);this.cam.lookAt(0,1.36,-1.48);
+    }else if(w.name==='room' && arrival==='home'){
+      this.cam.position.set(3.005,1.618,1.448);this.cam.lookAt(-.94,1.54,-2.63);
     }else if(w.name==='room' && !viaDoor) spawnPose(this.cam);
     else if(w.name==='room'){
       this.cam.position.set(2.24,1.618,-2.308);
@@ -217,6 +250,9 @@ export class Pilot {
     const wood=w.name==='forest';
     const through=move(this.pos,this.velocity.x*dt,this.velocity.z*dt,w,wood?(s.unlocked&&w.treeGate.open>.74):!!(s.door&&w.door?.open>.74));
     if(through){g.transfer(wood?'inside':'enter');return;}
+    if(w.wardrobe?.ready && this.pos.z>2.34 && Math.abs(this.pos.x-3.052)<.52 && vz>.45){
+      g.transfer('passage');return;
+    }
     const traveled=Math.hypot(this.pos.x-ox,this.pos.z-oz);
     this.stride+=traveled;this.phase+=traveled*4.53;
     if(this.stride>.735){audio.play('step');this.stride%=.735;}
@@ -229,10 +265,38 @@ export class Pilot {
       bookRest(w);
       this.apple(g);
     }
+    if(s.bloom==='held')this.carryFlower(g);
     w.book?.tick(g.time,{magic:.56,bob:opts.motion?1:0});
     this.aim(g);
     this.guide(g);
     g.ui.tick(g.time,g.keyboardLook);
+  }
+  pickFlower(g,center){
+    this.picking={at:g.time,from:center.clone().add(V(0,-.46,0))};
+    this.carryFlower(g);
+  }
+  releaseFlower(){
+    const from=this.flower.position.clone();
+    this.flower.removeFromParent();
+    this.picking=null;
+    return from;
+  }
+  carryFlower(g){
+    const {cam,time,opts}=g;
+    const flower=this.flower??=makeBloom(g.w.scene);
+    if(flower.parent!==g.w.scene)g.w.scene.add(flower);
+    const depth=.218,half=depth*Math.tan(cam.fov*PI/360);
+    const sway=opts.motion?Math.sin(time*1.95)*.017+Math.sin(this.phase)*this.amplitude*.024:0;
+    flower.position.set(half*Math.min(1.05,cam.aspect*.58),-half*(1.08+sway),-depth);
+    flower.position.applyQuaternion(cam.quaternion).add(cam.position);
+    flower.quaternion.copy(cam.quaternion);flower.rotateX(.32);flower.rotateZ(.31+sway);
+    const scale=half*1.72*Math.min(1,cam.aspect*1.26);
+    if(this.picking){
+      const k=opts.motion?range(time-this.picking.at,0,.52):1;
+      flower.position.lerp(this.picking.from,1-k);
+      flower.scale.setScalar(mix(1.35,scale,k));
+      if(k===1)this.picking=null;
+    }else flower.scale.setScalar(scale);
   }
   apple(g){
     const {w,state:s,cam,time}=g;
@@ -261,11 +325,21 @@ export class Pilot {
     cam.getWorldDirection(this.ray.direction);
     let best=Infinity;this.aimed=null;this.far=null;
     for(const obj of w.items) {
+      if(obj.id==='bloom'&&s.bloom!=='wild')continue;
       if(obj.id==='apple'&&s.apple!=='desk')continue;
       if(obj.id.startsWith('gem')&&(s.shards&(1<<Number(obj.id[3]))))continue;
       if(!this.ray.intersectBox(obj.box,this.hit))continue;
       const d=this.hit.distanceTo(cam.position);
       if(d>=best)continue;
+      // An unseen flower must not be detectable by a change in the reticle
+      // or collectible by aiming through the boulder or a tree.
+      if(obj.id==='bloom'&&d<=obj.reach&&w.blocks.some(b=>{
+        if(!b.r)return false;
+        const x=obj.pos.x-cam.position.x,z=obj.pos.z-cam.position.z;
+        const dx=b.x-cam.position.x,dz=b.z-cam.position.z;
+        const along=clamp((dx*x+dz*z)/Math.max(.001,x*x+z*z),0,1);
+        return Math.hypot(dx-along*x,dz-along*z)<b.r*.94;
+      }))continue;
       best=d;
       this.aimed=d<=obj.reach?obj:null;this.far=this.aimed?null:obj;
     }
@@ -292,6 +366,6 @@ export class Pilot {
     const pos=o.pos.clone();pos.y+=({apple:.218,plate:.208,door:.625,journal:.382}[id]??.48);
     if(id.startsWith('gem'))pos.y+=.271;
     if(id==='keeper')pos.y+=.4;
-    ui.mark(cam,pos,({apple:'苹果',plate:'瓷盘',door:'房门',journal:'魔法书',forge:'星台',oak:'树屋',keeper:'栗羽'})[id]||(id.startsWith('gem')?crystals[Number(id[3])]+'水晶':'风铃'));
+    ui.mark(cam,pos,({apple:'苹果',plate:'瓷盘',door:'房门',journal:'魔法书',forge:'星台',oak:'树屋',keeper:'栗羽',ticket:'售票亭'})[id]||(id.startsWith('gem')?crystals[Number(id[3])]+'水晶':'风铃'));
   }
 }
