@@ -1,13 +1,15 @@
 import { AREAS,colors } from './story.js';
 import { clamp } from './motion.js';
+import {depths,plates,knownDigits} from './dossiers.js';
 
 export const $ = id=>document.getElementById(id);
 const hide=(id,b=true)=>{$(id).hidden=b;};
 function put(id,str){const n=$(id);if(n.textContent!==str)n.textContent=str;}
 function reveal(el){el.animate?.([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});}
+const storageKey=k=>'reverie.v1.'+(__STATION_PREVIEW__&&k==='save'?'station-preview':k);
 export const storage={
-  read(k){try{return localStorage.getItem('reverie.v1.'+k);}catch{return null;}},
-  write(k,v){try{localStorage.setItem('reverie.v1.'+k,JSON.stringify(v));return true;}catch{return false;}}
+  read(k){try{return localStorage.getItem(storageKey(k));}catch{return null;}},
+  write(k,v){try{localStorage.setItem(storageKey(k),JSON.stringify(v));return true;}catch{return false;}}
 };
 export function loadPrefs(){
   const opts={volume:48,sensitivity:100,music:true,guides:true,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'high',muted:false};
@@ -75,7 +77,7 @@ export class Interface {
     }
   }
   modal(panel,brief) {
-    hide('overlay',!panel||panel==='rites');
+    hide('overlay',!panel||panel==='rites'||panel==='archive');
     if(panel)put('pausedAt',brief||'');
     document.body.classList.toggle('modal',!!panel);
     for(const el of document.querySelectorAll('#overlay .sheet'))el.hidden=panel!==el.id;
@@ -113,6 +115,13 @@ export class Interface {
   goal(s){
     const a=AREAS[s.area];put('areaNum',a.number);put('areaName',a.name);
     hide('senseTip',s.area!=='forest'||!s.feather||s.shards===31);
+    hide('timeGauge',s.area!=='tunnel');
+    if(s.area==='tunnel'){
+      const marks=knownDigits(s);
+      $('timeDigits').innerHTML=marks.map((d,i)=>'<span class="'+(d==='·'?'':'lit')+'"><small>'+plates[i]+'</small>'+d+'</span>').join('');
+      $('depthMarks').innerHTML=depths.map((d,i)=>'<i class="'+(marks[i]==='·'?'':'lit')+'" style="top:'+d/72*100+'%">'+plates[i]+'</i>').join('');
+      this.depth(s.depth,false);
+    }
     put('goal',a.goal(s)[1]);reveal($('quest'));
     const rack=$('shards');rack.hidden=s.area!=='forest'||s.complete;
     if(!rack.hidden){
@@ -123,6 +132,11 @@ export class Interface {
       }));
       if(s.key||!s.feather){const n=document.createElement('span');n.textContent=!s.feather?'缺少引路羽':s.unlocked?'树屋已开启':'水晶钥匙';rack.append(n);}
     }
+  }
+  depth(d,up){
+    put('depthRead',d.toFixed(1)+' m');
+    $('depthCursor').style.top=d/72*100+'%';
+    put('floatState',d>=71.99?'抵达底部':d<.01?'隧道顶端':up?'上升中':'下落中');
   }
   feedback(text,t,ttl=2.3) {
     this.noticeUntil=t+ttl;hide('notice',false);$('notice').querySelector('span').textContent=text;reveal($('notice'));

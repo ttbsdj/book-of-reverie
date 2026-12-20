@@ -6,13 +6,14 @@ import { titles } from './seals.js';
 import { onDesk, onPlate } from './room.js';
 import { bookRest, spawnPose } from './opening.js';
 import { makeBloom } from './moon-flower.js';
+import { plates,depths } from './dossiers.js';
 
 const click='左键';
 const observations={
   bed:['查看床铺','我的床','被窝还暖着。刚才的星光，原来是从被子上飘起来的。'],
   shelf:['翻看藏书','旧书架','《云间植物志》《会唱歌的水晶》……我什么时候买了这些书？'],
   chart:['查看星图','星图','北方的那颗星，和房门正中的星纹一模一样。'],
-  wardrobe:['查看衣柜','衣柜','冬天的围巾还挂在里面。那股松木的味道，一直没变。'],
+  wardrobe:['查看衣柜','衣柜','铜扣上有一道六瓣花形的凹痕。凑近一看，里面还夹着一片褪了色的花瓣。'],
   mug:['查看茶杯','热茶','红茶里有淡淡的苹果香。好像有人刚刚来过。']
 };
 
@@ -21,6 +22,12 @@ export function targetAction(id,s,w){
   if(id==='wardrobe'&&w.wardrobe.ready)return [click,'走进衣柜'];
   if(id==='home')return [click,'回到晨光卧室'];
   if(id==='ticket')return [click,s.ticket?'查看车票':'取走车票'];
+  if(id==='rail')return [click,s.ticket&&!s.rift?'等候列车':'查看轨道'];
+  if(id==='rift')return [click,'跃入裂口'];
+  if(id==='vault')return [click,s.vault?'穿过潮门':'查看密码锁'];
+  if(id==='stele')return [click,'阅读沉星碑'];
+  if(id==='backtime')return [click,'返回时空隧道'];
+  if(id.startsWith('memory'))return [click,((s.memories&(1<<Number(id[6])))?'回看碎片 ':'触碰碎片 ')+plates[Number(id[6])]];
   if(id==='keeper')return [click,'与栗羽交谈'];
   if(id.startsWith('gem')){
     const k=Number(id[3]);
@@ -69,7 +76,7 @@ export function useTarget(g,button) {
   }
   if(id==='wardrobe'){
     if(w.wardrobe.ready){g.transfer('passage');return;}
-    if(s.bloom==='placed'&&button==='E')return;
+    if(s.bloom==='placed'){describe('衣柜','花瓣贴合得分毫不差。木头深处传来一阵很轻的潮声。');return;}
     if(button==='E'&&g.change('offer')){
       w.wardrobe.offer(time,pilot.releaseFlower());
       ui.inspectUntil=ui.noticeUntil=0;
@@ -77,6 +84,11 @@ export function useTarget(g,button) {
       if(s.complete)g.watchPassage();
       return;
     }
+  }
+  if(id.startsWith('memory')){
+    if(button==='click')g.archive.open(Number(id[6]));
+    else ui.feedback('用鼠标左键触碰碎片',time);
+    return;
   }
   if(id==='keeper'){
     if(button==='E')ui.feedback('对准栗羽，按鼠标左键交谈',time);
@@ -128,6 +140,21 @@ export function useTarget(g,button) {
     return;
   }
   switch(id){
+    case 'rail':
+      if(!s.ticket)describe('寂静的铁轨','轨道向海面延伸。售票亭的灯还亮着。');
+      else if(g.change('rail'))g.events.start('quake');
+      else describe('寂静的铁轨','没有车来。声音是从站台下面传出来的。');
+      break;
+    case 'rift':g.transfer('descend');break;
+    case 'vault':
+      if(s.vault)g.transfer('cross');
+      else g.archive.lock();
+      break;
+    case 'backtime':g.transfer('backtime');break;
+    case 'stele':
+      audio.play('hello');
+      ui.describe('沉星碑','潮水淹没王庭的那一夜，最后一班列车驶进了海底。若你还记得星辰的名字，请替我们点亮长明灯。',time,7.6);
+      break;
     case 'home':g.transfer('home');break;
     case 'ticket':
       audio.play(g.change('ticket')?'punch':'page');g.openModal('ticket');break;
@@ -210,7 +237,7 @@ export class Pilot {
     this.keys.clear();this.velocity.set(0,0,0);this.stride=0;this.amplitude=0;
     this.aimed=this.far=null;
   }
-  spawn(w,viaDoor=false,arrival=null) {
+  spawn(w,viaDoor=false,arrival=null,state=null) {
     this.clear();
     this.senseUntil=0;
     if(w.name==='forest'){
@@ -219,6 +246,13 @@ export class Pilot {
       }else{
         this.cam.position.set(.19,1.62,14.54);this.cam.lookAt(-1.46,1.96,-6.55);
       }
+    }else if(w.name==='tunnel'){
+      const depth=state?.depth??0;
+      this.lastDepth=depth;
+      this.cam.position.set(0,-depth,0);
+      this.cam.lookAt(0,depth>=66?-71.55:!state?.blessed?-8:-depth-2.65,-4.35);
+    }else if(w.name==='ocean'){
+      this.cam.position.set(0,1.62,5);this.cam.lookAt(0,2.1,-5);
     }else if(w.name==='station'){
       this.cam.position.set(0,1.62,4);this.cam.lookAt(0,1.75,-6);
     }else if(w.name==='house'){
@@ -248,18 +282,43 @@ export class Pilot {
     const [vx,vz]=walkVector(this.yaw,held('KeyD')-held('KeyA'),held('KeyW')-held('KeyS'));
     const wood=w.name==='forest';
     const walk=wood?forestWalk:w.name==='garden'?2.68:2.37;
-    const speed=held('ShiftLeft')||held('ShiftRight')||held('Shift')?walk*sprintRatio:walk;
+    const boost=held('ShiftLeft')||held('ShiftRight')||held('Shift')?sprintRatio:1;
+    const speed=walk*boost;
     this.velocity.x=damp(this.velocity.x,vx*speed,16.6,dt);
     this.velocity.z=damp(this.velocity.z,vz*speed,16.6,dt);
     const ox=this.pos.x,oz=this.pos.z;
     const through=move(this.pos,this.velocity.x*dt,this.velocity.z*dt,w,wood?(s.unlocked&&w.treeGate.open>.74):!!(s.door&&w.door?.open>.74));
     if(through){g.transfer(wood?'inside':'enter');return;}
+    if(w.name==='station'&&s.rift&&Math.hypot(this.pos.x-w.rift.x,this.pos.z-w.rift.z)<w.rift.radius*.843){
+      g.transfer('descend');return;
+    }
+    if(w.name==='tunnel'){
+      const p=this.pos,r=Math.hypot(p.x,p.z);
+      if(r>3.3){p.x*=3.3/r;p.z*=3.3/r;}
+      const up=held('Space');
+      const near=depths.some((d,i)=>!(s.memories&(1<<i))&&Math.abs(p.y+d)<2.48);
+      const aiming=this.aimed?.id.startsWith('memory');
+      const drift=aiming ? .49 : near?1.23:2.34;
+      this.velocity.y=damp(this.velocity.y,(up?3.77:-drift)*boost,7.3,dt);
+      p.y=clamp(p.y+this.velocity.y*dt,-72,0);
+      if(p.y===-72||p.y===0)this.velocity.y=0;
+      if(s.blessed){
+        s.depth=-p.y;
+        if(Math.abs(this.lastDepth-s.depth)>=10||(s.depth===72&&this.lastDepth!==72)){
+          this.lastDepth=s.depth;g.save();
+        }
+      }
+      g.ui.depth?.(-p.y,up);
+      if(s.vault&&p.y<=-69.6&&p.z< -2.94&&Math.abs(p.x)<1.34&&vz<-.25){
+        g.transfer('cross');return;
+      }
+    }
     if(w.wardrobe?.ready && this.pos.z>2.34 && Math.abs(this.pos.x-3.052)<.52 && vz>.45){
       g.transfer('passage');return;
     }
     const traveled=Math.hypot(this.pos.x-ox,this.pos.z-oz);
     this.stride+=traveled;this.phase+=traveled*4.53;
-    if(this.stride>.735){audio.play('step');this.stride%=.735;}
+    if(this.stride>.735){if(w.name!=='tunnel'||this.pos.y===-72)audio.play('step');this.stride%=.735;}
     this.amplitude=damp(this.amplitude,opts.motion?Math.min(1,traveled/Math.max(dt,.001)/speed):0,8,dt);
     cam.position.copy(this.pos);cam.position.y+=Math.sin(this.phase*2)*.019*this.amplitude;
     if(wood){cam.position.y+=w.terrain(this.pos.x,this.pos.z);w.watch(cam);}
@@ -329,6 +388,9 @@ export class Pilot {
     cam.getWorldDirection(this.ray.direction);
     let best=Infinity;this.aimed=null;this.far=null;
     for(const obj of w.items) {
+      if(obj.id==='rift'&&!s.rift)continue;
+      if(obj.id==='vault'&&this.pos.y> -68)continue;
+      if(obj.id.startsWith('memory')&&Math.abs(this.pos.y-obj.pos.y)>3.85)continue;
       if(obj.id==='bloom'&&s.bloom!=='wild')continue;
       if(obj.id==='apple'&&s.apple!=='desk')continue;
       if(obj.id.startsWith('gem')&&(s.shards&(1<<Number(obj.id[3]))))continue;
@@ -353,6 +415,11 @@ export class Pilot {
     const {cam,w,state:s,ui}=g;
     let id=AREAS[s.area].goal(s)[0];
     if(!id||!g.opts.guides || w.flight) {ui.mark(cam,null);return;}
+    if(id==='memories'){
+      const missing=w.items.filter(o=>o.id.startsWith('memory')&&!(s.memories&(1<<Number(o.id[6]))));
+      missing.sort((a,b)=>Math.abs(a.pos.y-cam.position.y)-Math.abs(b.pos.y-cam.position.y));
+      id=missing[0]?.id;
+    }
     if(id==='shards'){
       const missing=w.items.filter(o=>o.id.startsWith('gem')&&!(s.shards&(1<<Number(o.id[3]))));
       missing.sort((a,b)=>a.pos.distanceToSquared(cam.position)-b.pos.distanceToSquared(cam.position));
@@ -370,6 +437,13 @@ export class Pilot {
     const pos=o.pos.clone();pos.y+=({apple:.218,plate:.208,door:.625,journal:.382}[id]??.48);
     if(id.startsWith('gem'))pos.y+=.271;
     if(id==='keeper')pos.y+=.4;
+    if(id==='rail')pos.z=clamp(cam.position.z,-5.6,5.6);
+    if(id==='rift')pos.y=.12;
+    if(id.startsWith('memory'))pos.y+=.88;
+    const special={rail:'轨道',rift:'裂口',vault:'潮门',stele:'沉星碑'}[id];
+    if(special||id.startsWith('memory')){
+      ui.mark(cam,pos,special||'碎片 '+plates[Number(id[6])]);return;
+    }
     ui.mark(cam,pos,({apple:'苹果',plate:'瓷盘',door:'房门',journal:'魔法书',forge:'星台',oak:'树屋',keeper:'栗羽',ticket:'售票亭'})[id]||(id.startsWith('gem')?crystals[Number(id[3])]+'水晶':'风铃'));
   }
 }

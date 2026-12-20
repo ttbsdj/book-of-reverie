@@ -31,7 +31,7 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 独立版首次全屏启动，之后记住上次显示模式。探索时鼠标锁在游戏内，水平转向没有圈数限制。窗口试玩版的鼠标可以自由移出画面，也可以用方向键连续转身。
 
-靠近栗羽，用鼠标左键交谈。栗羽会说普通话，点击对话框左上角的喇叭可以重听当前这句话。关闭背景音乐仍可听到对白，调整游戏总音量可以改变人声大小。字幕始终保留。
+靠近栗羽，用鼠标左键交谈。对白以文字显示，点击「继续交谈」翻到下一句。
 
 <details>
 <summary>卡关时展开查看路线</summary>
@@ -56,10 +56,10 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 使用 Windows、Node.js、npm 和本机 Chrome。运行 `npm ci` 安装锁定依赖。执行 `npm run build` 生成已嵌入美术和代码的单文件 `index.html`。
 
-栗羽的对白使用 [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 和 [sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html) 在本地预先合成（中文声线 58），经过调音后保存为单声道 Opus。字幕与台词编号见 `src/keeper-lines.js`，对应音频在 `assets/keeper`。游戏构建和游玩均无需语音模型或在线服务。
+使用 `node tools/build.mjs station` 生成供开发者测试的 `dist/梦隙之书-第二关试玩.html`。它从潮汐车站开始，用独立的浏览器存档保存进度。正式发行版保留原来的入口和主线流程。
 
-- `npm test` 验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑。
-- `npm run test:browser` 验证实际场景、键鼠流程和通关路径。`npm run test:updates` 验证两种窗口尺寸下的更新界面。
+- `npm test` 验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑，包含六份档案的唯一解校验。
+- `npm run test:browser` 验证实际场景、键鼠流程和通关路径。随后运行 `node tools/tunnel-test.mjs --compact --lock` 可以补测小窗口鼠标锁定模式。`npm run test:updates` 验证两种窗口尺寸下的更新界面。
 - `npm run pack:win` 构建 Windows 发行文件与校验清单，输出在 `dist`。使用 Electron 45.5.0 官方 win32-x64 ZIP 和 NSIS。可以将 `REVERIE_ELECTRON_ZIP` 指向官方归档，将 `MAKENSIS` 指向 makensis.exe。打包脚本也会查找本机缓存。
 - `node tools/installer-test.mjs` 测试安装目录规则。两个 EXE 都可带 `--reverie-check` 参数在临时目录验证游戏启动及全屏切换。
 
@@ -76,5 +76,6 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 - `src/story.js` 与 `src/main.js` 负责主线进度和存档。`src/explore.js` 与 `src/mouse-look.js` 负责移动、碰撞与鼠标。
 - `src/cloud-garden.js`、`src/wishing-spring.js` 负责花庭与喷泉。`src/keeper.js`、`src/forest-rites.js`、`src/seals.js` 负责栗羽、对话和谜题。
+- `src/station-rift.js`、`src/tide-events.js` 负责车站和入场演出。`src/time-tunnel.js`、`src/atlantis.js` 负责新场景。`src/dossiers.js` 定义谜题规则，`src/archive.js` 负责界面和交互。
 - `desktop` 包含 Windows 外壳、安装向导与更新服务。`tools` 包含构建、测试和发布脚本。
 - 美术素材和生成说明见 [卧室与基础场景](assets/README.md)、[云上花庭](assets/GARDEN.md)、[森林](assets/FOREST.md)和[地表](assets/SOIL.md)。HTML 内含 Three.js 许可，桌面版随附相关运行时许可。

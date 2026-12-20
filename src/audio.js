@@ -1,5 +1,4 @@
-// Music and effects are synthesized locally. The owl's speech is bundled
-// with the game, so it also works offline and without a system TTS voice.
+// All sounds are synthesized locally after the first user gesture.
 export class Soundscape {
   constructor() {
     this.volume=.48;this.music=true;this.muted=false;
@@ -57,62 +56,16 @@ export class Soundscape {
     if(!this.ctx)return;
     const t=this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,t,.042);
-    const musicLevel=this.line?.source ? .32 : 1;
-    this.bgm.gain.setTargetAtTime(this.music?musicLevel:0,t,.16);
-    this.wind.gain.setTargetAtTime(this.forest?.106:this.garden?.057:.017,t,.55);
-    this.surf.gain.setTargetAtTime(this.station?1:0,t,.31);
+    this.bgm.gain.setTargetAtTime(this.music?1:0,t,.16);
+    const wind=this.forest ? .106 : this.tunnel ? .163 : this.garden ? .057 : .017;
+    this.wind.gain.setTargetAtTime(wind,t,.55);
+    this.surf.gain.setTargetAtTime(this.station?1:this.ocean ? .38 : 0,t,.31);
     if(!this.garden||!this.music||this.muted||!this.volume){
       this.stopSpring();
       this.fountain.gain.cancelScheduledValues(t);
       this.fountain.gain.setTargetAtTime(0,t,.045);
       this.flowing=false;this.nextDrop=0;
     }
-  }
-  async say(id,delay=.04){
-    this.stopLine();
-    const ctx=this.ctx;
-    if(!ctx||!KEEPER_VOICE[id])return;
-    const line=this.line={id};
-    try{
-      const bytes=Uint8Array.from(atob(KEEPER_VOICE[id]),c=>c.charCodeAt(0));
-      const buffer=await ctx.decodeAudioData(bytes.buffer);
-      // Closing or paging the conversation may race an asynchronous decode.
-      if(this.line!==line)return;
-      const source=line.source=ctx.createBufferSource();
-      const gain=line.gain=ctx.createGain();
-      source.buffer=buffer;
-      source.connect(gain);gain.connect(this.master);
-      source.onended=()=>{
-        gain.disconnect();
-        if(this.line===line){this.line=null;this.set();}
-      };
-      this.set();
-      line.start=ctx.currentTime+delay;
-      source.start(line.start);
-    }catch{
-      if(this.line===line){this.line=null;this.set();}
-    }
-  }
-  stopLine(){
-    const line=this.line;
-    this.line=null;
-    if(!line?.source)return;
-    const now=this.ctx.currentTime;
-    line.gain.gain.setTargetAtTime(0,now,.005);
-    line.source.stop(now+.023);
-    this.set();
-  }
-  talkLevel(){
-    const line=this.line,clip=line?.source?.buffer;
-    if(!clip||this.ctx.state!=='running')return 0;
-    // Track the syllable envelope on the audio clock, even with muted output.
-    const i=Math.floor((this.ctx.currentTime-line.start)*clip.sampleRate);
-    if(i<0||i>=clip.length)return 0;
-    const samples=clip.getChannelData(0);
-    const end=Math.min(i+Math.round(clip.sampleRate*.032),clip.length);
-    let energy=0;
-    for(let j=i;j<end;j+=8)energy+=samples[j]**2;
-    return Math.min(1,5.3*Math.sqrt(energy*8/(end-i)));
   }
   water(distance,awake){
     if(!this.ctx||!this.garden||!this.music||this.muted||!this.volume)return;
@@ -228,7 +181,9 @@ export class Soundscape {
     const t=c.currentTime;
     if(t<this.springEnd)return;
     if(t-this.lastBar>7.16){
-      const chords=[[50,57,61,64,69],[47,54,57,62,66],[43,50,57,59,66],[45,52,57,59,64]];
+      const chords=this.tunnel?[[45,52,60,64,71],[41,48,57,64,67],[48,55,59,62,67],[43,50,57,60,62]]:
+        this.ocean?[[41,48,57,60,67],[43,50,58,62,65],[38,45,53,57,64],[48,55,62,65,69]]:
+        [[50,57,61,64,69],[47,54,57,62,66],[43,50,57,59,66],[45,52,57,59,64]];
       const chord=chords[this.bar%4],lift=this.garden?5:this.station?-2:0;
       for(let i=0;i<chord.length;i++){
         const f=440*2**((chord[i]+lift-69)/12);
@@ -241,7 +196,14 @@ export class Soundscape {
       });
       this.bar++;this.lastBar=t;
     }
-    if(!this.station&&t>this.bird) {
+    if(this.tunnel&&t>this.bird){
+      this.bird=t+1.5;
+      this.tone(1370,0,.09,.029,'sine',.002,.57,true);
+      this.tone(1150,.75,.083,.018,'sine',.002,.54,true);
+    }else if(this.ocean&&t>this.bird){
+      this.bird=t+1.56+Math.random()*3;
+      for(let i=0;i<4;i++)this.tone(290+Math.random()*460,i*.081,.21,.018,'sine',.023,1.45,true);
+    }else if(!this.station&&t>this.bird) {
       this.bird=t+(this.forest?1.6+Math.random()*4:5.16+Math.random()*14);
       for(let i=0;i<3;i++)this.tone(1560+Math.random()*480,.163*i,.175,.019,'sine',.05,1.37,true);
     }
@@ -250,6 +212,22 @@ export class Soundscape {
     if(!this.ctx)return;
     switch(id) {
       case 'spring':this.spring();break;
+      case 'rail':
+        this.tone(267,0,2.6,.111);this.tone(535,0,2.8,.065);
+        this.tone(802,.22,1.8,.065);break;
+      case 'quake':
+        this.noise(127,3.4,.61,0,'lowpass');this.tone(56,0,2.8,.16,'sine',.19,.6);
+        for(let i=0;i<13;i++)this.noise(280+i*47,.3,.13,i*.127);
+        break;
+      case 'rupture':
+        this.noise(890,.68,.225);this.noise(275,2.2,.45,.05,'lowpass');
+        this.tone(94,0,2.34,.157,'triangle',.012,.54);
+        [83,76,72,69,64,59].forEach((n,i)=>this.bell(n,.25+i*.19,.085));break;
+      case 'plunge':
+        this.noise(570,1.6,.31);this.tone(370,0,1.63,.15,'sine',.17,.21);break;
+      case 'unlockTime':
+        [50,57,62,66,69,76,81].forEach((n,i)=>this.bell(n,i*.23,.153));
+        this.noise(284,1.85,.34,.81,'lowpass');this.tone(73,.48,2.41,.123,'sine',.38,1.5);break;
       case 'ui': this.bell(78,0,.055);break;
       case 'page':
         this.noise(3100,.26,.071);this.noise(1450,.33,.071,.13);this.noise(3900,.25,.043,.21);break;

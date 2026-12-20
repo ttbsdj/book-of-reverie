@@ -68,14 +68,9 @@ export function keeper(w){
     }
     ball(face,down,side*.108,.136,.277,.138,.035,.056,16).rotation.z=side*.23;
   }
-  // Keep the two hinges outside the static face batch. At rest the beak
-  // closes over the mouth and has the same silhouette as the idle owl.
-  const bill=group(head,0,-.067,.28),jaw=group(head,0,-.133,.275);
-  ball(bill,feet,0,-.019,.078,.048,.083,.052,18).rotation.x=.38;
-  ball(jaw,wing,0,.002,.086,.027,.052,.024,14).rotation.x=.31;
-  const mouth=group(head,0,-.151,.37);
-  ball(mouth,'#361a27',0,0,0,.029,.034,.022,14);
-  ball(mouth,'#ac4746',0,-.011,.017,.017,.008,.008,12);
+  const bill=ball(face,feet,0,-.086,.358,.048,.083,.052,18);
+  bill.rotation.x=.38;
+  ball(face,wing,0,-.131,.361,.027,.052,.024,14).rotation.x=.31;
   ring(face,'gold',.156,-.013,.408,.138,.009);
   curve(face,'antique',[[.291,-.014,.408],[.349,-.061,.36],[.354,-.228,.212],[.301,-.316,.121]],.005,13);
   const plume=group(face,-.239,.183,.051);
@@ -86,31 +81,19 @@ export function keeper(w){
     const f=ball(plume,i>4?cheek:i%2?quill:teal,.029*side*a,.106+i*.035,0,.023*a,.066*a,.008,10);
     f.rotation.z=-side*.51;
   }
-  for(const o of [body,face,...eyes,mouth]){batch(o);noCast(o);}
-  noCast(bill);noCast(jaw);mouth.visible=false;
+  for(const o of [body,face,...eyes]){batch(o);noCast(o);}
   const beacon=glow(perch,-.41,1.004,.07,.62,'#ffcb74',.57,'twinkle');
   w.circle(x,z,.351);
   w.item('keeper',x,y+1.533,z,.94,1.266,.898,2.77);
-  let yaw=perch.rotation.y,clock=null,open=0,nod=0;
-  w.talkLevel=0;
+  let yaw=perch.rotation.y;
   w.watch=cam=>{yaw=Math.atan2(cam.position.x-x,cam.position.z-z);};
-  w.tickKeeper=(time,dt,state)=>{
-    // The dialogue panel pauses the world clock, but the owl keeps breathing.
-    clock=clock===null?time:clock+dt;
-    const t=clock;
-    const level=clamp(w.talkLevel,0,1);
-    open=damp(open,level,level>open?39:23,dt);
-    nod=damp(nod,open,7,dt);
-    bill.rotation.x=-.31*open;
-    jaw.rotation.x=.47*open;
-    mouth.visible=open>.03;
-    mouth.scale.set(.7+.3*open,open,open);
+  w.tickKeeper=(t,dt,state)=>{
     const d=yaw-perch.rotation.y;
     perch.rotation.y+=damp(0,Math.atan2(Math.sin(d),Math.cos(d)),3.2,dt);
     const swivel=Math.atan2(Math.sin(d),Math.cos(d));
     head.rotation.y=clamp(swivel,-.86,.86)+.059*Math.sin(t*1.28);
     head.rotation.z=.052*Math.sin(t*1.6)+.172*Math.pow(Math.max(0,Math.cos(.941*t)),11);
-    head.rotation.x=.06+.074*Math.sin(t*2.022)+.147*nod-.079*open;
+    head.rotation.x=.06+.074*Math.sin(t*2.022);
     const rise=.013*Math.sin(t*2.9);
     head.position.y=.61+rise;body.scale.y=1+rise*1.64;
     const blink=Math.max(.064,1-Math.max(0,Math.cos(t*1.73))**173);

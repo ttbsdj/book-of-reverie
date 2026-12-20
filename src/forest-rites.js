@@ -131,8 +131,6 @@ export class ForestRites {
   }
   close(){
     this.stopSong();
-    this.g.audio.stopLine();
-    if(this.lines)this.g.w.talkLevel=0;
     this.lines=null;
     document.body.classList.remove('in-rites');
     this.el.hidden=true;this.el.replaceChildren();this.board=null;
@@ -144,6 +142,7 @@ export class ForestRites {
   }
   talk(){
     this.show(true);
+    this.elapsed=0;
     this.lines=keeperDialogue(this.g.state);
     this.dialogue(0);
   }
@@ -151,12 +150,10 @@ export class ForestRites {
     const {id,note}=this.lines[i];
     this.line=i;
     const last=i===this.lines.length-1;
-    const replay='<button class="seal-close repeat" data-rite="repeat" title="再听一次" aria-label="再听一次"><svg class="ico"><use href="#speaker"/></svg></button>';
-    this.el.innerHTML='<div class="keeper-lines">'+close+replay+
+    this.el.innerHTML='<div class="keeper-lines">'+close+
       '<div class="seal-caption" id="riteTitle">守林鸮 · 栗羽</div><p aria-live="polite">'+keeperLines[id]+'</p>'+
       (note?'<div class="keeper-note">'+note+'</div>':'')+
       primary(last?'accept':'next',last?(this.g.state.feather?'谢谢栗羽':'接过引路羽'):'继续交谈')+'</div>';
-    this.g.audio.say(id,i===0 ? .38 : .055);
   }
   askGate(){
     const {area,key,unlocked}=this.g.state;
@@ -207,13 +204,10 @@ export class ForestRites {
     this.el.querySelector('.seal-status').textContent=status;
     if(focus!==undefined)this.el.querySelector('[data-cell="'+focus+'"]')?.focus({preventScroll:true});
   }
-  explain(text='',voice){
+  explain(text=''){
     this.el.querySelector('#sealHint').textContent=text;
-    if(voice)this.g.audio.say(voice);
-    else this.g.audio.stopLine();
   }
   listen(){
-    this.g.audio.stopLine();
     this.stopSong();this.listening=true;
     const b=this.board; b.heard=0;
     this.draw();
@@ -243,9 +237,8 @@ export class ForestRites {
     const g=this.g;
     if(action==='leave')return this.leave();
     if(action==='answer')return this.answerGate();
-    if(action==='repeat'){g.audio.say(this.lines[this.line].id);return;}
     if(action==='gateHint'){
-      this.explain(keeperLines.gate,'gate');
+      this.explain(keeperLines.gate);
       this.el.querySelector('#gateAnswer')?.select();return;
     }
     if(action==='next'){g.audio.play('page');this.dialogue(this.line+1);return;}
@@ -260,7 +253,6 @@ export class ForestRites {
     switch(action){
       case 'listen':this.listen();break;
       case 'reset':
-        g.audio.stopLine();
         this.attempts[b.index]=makeBoard(b.index);this.open(b.index);break;
       case 'undo':
         if(b.leaves.length>1)this.play(b.leaves.at(-2));
@@ -269,7 +261,7 @@ export class ForestRites {
       case 'hint':
         if(this.listening){this.stopSong();this.el.querySelector('[data-rite="listen"]').disabled=false;this.draw();}
         this.hints++;
-        this.explain(hint(b,this.hints),this.hints===1?'hint'+b.index:null);break;
+        this.explain(hint(b,this.hints));break;
     }
   }
   play(i){
@@ -286,7 +278,6 @@ export class ForestRites {
   }
   win(k){
     const g=this.g;
-    g.audio.stopLine();
     if(!g.change('seal'+k)){this.leave();return;}
     g.audio.play('end');
     g.ui.feedback('封印已解开　·　对准水晶按 E 拾取',g.time,3.1);

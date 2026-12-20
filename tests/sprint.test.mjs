@@ -20,7 +20,8 @@ function walker(area){
   pilot.yaw=0;
   function advance(frames=60,dt=1/60){
     for(let i=0;i<frames;i++){game.time+=dt;pilot.tick(game,dt);}
-    return pilot.velocity.length();
+    // In the tunnel the vertical drift is independent of WASD.
+    return Math.hypot(pilot.velocity.x,pilot.velocity.z);
   }
   return {pilot,w,advance};
 }

@@ -90,6 +90,8 @@ const askGate=async()=>{
 const visitOwl=async()=>{
   await reach('keeper');await shot('01-keeper');await action('click');
   await p.waitForSelector('#sealLayer.keeper-speech');await shot('01-dialogue');
+  assert.equal(await p.locator('#sealLayer [data-rite=repeat]').count(),0);
+  assert.equal(await p.evaluate(()=>typeof game.audio.say),'undefined');
   assert.equal(await p.evaluate(()=>document.pointerLockElement===null),true);
   await p.click('[data-rite=next]');await p.click('[data-rite=next]');await p.click('[data-rite=accept]');
   await run(.32);assert.equal((await state()).feather,true);
@@ -240,6 +242,8 @@ try{
   await reach('wardrobe');await shot('13-door');
   assert.doesNotMatch(await p.innerText('#hud'),/放入|放下花|花朵|车站|第二关/);
   await action('click');assert.equal((await state()).bloom,'held');
+  assert.match(await p.textContent('#inspectText'),/花瓣/);
+  assert.doesNotMatch(await p.textContent('#inspectText'),/放入|按 E|下一关|入口/);
   await action('e');await run(1.64);await shot('14-light');
   assert.equal((await state()).bloom,'placed');
   assert.equal(await p.evaluate(()=>game.w.wardrobe.ready),false);

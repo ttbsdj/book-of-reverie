@@ -4,6 +4,7 @@ import {surface} from './materials.js';
 import {seeded} from './motion.js';
 import {vase,pot,bookStack,bouquet} from './props.js';
 import {nightSea,islands} from './tidal-sky.js';
+import {stationRift} from './station-rift.js';
 
 const warm=lit('#ffd38f',1.63),pearl=lit('#fff4ba',2.5),ice=lit('#88f4ff',1.4);
 const teal='#155b68',navy='#102f43';
@@ -147,6 +148,15 @@ function railway(w){
     if(Math.abs(i)<4)glow(post,-.961,3.691,0,1.631,'#ffe28f',.52);
     curve(post,navy,[[0,4.219,0],[0,3.904,2.95],[0,4.219,5.9]],.014,12);
   }
+  // Both rails can be examined along the entire platform.
+  const sign=group(p,4.385,0,0,-PI/2);
+  box(sign,'gold',0,.428,0,1.05,.42,.075,.036);
+  plane(sign,stamp('railSign','候 车 处','P L A T F O R M   0 2'),0,.428,.04,1.01,.389);
+  for(const k of [-1,1]){
+    cyl(sign,teal,k*.469,.326,0,.046,.688,.066,12);
+    ball(sign,warm,k*.469,.70,0,.049);
+  }
+  w.item('rail',5.8,.2,0,3.07,1.08,14.95,3.92);
   noCast(batch(p));
 }
 
@@ -157,7 +167,14 @@ function quay(w){
     const z=i*.321;
     for(let j=0;j<3;j++){
       const x=(j-1)*3;
-      box(g,planks[Math.floor(rng()*7)],x,-.114,z,2.99,.222,.314,.01);
+      // Split the centre planks under the brass flange. The opening is
+      // real geometry, including the timber joist under the front edge.
+      const wood=planks[Math.floor(rng()*7)];
+      const dz=Math.max(0,Math.abs(z-w.rift.z)-.157);
+      if(!x&&dz<w.rift.radius){
+        const cut=Math.sqrt(w.rift.radius**2-dz**2);
+        for(const k of [-1,1])box(g,wood,k*(1.495+cut)/2,-.114,z,1.495-cut,.222,.314,.01);
+      }else box(g,wood,x,-.114,z,2.99,.222,.314,.01);
       if(!(i%2))for(const k of [-1.39,1.39])cyl(g,'antique',x+k,.001,z,.015,.007,.015,6);
     }
   }
@@ -165,10 +182,12 @@ function quay(w){
     for(const x of [3.91,3.991,4.36,4.417])box(g,'polished',k*x,.004,0,.02,.013,14.32);
     for(let j=-15;j<=15;j++)box(g,j%4?'gold':warm,4.17*k,.005,j*.453,.115,.012,.115).rotation.y=.785;
     for(const z of [-5.94,-2.941,0,2.941,5.94]){
-      box(g,'walnut',0,-.219,z,9.3,.34,.274);
+      const gap=Math.abs(z-w.rift.z)<w.rift.radius+.137?w.rift.radius:0;
+      box(g,'walnut',k*(4.65+gap)/2,-.219,z,4.65-gap,.34,.274);
       cyl(g,'marine',4.377*k,-.774,z,.137,1.64,.168,10);
     }
     for(let r=-3;r<=3;r++){
+      if(k===1&&r===0)continue; // the waiting sign occupies this post
       const post=group(g,4.378*k,0,r*2.317);
       cyl(post,'teal',0,.416,0,.073,.862,.099,10);
       cyl(post,'gold',0,.85,0,.119,.107,.117,12);
@@ -222,13 +241,6 @@ function quay(w){
     bouquet(planter,0,.433,0,1.82,17,['#ffaf99','#fff1ee','#89dbff','#ccb1ff']);
     w.circle(k*2.88,-6.197,.384);
   }
-  for(const r of [.819,.977,1.008])ring(g,'gold',0,.008,1.117,r,.012,PI/2);
-  for(let i=0;i<16;i++){
-    const h=group(g,0,0,1.117,i*PI/8);
-    box(h,i%4?'gold':'polished',0,.006,.889,.068,.013,.068).rotation.y=PI/4;
-  }
-  star(g,'gold',0,.012,1.117,.787,.291,8,.004).rotation.x=-PI/2;
-  star(g,'marine',0,.018,1.117,.601,.188,8,.004).rotation.x=-PI/2;
 }
 
 function returnDoor(w){
@@ -266,7 +278,8 @@ export function makeStation(){
   light.shadow.camera.updateProjectionMatrix();
   light.shadow.bias=-.00043;light.shadow.normalBias=.012;
   light.shadow.mapSize.set(1024,1024);w.scene.add(light);
-  nightSea(w);islands(w);railway(w);quay(w);booth(w);returnDoor(w);
+  stationRift(w);
+  nightSea(w,w.rift);islands(w);railway(w);quay(w);booth(w);returnDoor(w);
   batch(w.statics);
   return w;
 }

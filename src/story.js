@@ -1,3 +1,4 @@
+import {correct,countMemories,vaultCode} from './dossiers.js';
 // Give ordinary objects a matching impression, never a quest flag. The
 // player is free to enter the garden without examining any of them.
 export const score=[
@@ -56,16 +57,27 @@ export const AREAS = {
     goal:s=>s.complete?[null,'自由探索']:['journal','翻开树屋里的魔法书']
   },
   station:{
-    name:'潮汐车站',number:'02',chapter:'第 二 关',
+    name:'潮汐车站',number:'02',chapter:'第 二 关　月 台',
+    complete:s=>s.rift,
+    goal:s=>s.rift?['rift','进入站台中央的裂口']:s.ticket?['rail','到轨道旁等候列车']:['ticket','去售票亭取车票']
+  },
+  tunnel:{
+    name:'时空隧道',number:'02',chapter:'第 二 关',
+    complete:s=>s.vault,
+    goal:s=>s.vault?['vault','穿过潮门']:s.memories===63?['vault','下潜至底部，开启六位密码锁']:['memories','还原记忆碎片　'+countMemories(s)+' / 6']
+  },
+  ocean:{
+    name:'沉星王庭',number:'03',chapter:'第 三 关　序 幕',
     complete:()=>false,
-    goal:s=>s.ticket?[null,'探索月下的站台']:['ticket','去售票亭取车票']
+    goal:()=>['stele','探索海底的古老王庭']
   }
 };
 
 export const crystals=['晨露','暮霞','新叶','流萤','月影'];
 export const colors=['#47efff','#ff8eac','#70ffac','#ffc65e','#c596ff'];
 export const countShards=s=>crystals.filter((_,i)=>s.shards&(1<<i)).length;
-export const fresh = () => ({ area: 'room', apple: 'desk', door: false, heard:false, bells: 0, ended: false,feather:false,unsealed:0,shards:0,key:false,unlocked:false,complete:false,bloom:'wild',ticket:false });
+const beyond={rift:false,blessed:false,memories:0,vault:false,depth:0};
+export const fresh = () => ({ area: 'room', apple: 'desk', door: false, heard:false, bells: 0, ended: false,feather:false,unsealed:0,shards:0,key:false,unlocked:false,complete:false,bloom:'wild',ticket:false,...beyond });
 export const passageOpen=s=>s.complete && s.bloom==='placed';
 export const forestTrial=()=>({...fresh(),area:'forest',apple:'plated',door:true,heard:true,bells:7,ended:true});
 export function restore(raw) {
@@ -101,7 +113,13 @@ export function restore(raw) {
     if(!['wild','held','placed'].includes(bloom)||typeof ticket!=='boolean')return null;
     if(bloom!=='wild'&&!s.ended)return null;
     if((s.area==='station'||ticket)&&!passageOpen({complete,bloom}))return null;
-    return { area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete,bloom,ticket };
+    const {rift,blessed,memories,vault,depth}={...beyond,...s};
+    const deep=s.area==='tunnel'||s.area==='ocean';
+    if([rift,blessed,vault].some(x=>typeof x!=='boolean')||!Number.isInteger(memories)||memories<0||memories>63)return null;
+    if(!Number.isFinite(depth)||depth<0||depth>72)return null;
+    if((rift&&!ticket)||(deep&&!rift)||(blessed&&!deep)||((memories||depth)&&!blessed))return null;
+    if((vault&&memories!==63)||(s.area==='ocean'&&!vault))return null;
+    return { area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete,bloom,ticket,rift,blessed,memories,vault,depth };
   } catch { return null; }
 }
 
@@ -146,8 +164,21 @@ export function step(s, action) {
   }
   if(s.area==='station'){
     if(action==='ticket'&&!s.ticket)return {...s,ticket:true};
+    if(action==='rail'&&s.ticket&&!s.rift)return {...s,rift:true};
+    if(action==='descend'&&s.rift)return {...s,area:'tunnel'};
     if(action==='home')return {...s,area:'room'};
   }
+  if(s.area==='tunnel'){
+    if(action==='bless'&&!s.blessed)return {...s,blessed:true,depth:4};
+    if(!s.blessed)return s;
+    if(action?.type==='recall'&&Number.isInteger(action.i)&&action.i>=0&&action.i<6){
+      const bit=1<<action.i;
+      if(!(s.memories&bit)&&correct(action.i,action.answer))return {...s,memories:s.memories|bit};
+    }
+    if(action?.type==='dial'&&!s.vault&&s.memories===63&&s.depth>=68&&action.code===vaultCode)return {...s,vault:true};
+    if(action==='cross'&&s.vault)return {...s,area:'ocean',depth:72};
+  }
+  if(s.area==='ocean'&&action==='backtime')return {...s,area:'tunnel',depth:72};
   return s;
 }
 

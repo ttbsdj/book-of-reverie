@@ -6,6 +6,10 @@ import { makeRoom, titlePose, onDesk, onPlate } from './room.js';
 import { makeGarden } from './garden.js';
 import { makeForest, makeTreeRoom } from './forest.js';
 import { makeStation } from './tide-station.js';
+import { makeTunnel } from './time-tunnel.js';
+import { makeAtlantis } from './atlantis.js';
+import { TideEvents } from './tide-events.js';
+import { Archive } from './archive.js';
 import { Opening, bookRest } from './opening.js';
 import { Pilot, useTarget } from './explore.js';
 import { MouseLook } from './mouse-look.js';
@@ -26,6 +30,8 @@ class Game {
     this.canvas=$('world');
     this.ui=new Interface(this.opts,a=>this.action(a),key=>this.setting(key));
     this.rites=new ForestRites(this);
+    this.events=new TideEvents(this);
+    this.archive=new Archive(this);
     this.cam=new T.PerspectiveCamera(66,innerWidth/innerHeight,.035,80);
     this.pilot=new Pilot(this.cam);
     this.keyboardLook=false;
@@ -116,6 +122,7 @@ class Game {
       e.preventDefault();
       if(this.phase==='spring'){this.endSpring();return;}
       if(this.phase==='passage'){this.finishPassage(true);return;}
+      if(this.phase==='event'){this.events.next();return;}
       if(this.phase==='intro'){
         if(this.mouse.failed)this.capture();
         this.opening.advance(this.time);return;
@@ -140,10 +147,13 @@ class Game {
         return;
       }
       if(this.modal==='rites'){this.rites.key(e);return;}
+      if(this.modal==='archive'){this.archive.key(e);return;}
       if(this.modal || !this.active())return;
       if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','KeyE'].includes(e.code))e.preventDefault();
       if(e.repeat)return;
-      if(this.phase==='passage'){
+      if(this.phase==='event'){
+        if(e.code==='Space'||e.code==='Enter')this.events.next(e.code==='Space');
+      }else if(this.phase==='passage'){
         if(e.code==='Space'||e.code==='Enter')this.finishPassage(true);
       }else if(this.phase==='spring'){
         if(e.code==='Space'||e.code==='Enter')this.endSpring();
@@ -181,13 +191,15 @@ class Game {
     this.keyboardLook=false;
     if(!this.previewMode)this.mouse.capture();
   }
-  active(){return ['intro','play','spring','passage','transfer'].includes(this.phase);}
+  active(){return ['intro','play','spring','passage','transfer','event'].includes(this.phase);}
   loseFocus(){
     this.pilot.clear();
     if(!this.modal&&this.active())this.openModal('pause');
   }
   openModal(panel){
     if(this.modal==='rites'&&panel!=='rites')this.rites.close();
+    if(this.modal==='archive'&&panel!=='archive')this.archive.close();
+    if(panel==='pause'&&this.phase==='play'&&this.state.area==='tunnel')this.save();
     this.modal=panel;
     this.ui.modal(panel,this.phase==='intro'?'晨光卧室 · 开场':AREAS[this.state.area].name);
     if(panel){
@@ -214,6 +226,7 @@ class Game {
       case 'new':this.openModal('confirm');break;
       case 'back':
         if(this.modal==='rites'){this.rites.leave();break;}
+        if(this.modal==='archive'){this.archive.leave();break;}
         if(['pause','ending','chapter','ticket'].includes(this.modal)){this.action('resume');}
         else this.openModal(this.active()?'pause':null);
         break;
@@ -221,7 +234,8 @@ class Game {
       case 'woods':this.openModal(null);this.capture();this.transfer('woods');break;
       case 'trial':
         this.trial=true;this.openModal(null);this.capture();
-        this.state=forestTrial();this.setWorld('forest');this.enterWorld(true,true);
+        this.state=forestTrial();
+        this.setWorld(this.state.area);this.enterWorld(true,true);
         this.audio.play('start');break;
       case 'keyboard':
         this.keyboardLook=true;this.openModal(null);
@@ -258,11 +272,13 @@ class Game {
     if(name==='forest'&&!this.forest)this.forest=makeForest();
     if(name==='house'&&!this.house)this.house=makeTreeRoom();
     if(name==='station'&&!this.station)this.station=makeStation();
+    if(name==='tunnel'&&!this.tunnel)this.tunnel=makeTunnel();
+    if(name==='ocean'&&!this.ocean)this.ocean=makeAtlantis();
     this.pilot.flower?.removeFromParent();this.pilot.picking=null;
     this.w=this[name];
     this.display.shadows();
     this.audio.garden=name==='garden';this.audio.forest=name==='forest';
-    this.audio.station=name==='station';this.audio.set();
+    this.audio.station=name==='station';this.audio.tunnel=name==='tunnel';this.audio.ocean=name==='ocean';this.audio.set();
     this.w.flight=null;
     if(name==='room'){
       bookRest(this.w);
@@ -275,26 +291,44 @@ class Game {
       this.w.wardrobe.restore(s);
     }else if(name==='garden')for(const b of this.w.bells)b.rungAt=-10;
     else if(name==='forest')this.w.restore(s);
+    else if(name==='station')this.w.rift.set(s.rift?1:0);
+    else if(name==='tunnel'){
+      this.w.unlock(s.vault?1:0);
+      if(this.w.guideBook)this.w.guideBook.root.visible=false;
+    }
   }
   menu(){
     this.rites.clear();
+    this.archive.reset();
     this.phase='title';this.openModal(null);this.mouse.release();this.keyboardLook=false;
     this.menuTime=0;this.trial=false;this.state=fresh();this.setWorld('room');this.opening=null;
     this.ui.screen('title',this.saved);
+    if(__STATION_PREVIEW__){
+      $('trial').hidden=true;
+      $('playCaption').textContent=this.saved?'继续第二关':'从车站开始';
+      if(!this.saved)$('saveLabel').textContent='第二关　·　独立试玩';
+    }
     this.pilot.clear();
   }
   begin() {
     this.openModal(null);
+    if(__STATION_PREVIEW__){
+      this.state={...forestTrial(),area:'station',feather:true,unsealed:31,shards:31,key:true,unlocked:true,complete:true,bloom:'placed'};
+      this.capture();this.setWorld('station');this.enterWorld(true,true);this.save();this.audio.play('start');
+      return;
+    }
     this.state=fresh();this.setWorld('room');this.phase='intro';
     this.ui.screen('intro');this.capture();
+    document.querySelector('#intro .movie-skip').innerHTML='<kbd>空格</kbd>跳过开场';
     this.opening=new Opening(this.w,this.cam,this.ui,this.audio,()=>{
       this.opening=null;this.enterWorld(false,true);this.save();
     },this.opts.motion);
     this.fx=this.opening.tick(0,this.time);
   }
   enterWorld(viaDoor=false,tips=false) {
-    this.phase='play';this.pilot.spawn(this.w,viaDoor,this.arrival);this.arrival=null;
-    this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor&&(!this.state.complete||this.state.area==='station'));
+    this.phase='play';this.pilot.spawn(this.w,viaDoor,this.arrival,this.state);this.arrival=null;
+    if(this.w.name==='tunnel'&&!this.state.blessed){this.events.start('fall');return;}
+    this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor&&(!this.state.complete||['station','ocean'].includes(this.state.area)));
     this.pilot.tick(this,.00001);
     this.fx={};
     if(this.mouse.failed)this.requireMouse();
@@ -357,18 +391,22 @@ class Game {
     this.pilot.clear();this.phase='transfer';
     this.transition={action,elapsed:0,switched:false};
     this.ui.screen('transfer');$('transfer').style.opacity='0';
-    $('transfer').classList.toggle('by-sea',action==='passage'||action==='home');
-    this.audio.play(action==='passage'?'crossing':'start');
+    $('transfer').classList.toggle('by-sea',['passage','home','descend','cross','backtime'].includes(action));
+    this.audio.play(action==='descend'?'plunge':['passage','cross','backtime'].includes(action)?'crossing':'start');
   }
   travel(dt) {
     const t=this.transition;t.elapsed+=dt;
     const now=t.elapsed;
     $('transfer').style.opacity=String(range(now,0,.611)*(1-range(now,1.016,1.885)));
     if(!t.switched){
-      this.cam.translateZ(-.553*dt);
+      if(t.action==='descend'&&this.opts.motion){
+        const r=this.w.rift;
+        this.cam.position.lerp(this.cam.position.clone().set(r.x,-1.8,r.z),Math.min(1,dt*(2+now*6)));
+        this.cam.rotation.x+=(-1.5-this.cam.rotation.x)*Math.min(1,6*dt);
+      }else this.cam.translateZ(-.553*dt);
       if(now>.648){
         t.switched=true;this.change(t.action);this.setWorld(this.state.area);
-        this.arrival=t.action;this.pilot.spawn(this.w,true,t.action);this.last=0;
+        this.arrival=t.action;this.pilot.spawn(this.w,true,t.action,this.state);this.last=0;
       }
     }
     this.w.book?.tick(this.time,{magic:.57});
@@ -379,8 +417,7 @@ class Game {
     // Only the owl moves while talking. The game clock, pilot and quest
     // timers stay paused as they do in the other dialogue panels.
     if(this.modal==='rites'&&this.rites.lines){
-      this.w.talkLevel=this.audio.talkLevel();
-      this.w.tickKeeper(this.time,dt,this.state);
+      this.w.tickKeeper(this.time+(this.rites.elapsed+=dt),dt,this.state);
       if(draw)this.draw();
     }
   }
@@ -399,6 +436,7 @@ class Game {
       }
       case 'play':
         this.pilot.tick(this,dt);break;
+      case 'event':this.events.update(dt);break;
       case 'spring':this.spring(dt);break;
       case 'passage':this.passage();break;
       case 'transfer':this.travel(dt);break;

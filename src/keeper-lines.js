@@ -1,8 +1,6 @@
 import {countShards} from './story.js';
-import {strategies} from './seals.js';
 
-// One recorded take per line. Keep key bindings and changing counters in the
-// subtitle footer so that the owl can stay in character.
+// Keep key bindings separate from dialogue.
 export const keeperLines={
   hello:'你听，树屋在打呼噜呢。我叫栗羽，替它看门。昨晚风太大，把钥匙都吹散啦！',
   feather:'树桩、菌伞、石门、倒木，还有月岩，各藏着一颗水晶。拿上我的引路羽，去解开封印吧。',
@@ -13,8 +11,7 @@ export const keeperLines={
   unlocked:'树屋醒啦！快进去听听，今天它给你留了什么故事？',
   after:'最后一页？奇怪……你走以后，我明明又听见它翻了一页。',
   ticket:'你也闻到了？原来那天吹来的，真的是海风啊。',
-  gate:'沿着林口那条小路往树屋走，留意两旁长着白点的红伞。有些会成对出现哦。',
-  ...Object.fromEntries(strategies.map((text,i)=>['hint'+i,text]))
+  gate:'沿着林口那条小路往树屋走，留意两旁长着白点的红伞。有些会成对出现哦。'
 };
 
 export function keeperDialogue(s) {

@@ -96,7 +96,7 @@ export function turn(b,i) {
   return solved(b)?'solved':'move';
 }
 
-export const strategies=[
+const strategies=[
   '从进水口一路顺着蓝光找，出口和下一片木片的开口得正对。直渠也可以转动。',
   '先记住每朵伞上的图案。相邻两声可能落在同一朵伞上，重复的也要敲两次。',
   '左上角是条窄路。先往上，再沿着最上排往右。点刚刚走过的前一片可以退一步。',

@@ -66,8 +66,6 @@ body.in-rites #hud{visibility:hidden}
 #sealLayer.keeper-speech .seal-caption{font-size:1em;letter-spacing:.145em;color:var(--gold)}
 .keeper-speech .keeper-lines p{max-width:30em;margin:.73em auto .98em;font:500 1.15em/1.78 var(--serif);letter-spacing:.063em;text-wrap:balance;text-shadow:0 2px 6px #000}
 #sealLayer .keeper-lines .seal-close{top:1em;right:.7em}
-#sealLayer .keeper-lines .repeat{left:.7em;right:auto;color:var(--gold)}
-#sealLayer .keeper-lines .repeat svg{width:1.28em;height:1.28em}
 .keeper-note{font-size:.88em;color:#f6d598;letter-spacing:.06em;margin:-.58em auto 1.1em}
 @media(max-height:600px){
  #sealLayer.keeper-speech{padding-bottom:2.4vh}

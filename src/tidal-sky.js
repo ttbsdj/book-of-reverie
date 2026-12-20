@@ -4,10 +4,11 @@ import {seeded} from './motion.js';
 
 // The horizon and the sea share the same viewing ray, so there is no visible
 // edge even from the end of the jetty or while looking straight down.
-export function nightSea(world){
+export function nightSea(world,well){
   const clock={value:0};
+  const aperture=well?V(well.x,well.z,well.radius):V();
   const sky=new T.Mesh(new T.SphereGeometry(1,32,16),new T.ShaderMaterial({
-    uniforms:{time:clock},side:T.BackSide,
+    uniforms:{time:clock,aperture:{value:aperture}},side:T.BackSide,
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -18,6 +19,7 @@ export function nightSea(world){
     fragmentShader:`
       varying vec3 ray;
       uniform float time;
+      uniform vec3 aperture;
       float hash(vec2 p){
         vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
         a+=dot(a,a.yzx+33.33);
@@ -89,6 +91,12 @@ export function nightSea(world){
       }
       void main(){
         vec3 d=normalize(ray);
+        // The well passes through the sea plane. Preserve its geometry
+        // along rays that enter the opening in the deck.
+        if(d.y<0. && aperture.z>0.){
+          vec2 deck=cameraPosition.xz-d.xz*max(cameraPosition.y,0.)/d.y;
+          if(distance(deck,aperture.xy)<aperture.z)discard;
+        }
         vec3 color=d.y>0.?heavens(d):sea(d);
         gl_FragDepth=1.;
         if(d.y<0.){
