@@ -191,7 +191,8 @@ export function armillary(p,x,y,z,s=1) {
   ring(globe,'gold',0,0,0,.17,.009,PI/2);
   ring(globe,'antique',0,0,0,.128,.008,0,PI/2);
   ball(globe,'gold',0,.26,0,.025);
-  ball(globe,'polished',0,0,0,.072);
+  ball(globe,'#ff9e57',0,0,0,.072);
+  for(const side of [-1,1])star(g,'gold',side*.047,.044,.136,.018,.32,4,.003);
   ball(globe,'#3a879e',.17,0,0,.031);
   ball(globe,'#bc5938',-.095,-.13,.065,.023);
   return globe;

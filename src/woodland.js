@@ -1,11 +1,20 @@
 import * as T from 'three';
-import {TAU,PI,V,mat,tex,group,grid,mesh,bar,ball,plane,lit,glow,shade,ring,curve,lathe,cyl,box,noCast} from './geometry.js';
+import {TAU,PI,V,mat,tex,group,grid,mesh,bar,ball,plane,lit,glow,shade,ring,curve,lathe,cyl,box,noCast,batch} from './geometry.js';
 import {mix,range,seeded,clamp} from './motion.js';
 import {particles} from './magic.js';
 
 const {sin,cos,abs,sqrt,hypot,pow}=Math;
 export const sites=[[-3.54,9.22],[8.37,6.72],[-10.36,1.16],[9.38,-6.31],[-6.68,-11.56]];
 export const pathX=z=>2.18*sin(z*.364+.72)*range(z,-15.8,-8.8)*(1-range(z,9.1,15));
+// Fixed groups along the winding trail, starting at the forest entrance.
+// x, z, scale, lean. Keep independent of random vegetation and graphics settings.
+export const RED_MUSHROOMS=[
+  [-2.16,11.48,.83,-.13],[-3.09,11.51,1.06,.12],
+  [1.43,6.31,1.08,-.11],
+  [3.42,1.94,.83,-.1],[2.91,1.28,1.12,.15],
+  [-2.79,-4.35,1.08,.12],
+  [-.04,-9.54,1.09,.15],[.68,-9.07,.79,-.15]
+];
 const pond=(x,z)=>hypot((x-6.9)/3.08,(z-.14)/2.76);
 export function terrain(x,z){
   const outside=Math.max(abs(x)-13.3,abs(z)-15.89);
@@ -197,6 +206,37 @@ function trees(w,R){
   cards(w,tex.canopy,'#c8e8b1',crowns,.012,false,true);
   cards(w,tex.canopy,'#a8cd91',bush,.016,false,true);
 }
+function trailMushrooms(w){
+  const model=group();
+  const red=mat('#e71920',{emissive:'#bb0308',emissiveIntensity:.45,roughness:.48});
+  lathe(model,'#f5e4c3',0,0,0,[[.095,-.055],[.113,.068],[.074,.195],[.067,.277],[.088,.4]],20);
+  lathe(model,'#fff7d8',0,0,0,[[.069,.237],[.128,.222],[.094,.265],[.07,.28]],20);
+  lathe(model,'#ffe5bd',0,0,0,[[.07,.352],[.22,.334],[.307,.364]],28);
+  lathe(model,red,0,0,0,[[.278,.349],[.311,.36],[.311,.386],[.284,.456],[.227,.536],
+    [.151,.594],[.063,.621],[0,.625]],32);
+  // Raised ivory flecks follow the curvature of the cap.
+  for(const [n,r,y,tilt,size] of [[1,0,.625,0,.042],[6,.131,.6,.32,.036],
+    [9,.239,.521,.93,.029],[12,.29,.44,1.2,.018]]){
+    for(let j=0;j<n;j++){
+      const a=TAU*j/n+r*22, d=size*(1+.24*sin(j*2.52));
+      const dot=ball(model,'#fff9de',sin(a)*r,y,cos(a)*r,d,.012,d*.89,7);
+      dot.rotation.set(tilt,a,0,'YXZ');
+    }
+  }
+  batch(model);
+  const pose=group();
+  for(const part of model.children){
+    const row=new T.InstancedMesh(part.geometry,part.material,RED_MUSHROOMS.length);
+    row.name=part.material===red?'scarlet-caps':'ivory-stems';
+    row.castShadow=row.receiveShadow=true;
+    RED_MUSHROOMS.forEach(([x,z,s,lean],i)=>{
+      pose.position.set(x,terrain(x,z),z);pose.scale.setScalar(s);
+      pose.rotation.set(.04*sin(i),i*1.32,lean);pose.updateMatrix();
+      row.setMatrixAt(i,pose.matrix);
+    });
+    w.scene.add(row);
+  }
+}
 function groundCover(w,R){
   const ferns=[],blooms=[],p=w.statics;
   const pos=[],color=[],col=new T.Color();
@@ -207,7 +247,13 @@ function groundCover(w,R){
     const fern=R()>.41;
     const size=(fern?.51:.36)+R()*(fern?1.19:.61),h=size*(.51+R()*.26),a=R()*TAU;
     const bright=.68+R()*.46,arr=fern?ferns:blooms;
-    for(let j=0;j<2;j++)arr.push([x,y+h*.357,z,size,h,-.105-R()*.27,a+PI*.5*j,(R()-.5)*.158,bright]);
+    // Leave a pocket of grass around each cap. Still advance the seeded
+    // generator so the same forest grows around older saves.
+    const clear=RED_MUSHROOMS.some(([mx,mz])=>hypot(x-mx,z-mz)<.49+size*.46);
+    for(let j=0;j<2;j++){
+      const card=[x,y+h*.357,z,size,h,-.105-R()*.27,a+PI*.5*j,(R()-.5)*.158,bright];
+      if(!clear)arr.push(card);
+    }
   }
   cards(w,tex.fern,'#b9e1bb',ferns,.023);
   cards(w,tex.blooms,'#eaf5ef',blooms,.038);
@@ -303,5 +349,5 @@ function sunshafts(w,R){
 export function woodland(w){
   const rng=seeded(22844);
   w.terrain=terrain;
-  sky(w);earth(w);trees(w,rng);groundCover(w,rng);pool(w,rng);sunshafts(w,rng);
+  sky(w);earth(w);trees(w,rng);groundCover(w,rng);trailMushrooms(w);pool(w,rng);sunshafts(w,rng);
 }

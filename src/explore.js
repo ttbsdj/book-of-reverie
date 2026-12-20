@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { V, PI } from './geometry.js';
 import { walkVector, move, clamp, mix, damp, range, smooth } from './motion.js';
-import { AREAS, bookClue, crystals, countShards } from './story.js';
+import { AREAS, bookClue, crystals, countShards, score } from './story.js';
 import { titles } from './seals.js';
 import { onDesk, onPlate } from './room.js';
 import { bookRest, spawnPose } from './opening.js';
@@ -9,9 +9,7 @@ import { bookRest, spawnPose } from './opening.js';
 const click='左键';
 const observations={
   bed:['查看床铺','我的床','被窝还暖着。刚才的星光，原来是从被子上飘起来的。'],
-  note:['查看信封','一封未寄出的信','致明天的我：睡醒以后，就去看看云上的那座花园吧。'],
   shelf:['翻看藏书','旧书架','《云间植物志》《会唱歌的水晶》……我什么时候买了这些书？'],
-  chair:['查看扶手椅','阅读角','靠垫里藏着一张书签，上面画着三枚小风铃。'],
   chart:['查看星图','星图','北方的那颗星，和房门正中的星纹一模一样。'],
   wardrobe:['查看衣柜','衣柜','里面有件沾着花粉的外套，口袋里还装着一小片云。'],
   mug:['查看茶杯','热茶','红茶里有淡淡的苹果香。好像有人刚刚来过。']
@@ -33,13 +31,14 @@ export function targetAction(id,s,w){
   if(id==='journal'&&s.area==='garden'&&s.ended)return [click,'前往萤光秘林'];
   if(id==='apple')return ['E','拾取苹果'];
   if(id==='plate')return s.apple==='held'?['E','放下苹果']:[click,s.apple==='plated'?'查看苹果':'查看瓷盘'];
-  if(id==='door')return [click,s.door?'穿过光幕':s.apple==='plated'?'打开房门':'查看封印'];
+  if(id==='door')return [click,s.door?'穿过光幕':AREAS.room.complete(s)?'打开房门':'查看封印'];
   if(id==='journal')return [click,'与魔法书交谈'];
   if(id==='lamp')return [click,w.lampOn?'关灯':'开灯'];
-  if(id==='globe')return [click,'转动星仪'];
+  const verse=score.find(v=>v.item===id);
+  if(verse)return [click,verse.verb];
   if(id==='return')return [click,'回到晨光卧室'];
   if(id==='fountain')return [click,'查看喷泉'];
-  if(id.startsWith('bell'))return [click,(s.bells&(1<<Number(id[4])))?'再听一次':'轻敲风铃'];
+  if(id.startsWith('bell'))return [click,(s.bells===7?'再听一次 · ':'轻敲 · ')+score.find(v=>v.bell===Number(id[4])).name+'风铃'];
   if(observations[id])return [click,observations[id][0]];
   return null;
 }
@@ -111,19 +110,19 @@ export function useTarget(g,button) {
         describe('树心锁',s.shards===31?'五颗水晶都在了。到门前的星台把它们拼成钥匙。':'钥匙碎成了五颗水晶。它们还散落在这片森林里。');
       }else if(!s.unlocked){
         if(time<w.busyUntil){ui.feedback('等星光凝成钥匙',time,1.1);return;}
-        if(g.change('unlock')){audio.play('door');ui.feedback('门开了，走进树屋吧',time);ui.inspectUntil=0;}
+        g.rites.askGate();
       }else if(w.treeGate.open>.74)g.transfer('inside');
       break;
     case 'garden':case 'outside':g.transfer(id);break;
     case 'apple':describe('红苹果','一颗刚洗过的苹果。对准它，按 E 拾取。');audio.play('ui');break;
     case 'plate':
       if(s.apple==='held')ui.feedback('按 E 把苹果放进盘子',time);
-      else if(s.apple==='plated')describe('早餐','苹果落在了星纹中央，门上的星星也亮了。');
+      else if(s.apple==='plated')describe('早餐','盘子和门上的星星都亮了起来。');
       else describe('白瓷盘','盘子中央的星纹，正好能托住一颗苹果。');
       audio.play('ui');break;
     case 'door':
       if (!AREAS.room.complete(s)) {
-        audio.play('lock');describe('星之封印',s.apple==='desk'?'门被锁住了。先去窗前的书桌找那颗苹果吧。':'还差一步。把苹果放进圆桌上的白瓷盘。');
+        audio.play('lock');describe('星之封印',bookClue(s));
       }else if(!s.door){
         if(g.change('open')){
           ui.feedback('门开了，向前走进光里',time);ui.inspectUntil=0;audio.play('door');
@@ -142,23 +141,28 @@ export function useTarget(g,button) {
       w.lampOn=!w.lampOn;w.toggleLamp(w.lampOn);
       w.lampLight.intensity=w.lampOn?1.7:0;
       audio.play('ui');break;
-    case 'globe':
-      w.globeSpeed=5.78;audio.play('hello');
-      describe('黄铜星仪','转动星环，晨星就会在掌心大小的天空里升起。');
+    case 'note':case 'globe':case 'chair':{
+      const i=score.findIndex(v=>v.item===id),verse=score[i];
+      if(id==='globe')w.globeSpeed=5.78;
+      audio.play(id==='globe'?'hello':'page');
+      ui.describe(verse.label,verse.text,time,5.5,{color:verse.color,stars:i+1});
       break;
+    }
     case 'return':g.transfer('return');break;
     case 'fountain':
-      describe('许愿泉',s.bells===7?'水面上，倒映出一片从未见过的星空。':'泉眼旁刻着一行小字。「让三枚风铃都响起来。」');audio.play('ui');break;
+      describe('许愿泉',s.bells===7?'水面上，倒映出一片从未见过的星空。':'一片花瓣落在水面，没惊起半点涟漪。');audio.play('ui');break;
     default:
       if(id.startsWith('bell')){
         const k=Number(id[4]);audio.play('chime',k);
         w.bells[k].rungAt=time;
-        if(g.change(id)){
-          if(g.state.bells===7){audio.play('end');ui.feedback('泉水苏醒了，去找魔法书吧',time,3.1);}
-          else ui.feedback(['晨露','芳草','晴空'][k]+'风铃已唤醒',time,1.74);
-        }
+        if(s.bells===7)return;
+        g.change(id);
+        ui.inspectUntil=0;
+        if(g.state.bells===7)g.awakenSpring();
+        else if(!s.heard)describe('我','风铃上这道星纹……我好像在卧室里见过。');
+        else if(!g.state.bells)audio.play('lock');
       }else if(observations[id]){
-        const [,title,line]=observations[id];describe(title,line);audio.play(id==='shelf'||id==='note'?'page':'ui');
+        const [,title,line]=observations[id];describe(title,line);audio.play(id==='shelf'?'page':'ui');
       }
   }
 }
@@ -280,11 +284,8 @@ export class Pilot {
       }
       id=closest.id;
     }
-    if(id==='bells'){
-      const unsolved=w.items.filter(o=>o.id.startsWith('bell') && !(s.bells&(1<<Number(o.id[4]))));
-      unsolved.sort((a,b)=>a.pos.distanceToSquared(cam.position)-b.pos.distanceToSquared(cam.position));
-      id=unsolved[0]?.id;
-    }
+    // Leave the three instruments equally discoverable.
+    if(id==='bells')id=null;
     if(!id||this.aimed?.id===id) {ui.mark(cam,null);return;}
     const o=w.items.find(obj=>obj.id===id);
     if(!o){ui.mark(cam,null);return;}

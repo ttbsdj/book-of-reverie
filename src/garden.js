@@ -6,6 +6,7 @@ import { particles } from './magic.js';
 import { pot, vine } from './props.js';
 import { fountain } from './wishing-spring.js';
 import { altar,orchard,flowers,hangingGarden,starsAbove,petals,bellCrown } from './cloud-garden.js';
+import { score } from './story.js';
 
 const SIZE=5.65;
 const shell='#f6e5bb',stone='#fff4d6',turq='#267c83',slate='#194561';
@@ -166,9 +167,8 @@ function gateway(w) {
 export function makeGarden() {
   const w=zone('garden',[SIZE-.07,SIZE-.07]);w.bells=[];
   lighting(w,true);arcade(w);fountain(w);gateway(w);
-  addBell(w,0,-3.123,1.651,'#e4a0ff');
-  addBell(w,1,3.478,1.16,'#65ffcc');
-  addBell(w,2,1.648,-3.728,'#ff9e57');
+  const places=[[-3.123,1.651],[3.478,1.16],[1.648,-3.728]];
+  places.forEach(([x,z],i)=>addBell(w,i,x,z,score.find(v=>v.bell===i).color));
   altar(w);petals(w);
   const dust=particles(w.scene,398,[10.89,4.69,10.89],105);
   dust.mesh.position.y=2.43;w.updates.push(t=>dust.tick(t,.897));

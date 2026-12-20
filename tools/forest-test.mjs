@@ -2,6 +2,7 @@ import {chromium} from 'playwright-core';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {pathX,RED_MUSHROOMS} from '../src/woodland.js';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
 const locked=process.argv.includes('--lock'),compact=process.argv.includes('--compact');
@@ -18,6 +19,74 @@ const shot=async name=>{
 };
 const action=async key=>{if(key==='click'){await p.mouse.down();await p.mouse.up();}else await p.keyboard.press(key);await run(.1);};
 const state=()=>p.evaluate(()=>({...game.state,modal:game.modal,phase:game.phase,id:game.pilot.aimed?.id}));
+const trail=async()=>{
+  const count=await p.evaluate(()=>game.w.scene.getObjectByName('scarlet-caps')?.count);
+  assert.equal(count,8);
+  assert.equal(count,RED_MUSHROOMS.length);
+  // Walk down the centre of the trail. Check the actual drawn instances
+  // from eye level at each bend, using the same controls as the player.
+  let z=14.54;
+  for(const [stop,first,last] of [[14.54,0,1],[10,2,2],[5.3,3,4],[-.4,5,5],[-5.65,6,7]]){
+    const route=[];
+    while(z>stop){z=Math.max(stop,z-.88);route.push([pathX(z),z]);}
+    const centres=await p.evaluate(({route,first,last})=>{
+      const {pilot:w,cam}=game;
+      const face=(x,y,z)=>{
+        const yaw=Math.atan2(w.pos.x-x,w.pos.z-z);
+        const pitch=Math.atan2(y-cam.position.y,Math.hypot(x-w.pos.x,z-w.pos.z));
+        w.look((w.yaw-yaw)/.00217,(w.pitch-pitch)/.00217,100);
+      };
+      for(const [x,z] of route){
+        face(x,1.5,z);
+        document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));
+        runFor(Math.hypot(x-w.pos.x,z-w.pos.z)/3.32,false);
+        document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));runFor(.46,false);
+        if(Math.hypot(x-w.pos.x,z-w.pos.z)>.2)throw Error('blocked path at '+[x,z]);
+      }
+      const caps=game.w.scene.getObjectByName('scarlet-caps'),points=[];
+      for(let i=first;i<=last;i++){
+        const m=caps.matrix.clone();caps.getMatrixAt(i,m);
+        points.push(w.pos.clone().set(0,.5,0).applyMatrix4(m));
+      }
+      const c=points[0].clone().lerp(points.at(-1),.5);
+      face(c.x,c.y,c.z);runFor(.08,false);cam.updateMatrixWorld();
+      return points.map(v=>v.project(cam).toArray());
+    },{route,first,last});
+    assert.ok(centres.every(([x,y,d])=>Math.abs(x)<.8&&Math.abs(y)<.8&&d>0&&d<1));
+    if(first!==last)assert.ok(Math.abs(centres[0][0]-centres[1][0])>.125,'red caps overlap at '+stop);
+    await shot('trail-'+(first+1));
+  }
+};
+const askGate=async()=>{
+  await action('click');await p.waitForSelector('#gateAnswer');await shot('07-question');
+  assert.match(await p.textContent('#riteTitle'),/几朵红色蘑菇/);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'gateAnswer');
+  assert.equal(await p.evaluate(()=>document.pointerLockElement===null),true);
+  await p.keyboard.press('Enter');
+  assert.match(await p.textContent('#sealHint'),/请先/);
+  await p.keyboard.type('7');await p.click('#sealTake');await run(2);
+  assert.equal((await state()).unlocked,false);assert.equal((await state()).modal,'rites');
+  assert.equal(await p.evaluate(()=>game.w.treeGate.open),0);
+  assert.match(await p.textContent('#sealHint'),/再数/);await shot('07-wrong');
+  await p.click('[data-rite=gateHint]');
+  assert.match(await p.textContent('#sealHint'),/小路/);
+  const bounds=await p.locator('.gate-panel').boundingBox();
+  assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=p.viewportSize().width&&bounds.y+bounds.height<=p.viewportSize().height);
+  await p.click('[data-rite=leave]');await run(.2);
+  if(locked)await p.waitForFunction(()=>game.locked);
+  assert.equal((await state()).modal,null);assert.equal((await state()).unlocked,false);
+  await reach('oak');await action('click');
+  await p.fill('#gateAnswer','9');await action('Escape');
+  if(locked)await p.waitForFunction(()=>game.locked);
+  assert.equal((await state()).unlocked,false);
+  await reach('oak');await action('click');
+  assert.equal(await p.inputValue('#gateAnswer'),'');
+  if(compact){await p.fill('#gateAnswer','八');await p.click('#sealTake');}
+  else {await p.keyboard.type('8');await p.keyboard.press('Enter');}
+  if(locked)await p.waitForFunction(()=>game.locked);
+  await run(1.7);await shot('08-portal');
+  assert.equal((await state()).modal,null);assert.equal((await state()).unlocked,true);
+};
 const visitOwl=async()=>{
   await reach('keeper');await shot('01-keeper');await action('click');
   await p.waitForSelector('#sealLayer.keeper-speech');await shot('01-dialogue');
@@ -123,6 +192,7 @@ try{
   await p.click('#trial');await run(5);await shot('01-trail');
   assert.equal((await state()).area,'forest');
   assert.equal(await p.evaluate(()=>!!document.pointerLockElement),locked);
+  await trail();
   await reach('gem0');await action('e');await action('click');
   assert.equal((await state()).modal,null);assert.equal((await state()).shards,0);
   await visitOwl();
@@ -138,8 +208,7 @@ try{
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
   await reach('forge');await shot('04-forge');await action('e');await run(.827);await shot('05-fusion');
   await run(2.6);assert.equal((await state()).key,true);await shot('06-key');
-  await reach('oak');await shot('07-door');await action('click');await run(1.7);await shot('08-portal');
-  assert.equal((await state()).unlocked,true);
+  await reach('oak');await shot('07-door');await askGate();
   await action('click');await run(2.5);assert.equal((await state()).area,'house');
   await run(4);await shot('09-house');
   await reach('journal');await action('click');await shot('10-end');
@@ -152,7 +221,7 @@ try{
   await reach('journal');await action('click');await run(2.48);
   assert.equal((await state()).area,'forest');assert.equal((await state()).shards,31);
   assert.equal((await state()).complete,true);
-  assert.deepEqual(errors,[]);console.log('PASS forest, guardian, five independent seals, 5 unique gems, key, cabin, return, trial save isolation');
+  assert.deepEqual(errors,[]);console.log('PASS forest trail and 8 mushrooms, guardian, five seals and gems, key, gate question + retry, cabin, return, trial save isolation');
   // Only the isolated browser test profile gets this 1.0 fixture. A reload
   // while the seal is broken but the crystal is unpicked must keep the win.
   await p.evaluate(()=>localStorage.setItem('reverie.v1.save',JSON.stringify({

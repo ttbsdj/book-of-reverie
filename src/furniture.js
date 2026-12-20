@@ -265,6 +265,14 @@ function readingChair(world) {
     box(g,'cherry',k*.521,.769,.087,.244,.075,.903,.027);
   }
   const s=pillow(g,.023,.819,-.048,.691,.252,.566,'night',.11);s.rotation.x=-1.318;
+  const ribbon=group(g,-.102,.606,.219,-.38);
+  box(ribbon,'sheet',0,0,0,.119,.006,.413,.002);
+  box(ribbon,'teal',0,.004,0,.104,.003,.391);
+  for(const x of [-.044,.044])box(ribbon,'gold',x,.007,0,.004,.002,.387);
+  for(let i=0;i<3;i++)star(ribbon,'gold',0,.008,.019+.047*i,.021,.33,4,.002).rotation.x=-PI/2;
+  bar(ribbon,'gold',[0,.009,.17],[0,.008,.267],.004);
+  bar(ribbon,'gold',[0,.008,.267],[0,-.115,.281],.004,.014);
+  ball(ribbon,'teal',0,-.025,.272,.017);
   world.item('chair',-3.418,.61,-.365,1.24,1.2,1.236,2.1);
 }
 function wardrobe(world) {

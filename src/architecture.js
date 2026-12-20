@@ -2,14 +2,14 @@ import * as T from 'three';
 import { PI, TAU, V, mat, mats, tex, lit, group, mesh, box, plane, ball, cyl, lathe, ring, bar, curve, star, grid, shade, glow, batch, noCast, point } from './geometry.js';
 import { seeded, mix, clamp, range } from './motion.js';
 import { vine, pot, frame } from './props.js';
+import { morningVista } from './window-vista.js';
 
 export const X=4.25, Z=3.65, H=4.12, WX=-1.27, DOOR_X=2.34;
 export function skyBackdrop(scene,garden=false) {
   scene.background=new T.Color('#b7e1f5');
   scene.environment=tex.skyLight;scene.environmentIntensity=garden?.28:.205;
   if(!garden){
-    const sky=plane(scene,lit('#ffffff',1.19,{map:tex.sky,fog:false}),-3.94,2.15,-13.45,24.5,12.25);
-    sky.name='sky';
+    return morningVista(scene,WX,-Z);
   }else{
     // Mirrored longitude and feathered poles leave no hard edge overhead.
     const dome=new T.Mesh(new T.SphereGeometry(48,48,32),new T.ShaderMaterial({
@@ -35,7 +35,8 @@ export function skyBackdrop(scene,garden=false) {
 
 export function lighting(world, garden=false) {
   const sc=world.scene;
-  skyBackdrop(sc,garden);
+  const animateSky=skyBackdrop(sc,garden);
+  if(animateSky)world.updates.push(animateSky);
   sc.fog=new T.FogExp2(garden?'#f1dff4':'#ffe3bc',garden?.023:.021);
   sc.add(new T.HemisphereLight(garden?0xe0eaff:0xffeacf,garden?0xf5cbd9:0xebae8b,garden?1.39:1.26));
   const sun=new T.DirectionalLight(garden?0xffdda7:0xffe2a1,garden?2.76:3.48);

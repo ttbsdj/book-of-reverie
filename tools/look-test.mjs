@@ -8,6 +8,7 @@ const browser=await chromium.launch({channel,headless:true,args:['--enable-unsaf
 try{
   const page=await browser.newPage({viewport:{width:1152,height:702}});
   page.setDefaultTimeout(9000);
+  page.setDefaultNavigationTimeout(90000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{

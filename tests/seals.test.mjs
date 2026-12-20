@@ -1,6 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {turn,solved,hint,traceWater,makeBoard} from '../src/seals.js';
+import {pathX,RED_MUSHROOMS} from '../src/woodland.js';
+import {forestTrial,isMushroomAnswer,step,restore} from '../src/story.js';
+
+test('the gate answer counts unique, well-spaced red caps on both sides of the trail',()=>{
+  const n=RED_MUSHROOMS.length;
+  assert.equal(n,8);
+  const sides=new Set();
+  for(const [i,[x,z,scale]] of RED_MUSHROOMS.entries()){
+    const offset=x-pathX(z);
+    sides.add(Math.sign(offset));
+    assert.ok(Math.abs(offset)>.65&&Math.abs(offset)<1.95);
+    assert.ok(z<14&&z>-13&&scale>=.75);
+    for(const [a,b,size] of RED_MUSHROOMS.slice(i+1))assert.ok(Math.hypot(x-a,z-b)>.32*(scale+size));
+  }
+  assert.equal(sides.size,2);
+  for(let i=0;i<=50;i++)assert.equal(isMushroomAnswer(i),i===n);
+  for(const answer of ['八','八朵','８',' 8个 '])assert.ok(isMushroomAnswer(answer));
+});
+
+test('the tree house only opens with the assembled key and the observed number of mushrooms',()=>{
+  const forest={...forestTrial(),feather:true,shards:31,unsealed:31};
+  const answer={type:'unlock',answer:String(RED_MUSHROOMS.length)};
+  assert.equal(step(forest,answer),forest);
+  const keyed=step(forest,'forge');
+  for(const wrong of ['unlock',{type:'unlock'},{type:'unlock',answer:'7'},{type:'unlock',answer:'8九'}]){
+    assert.equal(step(keyed,wrong),keyed);
+    assert.equal(step(keyed,'inside'),keyed);
+  }
+  const cleared=restore(JSON.stringify(step(keyed,answer)));
+  assert.ok(cleared.unlocked);
+  assert.equal(step(cleared,'inside').area,'house');
+});
 
 const solutions=[
   [0,1,1,2,2,2,3,3,3,4,4,5,6,8,8,8,9,10,11],

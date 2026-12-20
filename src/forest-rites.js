@@ -15,7 +15,16 @@ const tool=(act,label)=>'<button data-rite="'+act+'">'+label+'</button>';
 const each=(n,cb)=>Array.from({length:n},(_,i)=>cb(i)).join('');
 const cell=(i,label,content,cls='',extra='')=>'<button data-cell="'+i+'" aria-label="'+label+'" class="'+cls+'" '+extra+'>'+content+'</button>';
 const position=(i,w)=>'第'+(Math.floor(i/w)+1)+'行第'+(i%w+1)+'列';
-const notes=['#55d9ef','#8cdb87','#ffb675','#ca8ff6'];
+const notes=['#55d9ef','#8cdb87','#ffdb70','#ca8ff6'];
+const gateEmblem=svg(
+  '<path d="M22 87V44A28 28 0 0 1 78 44V87ZM12 87H88M21 94H79" fill="currentColor" fill-opacity=".09"/>'+
+  '<path d="M29 87V44A21 21 0 0 1 71 44V87M29 72L43 85M71 72L57 85M50 24V32"/>'+
+  '<path d="M47 53A8 8 0 1 1 53 53L56 66H44Z" fill="currentColor"/>'+
+  '<g stroke="#a2d8b8" fill="#a2d8b8" fill-opacity=".35">'+
+  '<path d="M22 78Q4 78 5 59Q21 63 22 78M78 78Q96 78 95 59Q79 63 78 78"/>'+
+  '<path d="M22 56Q5 54 8 36Q19 40 22 56M78 56Q95 54 92 36Q81 40 78 56"/></g>'+
+  '<g transform="translate(39 -5) scale(.22)">'+star+'</g>'
+);
 
 function water(b) {
   const flow=traceWater(b.pipes);
@@ -141,13 +150,42 @@ export class ForestRites {
     ];
     const intro='拿好引路羽。按 H 感应水晶，走近后用鼠标左键解谜，再按 E 收起水晶。五颗集齐，就去树屋门前找星台。';
     lines.push(s.unlocked?'我听见树屋在说梦话了。进去瞧瞧，那本书的最后一页写了什么？'
-      :s.key?'五种颜色，一把钥匙。去推开树屋的门吧！'
+      :s.key?'树心锁最爱听旅人讲沿途的风景。小路两旁那些红伞白点的蘑菇，你留意过吗？'
       :s.shards===31?'找齐了！树屋门前左边有一座五芒星台，走近后按 E 把钥匙拼起来。'
       :s.feather?'还差 '+(5-countShards(s))+' 颗。遇到解不开的封印，就点「栗羽提示」。按 H 可以感应最近的目标。':intro);
     this.line=i;
     const last=i===lines.length-1;
     this.el.innerHTML='<div class="keeper-lines">'+close+'<div class="seal-caption" id="riteTitle">守林鸮 · 栗羽</div><p>'+lines[i]+'</p>'+
       primary(last?'accept':'next',last?(s.feather?'谢谢栗羽':'接过引路羽'):'继续交谈')+'</div>';
+  }
+  askGate(){
+    const {area,key,unlocked}=this.g.state;
+    if(area!=='forest'||!key||unlocked)return;
+    this.show();
+    this.el.style.setProperty('--gem','#aae1c3');
+    this.el.innerHTML='<div class="seal-panel gate-panel">'+close+
+      '<div class="gate-emblem">'+gateEmblem+'</div><div class="seal-caption">树心锁</div>'+
+      '<p class="seal-rule">旅人，你可曾停下脚步，欣赏沿途的风景？</p>'+
+      '<h2 id="riteTitle">森林里有几朵<span>红色蘑菇</span>？</h2>'+
+      '<div class="gate-response"><input id="gateAnswer" autocomplete="off" maxlength="12" type="text" '+
+      'aria-label="红色蘑菇的数量" aria-describedby="sealHint" placeholder="输入数量">'+primary('answer','回答')+'</div>'+
+      '<div id="sealHint" role="status">输入答案后按回车，或点击「回答」。</div>'+
+      '<div class="seal-tools">'+tool('gateHint','栗羽提示')+tool('leave','回林中看看')+'</div></div>';
+    const input=this.el.querySelector('#gateAnswer');
+    input.addEventListener('input',()=>input.removeAttribute('aria-invalid'));
+    input.focus({preventScroll:true});
+  }
+  answerGate(){
+    const input=this.el.querySelector('#gateAnswer'),g=this.g;
+    if(!input)return;
+    if(g.change({type:'unlock',answer:input.value})){
+      g.audio.play('door');g.ui.feedback('答对了！树屋的门开了。',g.time,2.6);
+      this.leave();return;
+    }
+    g.audio.play('lock');
+    this.explain(input.value.trim()?'树心锁轻轻摇头。再数一遍吧，只算红色的蘑菇。':'请先告诉我，你看到了几朵？');
+    input.setAttribute('aria-invalid','true');
+    input.focus();input.select();
   }
   open(k){
     this.show();
@@ -199,6 +237,12 @@ export class ForestRites {
   choose(action){
     const g=this.g;
     if(action==='leave')return this.leave();
+    if(action==='answer')return this.answerGate();
+    if(action==='gateHint'){
+      g.audio.play('keeper');
+      this.explain('栗羽说，沿着从林口到树屋的弯曲小路走，留意两侧长着白点的红伞。有些会成对出现。');
+      this.el.querySelector('#gateAnswer')?.select();return;
+    }
     if(action==='next'){g.audio.play('page');this.dialogue(this.line+1);return;}
     if(action==='accept'){
       if(g.change('keeper')){
@@ -250,7 +294,7 @@ export class ForestRites {
   }
   key(e){
     if(e.code==='Tab'){
-      const buttons=[...this.el.querySelectorAll('button:not(:disabled)')];
+      const buttons=[...this.el.querySelectorAll('input,button:not(:disabled)')];
       const i=buttons.indexOf(document.activeElement);
       const j=i<0?0:(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length;
       buttons[j]?.focus();e.preventDefault();return;
@@ -259,7 +303,8 @@ export class ForestRites {
     if(this.board?.index===1&&/^Digit[1-4]$/.test(e.code)){
       this.g.audio.start();this.play(Number(e.code.at(-1))-1);e.preventDefault();
     }
-    if(e.code==='Enter'&&[this.el,document.body].includes(document.activeElement)){
+    if((e.code==='Enter'||e.code==='NumpadEnter')&&
+      ([this.el,document.body].includes(document.activeElement)||document.activeElement.id==='gateAnswer')){
       this.el.querySelector('#sealTake')?.click();e.preventDefault();
     }
   }

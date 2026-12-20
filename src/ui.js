@@ -65,7 +65,7 @@ export class Interface {
   }
   screen(phase,save) {
     this.phase=phase;document.body.dataset.phase=phase;
-    for(const [id,p] of [['load','loading'],['title','title'],['intro','intro'],['hud','play'],['transfer','transfer']])hide(id,p!==phase);
+    for(const [id,p] of [['load','loading'],['title','title'],['intro','intro'],['hud','play'],['transfer','transfer'],['springScene','spring']])hide(id,p!==phase);
     hide('quick',phase!=='title');
     this.clear();
     if(phase==='title'){
@@ -127,9 +127,16 @@ export class Interface {
   feedback(text,t,ttl=2.3) {
     this.noticeUntil=t+ttl;hide('notice',false);$('notice').querySelector('span').textContent=text;reveal($('notice'));
   }
-  describe(title,body,t,seconds=4.2) {
+  describe(title,body,t,seconds=4.2,imprint=null) {
     this.inspectUntil=t+seconds;
-    put('inspectName',title);put('inspectText',body);hide('inspect',false);reveal($('inspect'));
+    const name=$('inspectName');name.textContent=title;
+    if(imprint){
+      const ink=document.createElement('span');
+      ink.className='imprint';ink.style.color=imprint.color;
+      ink.textContent='✦'.repeat(imprint.stars);
+      name.append(ink);
+    }
+    put('inspectText',body);hide('inspect',false);reveal($('inspect'));
   }
   prompt(p){
     const state=p?.join('|')||'';

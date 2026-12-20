@@ -22,6 +22,8 @@ export class Soundscape {
       filter.connect(feedback);feedback.connect(delay);
       filter.connect(this.master);
       this.bgm=c.createGain();this.bgm.connect(this.master);
+      this.bed=c.createGain();this.bed.connect(this.bgm);
+      this.springEnd=0;this.springCue=null;this.flowing=false;
       this.lastBar=c.currentTime-6.85;this.bar=0;this.bird=c.currentTime+1.29;
       const breeze=c.createBufferSource(),cut=c.createBiquadFilter();
       this.wind=c.createGain();breeze.buffer=buffer;breeze.loop=true;
@@ -44,16 +46,93 @@ export class Soundscape {
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,t,.042);
     this.bgm.gain.setTargetAtTime(this.music?1:0,t,.16);
     this.wind.gain.setTargetAtTime(this.forest?.106:this.garden?.057:.017,t,.55);
-    if(!this.garden)this.fountain.gain.setTargetAtTime(0,t,.14);
+    if(!this.garden||!this.music||this.muted||!this.volume){
+      this.stopSpring();
+      this.fountain.gain.cancelScheduledValues(t);
+      this.fountain.gain.setTargetAtTime(0,t,.045);
+      this.flowing=false;this.nextDrop=0;
+    }
   }
   water(distance,awake){
-    if(!this.ctx||!this.garden||!this.music)return;
+    if(!this.ctx||!this.garden||!this.music||this.muted||!this.volume)return;
     const t=this.ctx.currentTime;
+    if(!awake){
+      if(this.flowing){this.fountain.gain.cancelScheduledValues(t);this.fountain.gain.setTargetAtTime(0,t,.055);this.flowing=false;}
+      return;
+    }
     if(t<this.nextDrop)return;
+    this.flowing=true;
     const amplitude=Math.min(1,2.2/Math.max(1.5,distance));
     this.nextDrop=t+.14+Math.random()*.31;
-    this.fountain.gain.setTargetAtTime(amplitude*(awake?.04:.023),t,.16);
+    this.fountain.gain.setTargetAtTime(amplitude*.057,t,.16);
     this.tone(720+Math.random()*688,0,.097,.007*amplitude,'sine',.004,1.37,true);
+  }
+  stopSpring(){
+    if(!this.springCue)return;
+    const t=this.ctx.currentTime;
+    this.springCue.gain.setTargetAtTime(0,t,.03);
+    this.bed.gain.cancelScheduledValues(t);
+    this.bed.gain.setTargetAtTime(1,t,.14);
+    this.springCue=null;this.springEnd=0;
+  }
+  spring(){
+    if(!this.ctx||!this.garden||!this.music||this.muted||!this.volume)return;
+    const c=this.ctx,t=c.currentTime;
+    if(this.springEnd>t)return;
+    // The chimes sound A, E, C-sharp. Answer them in A major with a new
+    // four-bar 6/8 theme. Schedule on the audio clock, independent of FPS.
+    const cue=this.springCue=c.createGain();
+    cue.connect(this.bgm);
+    const eighth=.208,begin=t+.26;
+    this.springEnd=t+5.8;
+    this.bed.gain.cancelScheduledValues(t);
+    this.bed.gain.setTargetAtTime(.07,t,.055);
+    this.bed.gain.setTargetAtTime(1,t+5.44,.59);
+    this.flowing=true;
+    this.fountain.gain.setTargetAtTime(.036,t+.25,.32);
+    // A short cross-stage reflection connects the glass melody to the harp.
+    const echo=c.createDelay(1),returnGain=c.createGain();
+    echo.delayTime.value=eighth*1.5;returnGain.gain.value=.18;
+    echo.connect(returnGain);returnGain.connect(cue);
+    const seat=pan=>{
+      const s=c.createStereoPanner();s.pan.value=pan;
+      s.connect(cue);s.connect(echo);return s;
+    };
+    const glass=seat(.12),harp=seat(-.44),flute=seat(.31);
+    function note(bus,index,midi,level,length,attack=.01,ratio=1){
+      const start=begin+eighth*index,hz=440*2**((midi-69)/12)*ratio;
+      const o=c.createOscillator(),volume=c.createGain();
+      o.frequency.value=hz;
+      const v=volume.gain;
+      v.setValueAtTime(0,start);
+      v.linearRampToValueAtTime(level,start+attack);
+      v.exponentialRampToValueAtTime(level*.28,start+length*.49);
+      v.exponentialRampToValueAtTime(.00001,start+length);
+      o.connect(volume);volume.connect(bus);o.start(start);o.stop(start+length+.01);
+    }
+    const melody=[
+      [0,69,1],[1,76,.93],[2,73,.83],[3,78,1.02],[5,76,.79],
+      [6,73,.93],[7,69,.82],[8,71,.76],[9,73,1.04],[10.5,76,.83],
+      [12,78,1.06],[13,81,.99],[15,83,1.02],[16,81,.83],[17,78,.82],
+      [18,76,.96],[19,71,.86],[20,80,.97],[21,81,1.1]
+    ];
+    for(const [i,n,v] of melody){
+      const tail=i===21?2.42:.86;
+      note(glass,i,n,.133*v,tail);
+      note(glass,i,n,.038*v,tail*.74,.006,2.003);
+      note(glass,i,n,.017*v,.34,.005,3.008);
+      note(flute,i,n-12,.043*v,tail,.094,1.002);
+    }
+    for(const [start,chord] of [[0,[45,52,61,64,71,64]],[6,[42,49,57,61,64,61]],
+      [12,[38,45,54,61,66,69]],[18,[40,47,56]],[21,[45,52,61,64,69,76]]]){
+      const finish=start===21;
+      for(let i=0;i<chord.length;i++){
+        const hit=start+i*(finish?.42:1),n=chord[i];
+        note(harp,hit,n,i===0?.105:.067,finish?1.97:1.16,.014);
+        note(harp,hit,n,.021,.71,.007,2.001);
+        if(i<3)note(flute,start,n+12,.037,finish?2.6:1.7,.243,.998);
+      }
+    }
   }
   pause() {this.ctx?.suspend().catch(()=>{});}
   tone(hz,delay=.001,duration=1,gain=.096,type='sine',attack=.018,slide=1,bgm=false) {
@@ -64,7 +143,7 @@ export class Soundscape {
     v.gain.setValueAtTime(.00001,t);
     v.gain.linearRampToValueAtTime(gain,t+attack);
     v.gain.exponentialRampToValueAtTime(.00005,t+duration);
-    o.connect(v);v.connect(bgm?this.bgm:this.master);
+    o.connect(v);v.connect(bgm?this.bed:this.master);
     if(!bgm && duration>.18)v.connect(this.room);
     o.start(t);o.stop(t+duration+.011);
   }
@@ -86,6 +165,7 @@ export class Soundscape {
   tick(){
     const c=this.ctx;if(!c||c.state!=='running'||!this.music)return;
     const t=c.currentTime;
+    if(t<this.springEnd)return;
     if(t-this.lastBar>7.16){
       const chords=[[50,57,61,64,69],[47,54,57,62,66],[43,50,57,59,66],[45,52,57,59,64]];
       const chord=chords[this.bar%4],lift=this.garden?5:0;
@@ -108,6 +188,7 @@ export class Soundscape {
   play(id,n=0) {
     if(!this.ctx)return;
     switch(id) {
+      case 'spring':this.spring();break;
       case 'ui': this.bell(78,0,.055);break;
       case 'page':
         this.noise(3100,.26,.071);this.noise(1450,.33,.071,.13);this.noise(3900,.25,.043,.21);break;

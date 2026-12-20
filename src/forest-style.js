@@ -43,6 +43,21 @@ body.in-rites #hud{visibility:hidden}
 #sealLayer .seal-tools button:disabled{opacity:.46;cursor:default}
 #sealLayer button[data-rite=hint]{color:#ffda92;background:#ffe89f0f}
 #sealLayer #sealTake{font:600 1em var(--serif);letter-spacing:.121em}
+#sealLayer .gate-panel{width:min(33em,100%);background:radial-gradient(ellipse at 50% 18%,#34594a 0,#153732 51%,#10232c 100%)}
+#sealLayer .gate-emblem{width:5.76em;margin:0 auto .74em;color:#ffd78e;filter:drop-shadow(0 0 11px #efc27752)}
+#sealLayer .gate-panel .seal-rule{margin:.76em auto .26em}
+#sealLayer .gate-panel h2{font-size:1.62em;letter-spacing:.07em;text-indent:.07em}
+#sealLayer .gate-panel h2 span{color:#ffac91}
+#sealLayer .gate-response{display:flex;align-items:center;justify-content:center;gap:1.08em;margin:1.38em auto .88em}
+#sealLayer .gate-response #sealTake{width:7.36em}
+#gateAnswer{
+ width:9em;max-width:52%;padding:.41em .72em;border:1px solid #e1c98b9c;border-radius:4px;
+ background:#0a2122;cursor:text;user-select:text;text-align:center;letter-spacing:.09em;color:#ffefbf
+}
+#gateAnswer::placeholder{color:#b9cdc4}
+#gateAnswer:focus{outline:1px solid #ffdf99b5;outline-offset:3px;box-shadow:0 0 1.2em #ffc56530}
+#gateAnswer[aria-invalid]{border-color:#ffab8c;outline-color:#ffab8c}
+#sealLayer .gate-panel #sealHint{min-height:3.1em;margin-bottom:.96em}
 #sealLayer.keeper-speech{
  place-items:end center;background:linear-gradient(transparent 29%,#06101319 52%,#0d1c21c7 89%,#071416d9);backdrop-filter:none;padding-bottom:6.1vh
 }
@@ -109,6 +124,8 @@ body.in-rites #hud{visibility:hidden}
  #sealBoard .score{margin:.18em auto}
  #sealHint{font-size:.9em;min-height:2.54em;margin:.12em auto}
  #sealLayer .seal-tools{padding-top:.49em}
+ #sealLayer .gate-emblem{width:4.3em;margin-bottom:.48em}
+ #sealLayer .gate-response{margin:.98em auto .47em}
 }
 @media(max-width:580px){
  #sealLayer{padding:.45em}

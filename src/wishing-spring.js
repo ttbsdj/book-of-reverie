@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {PI,TAU,V,mat,tex,lit,group,mesh,box,ball,cyl,lathe,ring,bar,curve,star,grid,shade,glow,batch,noCast} from './geometry.js';
-import {seeded,damp,range} from './motion.js';
+import {seeded,range} from './motion.js';
 import {particles} from './magic.js';
 const {sin,cos,pow}=Math;
 const white='#fff2d8',blue='#146679',dark='#114159',gold='gold',aqua='#64dfd9';
@@ -47,7 +47,7 @@ function mirror(w,y,r,level) {
   });
   const disk=mesh(w.scene,new T.CircleGeometry(r,96),water,0,y,0);
   disk.rotation.x=-PI/2;disk.castShadow=false;
-  w.updates.push(t=>{water.uniforms.t.value=t;});
+  w.updates.push(()=>{water.uniforms.t.value=w.springAge;});
 }
 function spill(w,level){
   const material=new T.ShaderMaterial({
@@ -61,11 +61,12 @@ function spill(w,level){
       'float spark=pow(.5+.5*sin(a*46.+q.y*25.-time*13.),7.);',
       'float sides=1.-smoothstep(.19,.51,abs(q.x-.5));',
       'float shine=smoothstep(.68,1.,rib)*.5+.26*b+spark;',
-      'gl_FragColor=vec4(vec3(.16,.83,.94)+shine*.66,(.26+.25*shine+.13*level)*sides);',
+      'float head=1.-smoothstep(time*2.4-.44,time*2.4-.31,q.y);',
+      'gl_FragColor=vec4(vec3(.16,.83,.94)+shine*.66,(.26+.25*shine+.13*level)*sides*head);',
       '#include <colorspace_fragment>','}'
     ].join('\n')
   });
-  const falls=group(w.scene);
+  const falls=group(w.scene);falls.name='Spring • waterfalls';
   for(let j=0;j<8;j++){
     const g=group(falls,0,0,0,(j+.5)*TAU/8);
     const sheet=grid(10,14,(u,v)=>{
@@ -78,48 +79,196 @@ function spill(w,level){
   noCast(falls);
   const foam=[];
   for(let j=0;j<8;j++){
-    const g=group(w.scene,0,.427,0,(j+.5)*TAU/8);
+    const g=group(falls,0,.427,0,(j+.5)*TAU/8);
     const glowRing=ring(g,lit('#d2ffff',1.7,{transparent:true,opacity:.55,depthWrite:false}),0,0,.932,.116,.007,PI/2,0,TAU,24);
     foam.push(glowRing);
   }
-  w.updates.push(t=>{
+  w.updates.push(()=>{
+    const t=w.springAge;
+    falls.visible=t>.14;
+    if(!falls.visible)return;
     material.uniforms.time.value=t;
     foam.forEach((o,i)=>{
       const f=(t*.94+.37*i)%1;
-      o.scale.setScalar(.27+f*1.305);o.material.opacity=.74*(1-f);
+      o.scale.setScalar(.27+f*1.305);o.material.opacity=.74*(1-f)*range(t,.56,.74);
     });
   });
 }
+// All streams, large drops and mist share the same launch equations.
+// Horizontal displacement is uniform and vertical acceleration is -9.81 m/s².
+// Never alter the age of an airborne drop when the fountain's pressure changes.
+const hydraulics=[
+  'uniform float elapsed;',
+  'const float TAU=6.2831853;',
+  'float pulse(float t,float k,float w){float d=(t-k)/w;return exp(-d*d);}',
+  'void arc(float kind,float index,float age,float launch,vec3 scatter,out vec3 pt,out vec3 velocity,out float life){',
+  ' bool outside=kind<.5,center=kind>1.5;',
+  ' float angle=outside?index*TAU/12.:(center?index*TAU/7.:index*TAU/8.+.393);',
+  ' float spread=center?.73:outside?.2:.25;',
+  ' float start=center?.059:outside?1.24:.315;',
+  ' float finish=center?.61:outside?.468:1.118;',
+  ' float source=center?1.332:outside?.486:1.10;',
+  ' float sink=outside?1.103:.419;',
+  ' float stage=center?.58:outside?.046:.307;',
+  ' stage+=.033*mod(index,3.);',
+  ' float waterAge=launch-stage;',
+  ' float peak=pulse(waterAge,1.27,.52)+pulse(waterAge,3.36,.40);',
+  ' float height=center?1.91+.58*peak+.145*sin(3.4*waterAge+angle):outside?',
+  '   .715+.176*peak+.21*mod(index,2.)+.064*sin(4.1*waterAge+angle*3.):',
+  '   1.03+.44*peak+.22*mod(index,2.)+.101*sin(waterAge*3.11+angle*2.);',
+  ' height+=.041*scatter.y;',
+  ' float vy=sqrt(19.62*height);',
+  ' float flight=vy/9.81+sqrt(2.*(height+source-sink)/9.81);',
+  ' float fraction=age/flight;',
+  ' vec2 axis=vec2(sin(angle),cos(angle)),crossDir=vec2(axis.y,-axis.x);',
+  ' vec2 speed=axis*(finish-start+scatter.x*spread)/flight+crossDir*(scatter.z*spread/flight);',
+  ' vec2 foot=axis*start+speed*age;',
+  ' pt=vec3(foot.x,source+vy*age-4.905*age*age,foot.y);',
+  ' velocity=vec3(speed.x,vy-9.81*age,speed.y);',
+  ' life=smoothstep(0.,.062,waterAge)*(1.-smoothstep(.975,1.,fraction));',
+  // The water in front of the jewel is clear, leaving its silhouette legible
+  // even when looking almost straight through the central column.
+  ' vec3 jewel=vec3(0.,2.14,0.);vec3 eye=normalize(cameraPosition-jewel);',
+  ' vec3 rel=pt-jewel;float z=dot(eye,rel);',
+  ' life*=1.-.93*smoothstep(-.04,.2,z)*(1.-smoothstep(.27,.52,length(rel-z*eye)));',
+  '}'
+].join('\n');
 function jets(w,level){
-  const r=seeded(32814),n=2320,pts=[],attributes=[];
-  for(let i=0;i<n;i++){
-    const main=i<1960;
-    pts.push(0,0,0);
-    attributes.push(TAU*(i%12)/12+(r()-.5)*.037, r(), r(),main?1:0);
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
-  geo.setAttribute('data',new T.Float32BufferAttribute(attributes,4));
-  const material=new T.ShaderMaterial({
-    uniforms:{time:{value:0},level},transparent:true,depthWrite:false,
+  const root=group(w.scene);root.name='Spring • rising water';
+  const age={value:0};
+  // Twenty-seven connected water filaments in one instanced draw call.
+  const shell=new T.InstancedBufferGeometry();
+  const gridTube=new T.PlaneGeometry(1,1,9,70);
+  shell.setIndex(gridTube.index);
+  for(const name of ['position','uv'])shell.setAttribute(name,gridTube.attributes[name]);
+  const lanes=[];
+  for(const [kind,n] of [[0,12],[1,8],[2,7]])for(let i=0;i<n;i++)lanes.push(kind,i);
+  shell.setAttribute('lane',new T.InstancedBufferAttribute(new Float32Array(lanes),2));
+  shell.instanceCount=lanes.length/2;
+  const liquid=new T.ShaderMaterial({
+    uniforms:{elapsed:age,env:{value:tex.paradise}},transparent:true,depthWrite:false,
     vertexShader:[
-      'attribute vec4 data;uniform float time,level;varying float fade;',
+      hydraulics,'attribute vec2 lane;varying vec3 normalWorld,pos;varying float v,alive,band;',
       'void main(){',
-      'float a=data.x;float t=fract(data.y+time*(.78+.09*data.z));',
-      'float d=mix(1.24,.447,t);float y=mix(.419,1.102,t)+(1.93+level*2.97+data.z*.52)*t*(1.-t);',
-      'fade=(.54+.46*data.z)*smoothstep(.03,.26,level);',
-      'if(data.w<.5){d=.943+.135*t; y=.418+(.435+data.z*.34)*t*(1.-t);fade=.52+.36*data.z;a+=.393;}',
-      'vec4 mv=modelViewMatrix*vec4(d*sin(a),y,d*cos(a),1.);gl_Position=projectionMatrix*mv;',
-      'gl_PointSize=clamp((6.+data.z*11.)/max(.2,-mv.z),1.,15.);}'
+      ' float k=lane.x,theta=uv.x*TAU;',
+      ' float s=uv.y*(k<.5?.905:k<1.5?1.348:1.701);',
+      ' vec3 p,vel;arc(k,lane.y,s,elapsed-s,vec3(0.),p,vel,alive);',
+      ' vec3 tangent=normalize(vel);',
+      ' vec3 side=normalize(cross(tangent,vec3(0.,1.,0.)));',
+      ' normalWorld=side*cos(theta)+cross(tangent,side)*sin(theta);',
+      ' float wave=sin(34.*(s-elapsed)+lane.y)+.6*cos(76.*(s-elapsed)-theta*3.);',
+      ' float thick=k<.5?.021:k<1.5?.024:.047;',
+      ' float breakup=k<.5?.34:k<1.5?.46:.53;',
+      ' float rate=1.-smoothstep(breakup,breakup+.28,s);',
+      ' float width=thick*(1.+wave*.117)*(.62+.38*rate)*(.91+.22*cos(lane.y*4.1));',
+      ' alive*=rate;',
+      ' v=s;band=lane.y;pos=p+width*normalWorld;',
+      ' gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);',
+      '}'
     ].join('\n'),
     fragmentShader:[
-      'varying float fade;void main(){vec2 d=gl_PointCoord-.5;float r=length(d);',
-      'gl_FragColor=vec4(vec3(.37,.93,1.14)+(.5-d.y)*.69,(1.-smoothstep(.11,.49,r))*fade);',
+      'uniform float elapsed;uniform sampler2D env;varying vec3 normalWorld,pos;varying float v,alive,band;',
+      'void main(){',
+      ' if(alive<.003)discard;',
+      ' vec3 n=normalize(normalWorld);vec3 e=normalize(pos-cameraPosition);vec3 R=reflect(e,n);',
+      ' vec3 sky=texture2D(env,vec2(.5+atan(R.x,-R.z)*.159,.45+.42*R.y)).rgb;',
+      ' float fres=pow(1.-clamp(dot(-e,n),0.,1.),2.4);',
+      ' float ripple=.5+.5*sin((v-elapsed)*46.+band+.6*sin((v-elapsed)*79.));',
+      ' float spec=pow(max(0.,dot(R,normalize(vec3(-.41,.78,.58)))),24.);',
+      ' vec3 c=vec3(.024,.44,.64)+sky*.51+vec3(.46,.78,.91)*(fres+.48*ripple)+spec*1.9;',
+      ' gl_FragColor=vec4(c,(.46+.28*fres+.17*ripple)*alive);',
       '#include <colorspace_fragment>','}'
     ].join('\n')
   });
-  const spray=new T.Points(geo,material);spray.frustumCulled=false;w.scene.add(spray);
-  w.updates.push(t=>{material.uniforms.time.value=t;});
+  const water=mesh(root,shell,liquid);
+  water.frustumCulled=false;water.renderOrder=2;
+  // Drops separate from each filament, widen into a crown, and land in
+  // the bowl. Hits on the lower basin send small secondary beads upward.
+  const random=seeded(41739),seeds=[],channels=[];
+  for(const [kind,n,count] of [[0,12,134],[1,8,191],[2,7,303],[3,8,64]]){
+    for(let i=0;i<n;i++)for(let j=0;j<count;j++){
+      channels.push(kind,i);
+      seeds.push(random(),random(),random(),random());
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(channels.length*1.5),3));
+  geo.setAttribute('jet',new T.Float32BufferAttribute(channels,2));
+  geo.setAttribute('seed',new T.Float32BufferAttribute(seeds,4));
+  const spray=new T.ShaderMaterial({
+    uniforms:{elapsed:age},transparent:true,depthWrite:false,
+    vertexShader:[
+      hydraulics,'attribute vec4 seed;attribute vec2 jet;',
+      'varying float alpha,hot,stretch;varying vec2 direction;',
+      'void main(){',
+      ' float k=jet.x;float period=k<.5?.90:k<1.5?1.36:k<2.5?1.69:.48;',
+      ' float s=mod(elapsed+seed.x*period,period);',
+      ' vec3 p,vel;',
+      ' if(k<2.5){',
+      '   float cloud=.16+.76*seed.y*seed.y;',
+      '   vec3 offset=vec3(seed.y*1.45-.62,seed.z*2.-1.,seed.w*2.-1.)*cloud;',
+      '   arc(k,jet.y,s,elapsed-s,offset,p,vel,alpha);',
+      '   alpha*=smoothstep(.028,.201,s);',
+      ' }else{',
+      '   float a=(jet.y+.5)*TAU/8.+.163*(seed.z-.5);',
+      '   float d=.948+(seed.y-.38)*s*.75;',
+      '   float vy=1.03+seed.w*.93;',
+      '   p=vec3(d*sin(a),.42+s*(vy-4.905*s),d*cos(a));',
+      '   vel=vec3(sin(a)*.3,vy-s*9.81,cos(a)*.3);',
+      '   alpha=smoothstep(.775,1.02,elapsed-s)*smoothstep(.415,.439,p.y);',
+      ' }',
+      ' vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;',
+      ' vec3 screen=(viewMatrix*vec4(vel,0.)).xyz;',
+      ' direction=normalize(vec2(screen.x,-screen.y)+vec2(.0001,0.));',
+      ' hot=step(.905,seed.w)*pow(.5+.5*sin(elapsed*8.+seed.x*383.),6.);',
+      ' float sz=(7.+seed.z*12.)*(1.+hot*1.18);',
+      ' stretch=1.+min(length(screen.xy)*.205,1.23);',
+      ' gl_PointSize=clamp(sz*stretch/max(-mv.z,.01),1.,33.);',
+      ' alpha*=.71+.29*seed.x;',
+      '}'
+    ].join('\n'),
+    fragmentShader:[
+      'varying float alpha,hot,stretch;varying vec2 direction;',
+      'void main(){',
+      ' if(alpha<.007)discard;',
+      ' vec2 p=gl_PointCoord*2.-1.;',
+      ' vec2 q=vec2(dot(p,vec2(-direction.y,direction.x))*stretch,dot(p,direction));',
+      ' float r=length(q);float rim=smoothstep(.39,.91,r);',
+      ' float shine=1.-smoothstep(.0,.41,length(q-vec2(.18,-.33)));',
+      ' float starGlow=hot*max(0.,1.-abs(p.x*p.y)*23.-length(p));',
+      ' vec3 tint=mix(vec3(.13,.62,.79),vec3(.99,1.37,1.51),.67*rim+shine);',
+      ' gl_FragColor=vec4(tint+starGlow*vec3(2.5,1.76,.82),alpha*max(.76*(1.-smoothstep(.57,.995,r)),starGlow));',
+      '#include <colorspace_fragment>','}'
+    ].join('\n')
+  });
+  const drops=new T.Points(geo,spray);drops.frustumCulled=false;drops.renderOrder=3;root.add(drops);
+  // Three transient coronas echo the colours of the wind chimes.
+  const glimmers=[];
+  for(let i=0;i<18;i++){
+    const a=i*TAU/18;
+    const s=glow(root,0,0,0,.36,['#ffe3ff','#ffe4aa','#acffff'][i%3],0,'twinkle');
+    glimmers.push({a,s});
+  }
+  const plume=glow(root,0,3.49,0,1.94,'#a2faff',0);
+  const helix=glow(root,0,1.32,0,1.72,'#a2ffff',0);
+  noCast(root);
+  w.updates.push(()=>{
+    const t=w.springAge;age.value=t;
+    root.visible=t>0;
+    if(!root.visible)return;
+    const pulse=Math.exp(-((t-1.89)**2)/.49)+Math.exp(-((t-4.49)**2)/.34);
+    plume.material.opacity=range(t,.89,1.49)*(.129+.35*pulse);
+    helix.material.opacity=level.value*(.16+.24*pulse);
+    glimmers.forEach(({a,s},i)=>{
+      const u=(t-.496-(i%3)*.27)/2.75;
+      s.visible=u>0&&u<1;
+      if(!s.visible)return;
+      const theta=a+u*1.93;
+      const radius=.41+1.38*sin(u*PI*.85);
+      s.position.set(sin(theta)*radius,.86+3.74*u-1.14*u*u,cos(theta)*radius);
+      s.material.opacity=sin(u*PI)**2*(.54+.43*cos(i*.31+u*20));
+    });
+  });
 }
 function orrery(w,level){
   const sun=group(w.scene,0,1.993,0);
@@ -171,11 +320,9 @@ function orrery(w,level){
   }
   noCast(batch(disc));noCast(sun);
   w.updates.push((t,dt,state)=>{
-    const count=(state.bells&1)+((state.bells>>1)&1)+((state.bells>>2)&1);
-    level.value=damp(level.value,count/3,2.8,dt);
     const f=level.value;
-    sun.position.y=1.911+.206*f+.047*sin(1.85*t);
-    jewel.rotation.y=.71*t;inner.rotation.y=-.51*t;disc.rotation.z=t*.131;
+    sun.position.y=1.911+.206*f+.047*sin(1.85*t)+.139*sin(PI*range(w.springAge,.22,2.31));
+    jewel.rotation.y=.71*t;inner.rotation.y=-.51*t;disc.rotation.z=t*.131+TAU*range(w.springAge,.12,3.71)/2;
     disc.rotation.y=.35*sin(t*.53);
     gem.material.emissiveIntensity=.43+f*.81;
     rays.material.opacity=.28+f*.441+.055*sin(t*2.3);
@@ -190,6 +337,17 @@ function orrery(w,level){
 
 export function fountain(w){
   const g=w.statics,level={value:0};
+  // The age clock only starts on the third correct chime. Saved gardens
+  // reopen with a flowing fountain and never repeat the awakening.
+  let activeAt=null,first=true;
+  w.springAge=0;
+  w.updates.push((t,dt,s)=>{
+    if(s.bells!==7)activeAt=null;
+    else if(activeAt===null)activeAt=t-(first?9:0);
+    first=false;
+    w.springAge=activeAt===null?0:Math.max(0,t-activeAt);
+    level.value=range(w.springAge,.04,1.44);
+  });
   const altar=mesh(g,new T.CircleGeometry(2.451,128),mat('#ffffff',{map:tex.mosaic,metalness:.09,roughness:.32}),0,.016,0);
   altar.rotation.x=-PI/2;altar.castShadow=false;
   for(const r of [2.39,2.456])axial(g,.019,r,.011);

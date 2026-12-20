@@ -3,6 +3,7 @@ import { PI,TAU,mat,lit,tex,group,mesh,box,cyl,ball,bar,plane,ring,star,lathe,gr
 import { mix, range, clamp } from './motion.js';
 import { Z, DOOR_X as X } from './architecture.js';
 import { particles } from './magic.js';
+import { AREAS } from './story.js';
 
 export function buildDoor(world) {
   const { statics,scene }=world;
@@ -94,7 +95,7 @@ export function buildDoor(world) {
   world.door={open:0,unlock:0};
   world.updates.push((time,dt,s)=>{
     const a=world.door;
-    a.unlock=clamp(a.unlock+dt*(s.apple==='plated'?1.07:-2),0,1);
+    a.unlock=clamp(a.unlock+dt*(AREAS.room.complete(s)?1.07:-2),0,1);
     a.open=clamp(a.open+dt*(s.door?.74:-1),0,1);
     const t=range(a.open,0,1), k=range(a.unlock,0,1);
     pivot.rotation.y=t*1.67;

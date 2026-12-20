@@ -1,3 +1,16 @@
+// Give ordinary objects a matching impression, never a quest flag. The
+// player is free to enter the garden without examining any of them.
+export const score=[
+  {item:'note',label:'一封未寄出的信',verb:'查看信封',bell:0,color:'#e4a0ff',name:'藤紫',
+    text:'信纸里夹着一小串紫藤。花瓣早就干透了，香气却还在。'},
+  {item:'globe',label:'黄铜星仪',verb:'转动星仪',bell:2,color:'#ff9e57',name:'蜜橙',
+    text:'轻轻一拨，蜜橙色的小太阳就从星环后面升起来了。'},
+  {item:'chair',label:'阅读角',verb:'查看扶手椅',bell:1,color:'#65ffcc',name:'薄荷绿',
+    text:'靠垫下面藏着一枚薄荷绿的书签。上次那本书，我读到哪儿了？'}
+];
+const bellParts=score.reduce((a,v)=>[...a,a.at(-1)|(1<<v.bell)],[0]);
+export const isMushroomAnswer=value=>value===8 || (typeof value==='string' && /^0*(?:8|八)\s*[个朵]?$/.test(value.normalize('NFKC').trim()));
+
 // 每个区域的出口只读自己的条件。任务进度与镜头、模型和按键无关。
 export const AREAS = {
   room: {
@@ -15,8 +28,7 @@ export const AREAS = {
     complete: s => s.bells === 7,
     goal(s) {
       if (s.bells !== 7) {
-        const n = [1, 2, 4].filter(a => s.bells & a).length;
-        return ['bells', '唤醒庭中的风铃  ' + n + ' / 3', '左键', '轻敲'];
+        return ['bells', '唤醒庭中的风铃', '左键', '轻敲'];
       }
       return ['journal',s.ended?'翻开魔法书，前往森林':'回到魔法书身旁', '左键', '交谈'];
     }
@@ -32,7 +44,7 @@ export const AREAS = {
           : ['gem'+free,'拾取已解封的'+crystals[free]+'水晶'];
       }
       if(!s.key)return ['forge','在树屋前的星台拼合钥匙'];
-      return ['oak',s.unlocked?'穿过门槛，进入树屋':'用水晶钥匙打开树屋'];
+      return ['oak',s.unlocked?'穿过门槛，进入树屋':'带上水晶钥匙，听听树屋的提问'];
     }
   },
   house:{
@@ -45,8 +57,8 @@ export const AREAS = {
 export const crystals=['晨露','暮霞','新叶','流萤','月影'];
 export const colors=['#47efff','#ff8eac','#70ffac','#ffc65e','#c596ff'];
 export const countShards=s=>crystals.filter((_,i)=>s.shards&(1<<i)).length;
-export const fresh = () => ({ area: 'room', apple: 'desk', door: false, bells: 0, ended: false,feather:false,unsealed:0,shards:0,key:false,unlocked:false,complete:false });
-export const forestTrial=()=>({...fresh(),area:'forest',apple:'plated',door:true,bells:7,ended:true});
+export const fresh = () => ({ area: 'room', apple: 'desk', door: false, heard:false, bells: 0, ended: false,feather:false,unsealed:0,shards:0,key:false,unlocked:false,complete:false });
+export const forestTrial=()=>({...fresh(),area:'forest',apple:'plated',door:true,heard:true,bells:7,ended:true});
 export function restore(raw) {
   if (!raw) return null;
   try {
@@ -55,6 +67,13 @@ export function restore(raw) {
     if (typeof s.door !== 'boolean' || typeof s.ended !== 'boolean' ||
         !Number.isInteger(s.bells) || s.bells < 0 || s.bells > 7) return null;
     if ((s.bells || s.area === 'garden' || s.door) && !(s.door && AREAS.room.complete(s))) return null;
+    // Old saves tracked unordered bells. Reset only incomplete tunes, never
+    // the player's location, the open door, or progress past the garden.
+    if (!Object.hasOwn(s,'heard')) {
+      s.heard=s.bells===7;
+      if (!s.heard)s.bells=0;
+    }
+    if(typeof s.heard!=='boolean'||(s.heard&&!s.door)||(s.bells&&!s.heard)||!bellParts.includes(s.bells))return null;
     if (s.ended && !AREAS.garden.complete(s)) return null;
     // The original prologue save ended at the garden book.
     const {shards=0,key=false,unlocked=false,complete=false}=s;
@@ -67,7 +86,7 @@ export function restore(raw) {
     const feather=legacy?!!shards:s.feather,unsealed=legacy?shards:s.unsealed;
     if(typeof feather!=='boolean'||!Number.isInteger(unsealed)||unsealed<0||unsealed>31)return null;
     if((feather&&!s.ended)||(unsealed&&!feather)||(shards&~unsealed))return null;
-    return { area: s.area, apple: s.apple, door: s.door, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete };
+    return { area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete };
   } catch { return null; }
 }
 
@@ -79,9 +98,10 @@ export function step(s, action) {
     if (action === 'enter' && AREAS.room.complete(s) && s.door) return { ...s, area: 'garden' };
   }
   if (s.area === 'garden') {
-    if (['bell0', 'bell1', 'bell2'].includes(action)) {
-      const bit = 1 << Number(action[4]);
-      if (!(s.bells & bit)) return { ...s, bells: s.bells | bit };
+    if (s.bells!==7 && ['bell0', 'bell1', 'bell2'].includes(action)) {
+      const n=bellParts.indexOf(s.bells);
+      const bells=action==='bell'+score[n].bell?bellParts[n+1]:0;
+      if(!s.heard||bells!==s.bells)return {...s,heard:true,bells};
     }
     if (action === 'finish' && !s.ended && AREAS.garden.complete(s)) return { ...s, ended: true };
     if (action === 'woods' && s.ended && AREAS.garden.complete(s))return {...s,area:'forest'};
@@ -98,7 +118,7 @@ export function step(s, action) {
       if((s.unsealed&bit)&&!(s.shards&bit))return {...s,shards:s.shards|bit};
     }
     if(action==='forge'&&s.shards===31&&!s.key)return {...s,key:true};
-    if(action==='unlock'&&s.key&&!s.unlocked)return {...s,unlocked:true};
+    if(action?.type==='unlock'&&s.key&&!s.unlocked&&isMushroomAnswer(action.answer))return {...s,unlocked:true};
     if(action==='inside'&&AREAS.forest.complete(s))return {...s,area:'house'};
     if(action==='garden')return {...s,area:'garden'};
   }
@@ -123,7 +143,7 @@ export const lines = [
 export function bookClue(s) {
   if (s.area === 'garden') return s.bells === 7
     ? '听，泉水又流起来了。我们在这儿歇一会儿吧。'
-    : '花庭里有三枚风铃。走近发光的水晶，轻敲它们，泉水就会醒来。';
+    : '你听，连风都静下来了。它好像在等什么。';
   if (s.apple === 'desk') return '看见窗下那枚红苹果了吗？走近它，对准后按 E 拾起。';
   if (s.apple === 'held') return '现在，找到圆桌上的白瓷盘。对准盘子，再按一次 E。';
   return s.door ? '穿过这道光，去看看另一片梦吧。' : '封印已经解开。走到星纹门前，按鼠标左键开门。';

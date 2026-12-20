@@ -113,6 +113,7 @@ class Game {
     canvas.addEventListener('mousedown',e=>{
       if(this.modal||e.button!==0)return;
       e.preventDefault();
+      if(this.phase==='spring'){this.endSpring();return;}
       if(this.phase==='intro'){
         if(this.mouse.failed)this.capture();
         this.opening.advance(this.time);return;
@@ -140,7 +141,9 @@ class Game {
       if(this.modal || !this.active())return;
       if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','KeyE'].includes(e.code))e.preventDefault();
       if(e.repeat)return;
-      if(this.phase==='intro'){
+      if(this.phase==='spring'){
+        if(e.code==='Space'||e.code==='Enter')this.endSpring();
+      }else if(this.phase==='intro'){
         if(e.code==='Space')this.opening.advance(this.time,true);
         else if(e.code==='Enter')this.opening.advance(this.time);
       }else if(this.phase==='play'){
@@ -165,7 +168,7 @@ class Game {
     this.keyboardLook=false;
     if(!this.previewMode)this.mouse.capture();
   }
-  active(){return this.phase==='intro'||this.phase==='play'||this.phase==='transfer';}
+  active(){return ['intro','play','spring','transfer'].includes(this.phase);}
   loseFocus(){
     this.pilot.clear();
     if(!this.modal&&this.active())this.openModal('pause');
@@ -247,7 +250,7 @@ class Game {
     if(name==='room'){
       bookRest(this.w);
       this.w.door.open=s.door?1:0;
-      this.w.door.unlock=s.apple==='plated'?1:0;
+      this.w.door.unlock=AREAS.room.complete(s)?1:0;
       this.w.apple.position.copy(s.apple==='plated'?onPlate:onDesk);
       this.w.apple.scale.setScalar(1);this.w.apple.quaternion.identity();
       this.w.lampOn=true;this.w.toggleLamp(true);this.w.lampLight.intensity=1.7;
@@ -276,6 +279,33 @@ class Game {
     this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor);
     this.pilot.tick(this,.00001);
     this.fx={};
+    if(this.mouse.failed)this.requireMouse();
+  }
+  awakenSpring(){
+    this.audio.play('spring');
+    this.phase='spring';this.springTime=0;this.pilot.clear();
+    this.ui.screen('spring');$('springFade').style.opacity='0';
+    if(!this.opts.motion)this.endSpring();
+  }
+  spring(dt){
+    const t=this.springTime+=dt,c=this.cam;
+    if(t>=5.6){this.endSpring();return;}
+    const u=range(t,.28,5.45);
+    $('springFade').style.opacity=String(t<.33?range(t,0,.33):1-range(t,.33,.82)+range(t,5.14,5.6));
+    if(t>=.33){
+      c.position.set(2.35-4.05*u,1.85-.22*u-.17*Math.sin(u*Math.PI),4.12-.18*u+.12*Math.sin(u*Math.PI));
+      c.lookAt(0,1.76+.26*range(t,.36,2.2),0);
+      c.fov=62-3*u;c.updateProjectionMatrix();
+    }
+    this.audio.water(3,true);this.w.book.tick(this.time,{magic:.56,bob:1});
+  }
+  endSpring(){
+    this.phase='play';this.cam.fov=66;this.cam.updateProjectionMatrix();
+    this.ui.enter(this.state,this.time,false);this.pilot.tick(this,.00001);
+    this.ui.feedback('许愿泉苏醒了，去找圣坛上的魔法书吧',this.time,3.8);
+    if(this.opts.motion&&this.springTime>=5.6){
+      $('curtain').animate([{backgroundColor:'#fff6dd',opacity:1},{backgroundColor:'#fff6dd',opacity:0}],{duration:360});
+    }
     if(this.mouse.failed)this.requireMouse();
   }
   transfer(action){
@@ -313,6 +343,7 @@ class Game {
       }
       case 'play':
         this.pilot.tick(this,dt);break;
+      case 'spring':this.spring(dt);break;
       case 'transfer':this.travel(dt);break;
     }
     for(const update of this.w.updates)update(this.time,dt,this.state);

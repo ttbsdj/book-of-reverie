@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {AREAS, fresh, restore, step, lines, bookClue} from '../src/story.js';
+import {AREAS, fresh, restore, step, lines, bookClue, isMushroomAnswer} from '../src/story.js';
 import {RADIUS, move, walkVector} from '../src/motion.js';
 const run=(...actions)=>actions.reduce(step,fresh());
 const cross=['take','place','open','enter'];
+const tune=['bell0','bell2','bell1'];
 
 test('the prologue, the five crystals, the key and the treehouse have independent gates',()=>{
-  const g=run(...cross,'bell1','bell2','bell0');
+  const g=run(...cross,...tune);
   assert.equal(step(g,'woods'),g);
   const forest=step(step(g,'finish'),'woods');
   assert.equal(step(forest,'seal0'),forest);
@@ -17,6 +18,7 @@ test('the prologue, the five crystals, the key and the treehouse have independen
   function visit(s,remaining){
     assert.deepEqual(restore(JSON.stringify(s)),s);
     assert.equal(step(s,'unlock'),s);
+    assert.equal(step(s,{type:'unlock',answer:'8'}),s);
     assert.equal(step(s,'inside'),s);
     if(remaining.length){
       assert.equal(step(s,'forge'),s);
@@ -36,7 +38,11 @@ test('the prologue, the five crystals, the key and the treehouse have independen
     const key=step(s,'forge');
     assert.equal(key.key,true);
     assert.equal(step(key,'inside'),key);
-    const h=step(step(key,'unlock'),'inside');
+    assert.equal(step(key,'unlock'),key);
+    for(const answer of ['7','',9,'78','-8','十八','8.8','8+0'])assert.equal(step(key,{type:'unlock',answer}),key);
+    const open=step(key,{type:'unlock',answer:'八朵'});
+    assert.equal(open.unlocked,true);
+    const h=step(open,'inside');
     assert.equal(h.area,'house');
     const end=step(h,'read');
     assert.equal(end.complete,true);
@@ -64,7 +70,7 @@ test('a pre-seal save keeps earned crystals but cannot bypass any new puzzle',()
   assert.deepEqual(step(step(partial,'garden'),'woods'),partial);
 });
 
-test('nothing opens the bedroom until the apple is on the plate',()=>{
+test('only breakfast gates the bedroom, observations are optional and never a second task',()=>{
   const s=fresh();
   for(const action of ['place','open','enter','return','bell0','finish','invalid'])assert.equal(step(s,action),s);
   assert.equal(run('take','open','enter').area,'room');
@@ -72,12 +78,19 @@ test('nothing opens the bedroom until the apple is on the plate',()=>{
   assert.equal(run('take','place','enter').area,'room');
   assert.equal(AREAS.room.complete(run('take')),false);
   assert.equal(AREAS.room.complete(run('take','place')),true);
+  for(const clue of ['note','globe','chair']){
+    assert.deepEqual(run(clue,...cross),run(...cross));
+    assert.equal(run('take','place',clue,clue,clue,'open').door,true);
+  }
+  assert.equal(run('globe','chair','note','open').door,false);
+  assert.equal(run('chair','note','take','globe','place','open').door,true);
   assert.equal(run(...cross).area,'garden');
 });
 
 test('the objective and clues follow the item',()=>{
   let s=fresh();
   for(const [goal,action,word] of [['apple','take','苹果'],['plate','place','盘'],['door','open','门'],['door','enter','光']]){
+    assert.doesNotMatch(AREAS.room.goal(s)[1]+bookClue(s),/铃|顺序|曲谱/);
     assert.equal(AREAS[s.area].goal(s)[0],goal);
     assert.ok(bookClue(s).includes(word));
     s=step(s,action);
@@ -87,8 +100,13 @@ test('the objective and clues follow the item',()=>{
   assert.ok(lines.some(arr=>arr[1].includes('谜')));
 });
 
-test('each bell counts once, in any order; returning never resets progress',()=>{
-  let s=run(...cross,'bell2','bell0','bell2','return');
+test('exactly one of the 27 three-note tunes wakes the spring, wrong bells reset the phrase',()=>{
+  for(const a of tune)for(const b of tune)for(const c of tune){
+    assert.equal(AREAS.garden.complete(run(...cross,a,b,c)),[a,b,c].join()===tune.join());
+  }
+  assert.equal(run(...cross,'bell0','bell0').bells,0);
+  assert.equal(run(...cross,'bell0','bell1').bells,0);
+  let s=run(...cross,'bell0','bell2','return');
   assert.equal(s.area,'room');
   assert.equal(s.bells,5);
   assert.equal(s.apple,'plated');
@@ -97,9 +115,18 @@ test('each bell counts once, in any order; returning never resets progress',()=>
   assert.equal(step(s,'finish'),s);
   s=step(s,'bell1');
   assert.equal(AREAS.garden.complete(s),true);
+  assert.equal(step(s,'bell0'),s);
   assert.equal(AREAS.garden.goal(s)[0],'journal');
   assert.equal(step(s,'finish').ended,true);
   assert.equal(AREAS.garden.goal(step(s,'finish'))[0],'journal');
+});
+
+test('legacy unfinished tunes reset in place and completed gardens stay completed',()=>{
+  const old={apple:'plated',door:true,bells:3,area:'garden',ended:false};
+  const s=restore(JSON.stringify(old));
+  assert.deepEqual(s,run(...cross));
+  assert.deepEqual(restore(JSON.stringify({...old,bells:7})),run(...cross,...tune));
+  for(const value of ['8','  ８  ','八个','8 朵','八',8])assert.ok(isMushroomAnswer(value));
 });
 
 test('all reachable saves round-trip, corrupt or impossible saves cannot skip a lock',()=>{
@@ -112,7 +139,9 @@ test('all reachable saves round-trip, corrupt or impossible saves cannot skip a 
     if(s.ended)assert.equal(s.bells,7);
     for(const a of [...cross,'bell0','bell1','bell2','return','finish'])todo.push(step(s,a));
   }
-  assert.equal(seen.size,21);
+  assert.equal(seen.size,15);
+  for(const delta of [{heard:1},{heard:'false'},{bells:1},{bells:3,heard:true},{bells:6,heard:true},{bells:4,heard:true}])
+    assert.equal(restore(JSON.stringify({...run(...cross),...delta})),null);
   for(const raw of ['','{','undefined','[]','null',...[
     {area:'garden'}, {door:true},{area:'constructor'},{apple:'gone'},{bells:8},{bells:1},{ended:true}
   ].map(delta=>JSON.stringify({...fresh(),...delta}))])assert.equal(restore(raw),null);
