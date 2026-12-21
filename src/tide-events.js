@@ -20,9 +20,11 @@ export class TideEvents{
     g.pilot.clear();g.phase='event';
     g.ui.screen('intro');g.ui.eye(1);g.ui.speak(null);
     document.querySelector('#intro .movie-skip').innerHTML='<kbd>空格</kbd>跳过演出';
-    if(kind==='quake'){
-      g.audio.play('rail');
-      g.ui.speak('我','车票上的时间早就过了。怎么连一盏车灯也看不见？',0,2);
+    if(kind==='resonance'){
+      g.w.resonance.start(g);
+    }else if(kind==='quake'){
+      g.audio.play('greatBell');
+      g.ui.speak('我','这声钟响……是从海底传来的吗？',0,2);
     }else if(kind==='fall'){
       this.page=-1;this.due=1.2;
       const b=g.w.guideBook??=createBook(g.w.scene);
@@ -34,6 +36,10 @@ export class TideEvents{
     }
   }
   next(skip=false){
+    if(!skip&&this.kind==='resonance'){
+      this.t=this.g.w.resonance.next(this.t);
+      return;
+    }
     if(!skip&&this.kind==='quake'){
       if(this.cue===0)this.t=1.87;
       else this.g.ui.speak(null);
@@ -49,7 +55,9 @@ export class TideEvents{
   }
   update(dt){
     const g=this.g,{cam:c,w,opts}=g,t=this.t+=dt,move=Number(opts.motion);
-    if(this.kind==='quake'){
+    if(this.kind==='resonance'){
+      if(w.resonance.frame(g,this))this.finish();
+    }else if(this.kind==='quake'){
       const {x,z}=w.rift;
       if(this.cue===0&&t>=1.87){
         this.cue=1;g.audio.play('quake');
@@ -101,7 +109,9 @@ export class TideEvents{
       return;
     }
     g.phase='play';
-    if(this.kind==='quake'){
+    if(this.kind==='resonance'){
+      w.resonance.finish(g);
+    }else if(this.kind==='quake'){
       w.rift.set(1);
       p.pos.set(w.rift.x+.1,1.62,w.rift.z+1.87);
       c.position.copy(p.pos);c.lookAt(w.rift.x,-.21,w.rift.z);

@@ -9,7 +9,7 @@ export function visitedAreas(save,history){
   if(save){
     // A legacy save may be on the way back. A solved exit alone does
     // not prove the player has crossed it.
-    const visited=save.blessed?'tunnel':save.ticket?'station':save.complete?'house':
+    const visited=save.sea?'ocean':save.blessed?'tunnel':save.ticket||save.platform?'station':save.complete?'house':
       save.feather||save.bloom==='held'||save.bloom==='placed'?'forest':save.heard||save.ended?'garden':'room';
     last=Math.max(last,route.indexOf(save.area),route.indexOf(visited));
   }

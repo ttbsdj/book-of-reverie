@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {AREAS, fresh, restore, step, lines, bookClue, isMushroomAnswer} from '../src/story.js';
 import {RADIUS, move, walkVector} from '../src/motion.js';
+import {unlocks} from './routes.mjs';
 const run=(...actions)=>actions.reduce(step,fresh());
 const cross=['take','place','open','enter'];
 const tune=['bell0','bell2','bell1'];
@@ -23,8 +24,13 @@ test('the prologue, the five crystals, the key and the treehouse have independen
     if(remaining.length){
       assert.equal(step(s,'forge'),s);
       for(const i of remaining){
-        assert.equal(step(s,'gem'+i),s);
-        const marked=step(s,'seal'+i);
+        assert.equal(step(s,'seal'+i),s);
+        if(!(s.unsealed&(1<<i)))assert.equal(step(s,'gem'+i),s);
+        // The mill must run before the moon can be taken. Its own
+        // crystal can be collected at any time after the repair.
+        const ready=i===4&&!(s.unsealed&1)?unlocks[0].reduce(step,s):s;
+        const marked=unlocks[i].reduce(step,ready);
+        assert.ok(marked.unsealed&(1<<i));
         assert.deepEqual(restore(JSON.stringify(marked)),marked);
         assert.equal(step(marked,'seal'+i),marked);
         const t=step(marked,'gem'+i);
@@ -66,7 +72,7 @@ test('a pre-seal save keeps earned crystals but cannot bypass any new puzzle',()
   const end=restore(JSON.stringify({...old,area:'house',shards:31,key:true,complete:true,unlocked:true}));
   assert.equal(end.complete,true);assert.equal(end.unsealed,31);
   assert.equal(restore(JSON.stringify({...old,shards:0})).feather,false);
-  const partial=step(s,'seal3');
+  const partial=unlocks[3].reduce(step,s);
   assert.deepEqual(step(step(partial,'garden'),'woods'),partial);
 });
 

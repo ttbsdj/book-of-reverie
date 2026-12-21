@@ -1,3 +1,4 @@
+import {forestQuests} from './forest-quests.js';
 import * as T from 'three';
 import {V,TAU,PI,tex,lit,mat,group,mesh,box,plane,bar,cyl,lathe,ball,ring,star,point,glow,batch,noCast,zone,curve,shade} from './geometry.js';
 import {woodland,sites,terrain,stone,trunk,bloomSite} from './woodland.js';
@@ -34,17 +35,9 @@ function fragment(w,k,x,z){
   }else if(k===1){
     for(let j=0;j<7;j++){
       const a=j*TAU/7;
-      stone(base,cos(a)*.64,0,sin(a)*.64,.275,.33,.26,j+2);
+      stone(base,cos(a)*.5,-.042,sin(a)*.59,.179,.103,.153,j+2);
     }
-    stone(base,0,-.066,0,.67,.61,.58,1);
-    for(let i=0;i<6;i++){
-      const a=i*TAU/6;
-      const b=group(base,cos(a)*.84,.02,sin(a)*.81,a);
-      const d=.5+sin(i*1.26)*.22;b.scale.setScalar(d);
-      lathe(b,'#ead4ad',0,0,0,[[.091,0],[.051,.213],[.077,.315]],9);
-      lathe(b,['#59b4d9','#9f85de','#65cca5'][i%3],0,0,0,[[0,.306],[.268,.277],[.214,.367],[.126,.478],[0,.497]],14);
-      for(let j=0;j<5;j++)ball(b,'#fff4e2',.138*sin(j*1.257),.446,.138*cos(j*1.257),.026,.018,.027,6);
-    }
+    stone(base,0,-.096,0,.534,.152,.51,1);
   }else if(k===2){
     // Broken stone arch.
     const ruin=group(base,0,0,0,PI*.411);
@@ -69,24 +62,24 @@ function fragment(w,k,x,z){
     }
     bar(log,w.bark,[.693,0,0],[.891,.635,.275],.168,.061);
   }else{
-    stone(base,0,-.09,0,.842,.736,.691,7);
+    stone(base,0,-.164-y,0,.842,.706,.691,7);
     for(let i=0;i<9;i++){
       const a=i*TAU/9;
       const b=group(base,sin(a)*.51,.21,cos(a)*.51,a);
       ball(b,'#bbc2e8',0,.108,.022,.103,.193,.053,8).rotation.x=.8;
     }
   }
-  w.circle(x,z,.49);
+  if(k!==4)w.circle(x,z,.49);
   const anchor=group(w.scene,x,y+1.209,z);
   const gem=crystal(anchor,k);
   const pulse=glow(anchor,0,0,0,2.42,colors[k],.48);
   const dust=particles(anchor,46,[1.11,1.82,1.11],233+k*266,true);
   w.item('gem'+k,x,y+1.211,z,.924,1.124,.924,2.86);
   const seal=crystalSeal(anchor,k);
-  const effect={picked:-30,seal};w.pieces.push(effect);
+  const effect={picked:-30,seal,anchor,gem,pulse,dust};w.pieces.push(effect);
   w.updates.push((t,dt,s)=>{
     const age=t-effect.picked,done=!!(s.shards&(1<<k));
-    anchor.visible=!done||age<.68;
+    anchor.visible=(!done||age<.68)&&(![1,4].includes(k)||!!(s.unsealed&(1<<k)));
     if(!anchor.visible)return;
     const reveal=seal.tick(t,dt,s);
     const take=done?range(age,0,.49):0;
@@ -191,5 +184,6 @@ export function makeForest(){
     for(const e of w.pieces){e.picked=-30;e.seal.sync(s);}
     w.treeGate.open=Number(s.unlocked);w.crafted=-30;w.busyUntil=-1;
   };
+  w.quest=forestQuests(w);
   batch(w.statics);return w;
 }

@@ -19,6 +19,8 @@ const observations={
 
 export function targetAction(id,s,w){
   if(id==='bloom')return null;
+  const local=w.quest?.action?.(id,s);
+  if(local!==undefined)return local;
   if(id==='wardrobe'&&w.wardrobe.ready)return [click,'走进衣柜'];
   if(id==='home')return [click,'回到晨光卧室'];
   if(id==='ticket')return [click,s.ticket?'查看车票':'取走车票'];
@@ -59,10 +61,11 @@ export function useTarget(g,button) {
   if(w.flight)return;
   pilot.aim(g);
   const item=pilot.aimed;
+  if(w.quest?.use?.(g,item?.id,button))return;
   if(!item) {
     if(pilot.far?.id==='bloom')return;
     if(pilot.far)ui.feedback('再靠近一些',time,1.46);
-    else if(button==='E')ui.feedback(s.area==='forest'&&s.shards!==31?'先用左键解封，再对准水晶按 E':s.apple==='held'?'对准圆桌上的白瓷盘':'对准可拾取的物品',time,1.76);
+    else if(button==='E')ui.feedback(s.area==='forest'&&s.shards!==31?'按 H 感应水晶，靠近机关再按 H 听栗羽的提示':s.apple==='held'?'对准圆桌上的白瓷盘':'对准可拾取的物品',time,1.76);
     return;
   }
   const id=item.id;
@@ -240,7 +243,8 @@ export class Pilot {
   spawn(w,viaDoor=false,arrival=null,state=null) {
     this.clear();
     this.senseUntil=0;
-    if(w.name==='forest'){
+    if(w.quest?.spawn)w.quest.spawn(this.cam,state,arrival);
+    else if(w.name==='forest'){
       if(arrival==='outside'){
         this.cam.position.set(0,1.62,-15.63);this.cam.lookAt(.25,1.3,-7.2);
       }else{
@@ -281,7 +285,7 @@ export class Pilot {
     this.pitch=clamp(this.pitch+(held('ArrowUp')-held('ArrowDown'))*1.18*dt,-1.503,1.472);
     const [vx,vz]=walkVector(this.yaw,held('KeyD')-held('KeyA'),held('KeyW')-held('KeyS'));
     const wood=w.name==='forest';
-    const walk=wood?forestWalk:w.name==='garden'?2.68:2.37;
+    const walk=w.quest?.speed??(wood?forestWalk:w.name==='garden'?2.68:2.37);
     const boost=held('ShiftLeft')||held('ShiftRight')||held('Shift')?sprintRatio:1;
     const speed=walk*boost;
     this.velocity.x=damp(this.velocity.x,vx*speed,16.6,dt);
@@ -313,12 +317,13 @@ export class Pilot {
         g.transfer('cross');return;
       }
     }
+    w.quest?.motion?.(g,dt,held,boost);
     if(w.wardrobe?.ready && this.pos.z>2.34 && Math.abs(this.pos.x-3.052)<.52 && vz>.45){
       g.transfer('passage');return;
     }
     const traveled=Math.hypot(this.pos.x-ox,this.pos.z-oz);
     this.stride+=traveled;this.phase+=traveled*4.53;
-    if(this.stride>.735){if(w.name!=='tunnel'||this.pos.y===-72)audio.play('step');this.stride%=.735;}
+    if(this.stride>.735){if(!w.quest?.silentSteps&&(w.name!=='tunnel'||this.pos.y===-72))audio.play('step');this.stride%=.735;}
     this.amplitude=damp(this.amplitude,opts.motion?Math.min(1,traveled/Math.max(dt,.001)/speed):0,8,dt);
     cam.position.copy(this.pos);cam.position.y+=Math.sin(this.phase*2)*.019*this.amplitude;
     if(wood){cam.position.y+=w.terrain(this.pos.x,this.pos.z);w.watch(cam);}
@@ -330,7 +335,9 @@ export class Pilot {
     }
     if(s.bloom==='held')this.carryFlower(g);
     w.book?.tick(g.time,{magic:.56,bob:opts.motion?1:0});
+    w.quest?.beforeAim?.(g,dt);
     this.aim(g);
+    w.quest?.tick?.(g,dt);
     this.guide(g);
     g.ui.tick(g.time,g.keyboardLook);
   }
@@ -388,6 +395,7 @@ export class Pilot {
     cam.getWorldDirection(this.ray.direction);
     let best=Infinity;this.aimed=null;this.far=null;
     for(const obj of w.items) {
+      if(w.quest?.allowed?.(obj.id,s,this)===false)continue;
       if(obj.id==='rift'&&!s.rift)continue;
       if(obj.id==='vault'&&this.pos.y> -68)continue;
       if(obj.id.startsWith('memory')&&Math.abs(this.pos.y-obj.pos.y)>3.85)continue;
@@ -431,6 +439,7 @@ export class Pilot {
     }
     // Leave the three instruments equally discoverable.
     if(id==='bells')id=null;
+    id=w.quest?.guide?.(id,g)??id;
     if(!id||this.aimed?.id===id) {ui.mark(cam,null);return;}
     const o=w.items.find(obj=>obj.id===id);
     if(!o){ui.mark(cam,null);return;}
@@ -440,7 +449,7 @@ export class Pilot {
     if(id==='rail')pos.z=clamp(cam.position.z,-5.6,5.6);
     if(id==='rift')pos.y=.12;
     if(id.startsWith('memory'))pos.y+=.88;
-    const special={rail:'轨道',rift:'裂口',vault:'潮门',stele:'沉星碑'}[id];
+    const special=w.quest?.label?.(id,s)??{rail:'轨道',rift:'裂口',vault:'潮门',stele:'沉星碑'}[id];
     if(special||id.startsWith('memory')){
       ui.mark(cam,pos,special||'碎片 '+plates[Number(id[6])]);return;
     }

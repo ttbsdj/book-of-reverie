@@ -156,7 +156,7 @@ function sunshafts(w,time,ripples,sun){
   g.setAttribute('params',new T.Float32BufferAttribute(params,3));
   const m=new T.ShaderMaterial({
     side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-    uniforms:{time,sun,ripples},forceSinglePass:true,
+    uniforms:{time,sun,ripples,transmission:w.sunTransmission??{value:1}},forceSinglePass:true,
     vertexShader:`
       attribute vec3 params;uniform vec3 sun;uniform float time;
       varying vec2 st;varying float distanceToRay;varying float power;varying float seed;
@@ -174,13 +174,13 @@ function sunshafts(w,time,ripples,sun){
       }`,
     fragmentShader:`
       varying vec2 st;varying float distanceToRay;varying float power;varying float seed;
-      uniform float time;uniform sampler2D ripples;
+      uniform float time,transmission;uniform sampler2D ripples;
       void main(){
         float a=smoothstep(.55,3.73,distanceToRay)*(1.-smoothstep(16.,44.,distanceToRay));
         a*=smoothstep(.04,.34,st.y)*(1.-smoothstep(.62,1.,st.y));
         float textureLight=texture2D(ripples,vec2(.184*st.x+seed,.037*st.y+seed+time*.008)).b;
         a*=exp(-5.8*st.x*st.x)*(.52+.84*textureLight);
-        gl_FragColor=vec4(.45,.91,1.,a*power);
+        gl_FragColor=vec4(.45,.91,1.,a*power*transmission);
         #include <colorspace_fragment>
       }`
   });
@@ -230,8 +230,9 @@ function bubbles(w,time){
   });
   w.scene.add(new T.Points(g,m));
 }
+let sharedRipples;
 export function oceanLight(w){
-  const time={value:0},ripples={value:focusMap()};
+  const time={value:0},ripples={value:sharedRipples??=focusMap()};
   dapple(w,time,ripples);
   const sun={value:w.scene.children.find(o=>o.isDirectionalLight&&o.castShadow).position.clone().normalize()};
   ceiling(w,time,ripples,sun);

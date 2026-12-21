@@ -5,7 +5,8 @@ import {particles} from './magic.js';
 
 const {sin,cos,abs,sqrt,hypot,pow}=Math;
 export const sites=[[-3.54,9.22],[8.37,6.72],[-10.36,1.16],[9.38,-6.31],[-6.68,-11.56]];
-export const pathX=z=>2.18*sin(z*.364+.72)*range(z,-15.8,-8.8)*(1-range(z,9.1,15));
+export const pathX=z=>mix(2.18*sin(z*.364+.72)*range(z,-15.8,-8.8)*(1-range(z,9.1,15)),
+  -.039,range(z,6.55,7.89)*(1-range(z,10.52,11.425)));
 // Fixed groups along the winding trail, starting at the forest entrance.
 // x, z, scale, lean. Keep independent of random vegetation and graphics settings.
 export const RED_MUSHROOMS=[
@@ -17,6 +18,12 @@ export const RED_MUSHROOMS=[
 ];
 const pond=(x,z)=>hypot((x-6.9)/3.08,(z-.14)/2.76);
 export const bloomSite=[11.24,.19];
+export const gorge=(x,z)=>hypot(x-sites[2][0],z-sites[2][1]);
+export const moonPool=(x,z)=>hypot((x+6.68)/2.17,(z+14.02)/1.82);
+const stage=(x,z)=>gorge(x,z)<5.36||moonPool(x,z)<1.35||
+ (x>-5.66&&x<-.6&&z>7.85&&z<10.5)||
+ (x>5.6&&x<10.21&&z>3.35&&z<7.25)||
+ (x>7.46&&x<11.4&&z>-7.4&&z< -5.13);
 export function terrain(x,z){
   const outside=Math.max(abs(x)-13.3,abs(z)-15.89);
   const slope=range(abs(x),1.74,9)*range(z,-16.9,-12.8);
@@ -24,7 +31,12 @@ export function terrain(x,z){
   const ripples=.04*sin(1.55*x+.32*z)*cos(z*1.62-x*.27);
   const y=(.242+hills)*slope+ripples*range(z,-16,-11);
   const rim=range(outside,-.17,5.3)*(.9+.32*sin(z*.81)+.62*cos(x*.51+z*.651));
-  return mix(-.258,y,range(pond(x,z),.79,1.34))+rim;
+  const r=gorge(x,z);
+  let h=mix(-.258,y,range(pond(x,z),.79,1.34))+rim;
+  h=mix(.216,h,range(r,4.68,6));
+  h-=5.81*range(r,1.55,2.25)*(1-range(r,3.75,4.39));
+  h=mix(.095,h,range(moonPool(x,z),1.04,1.45));
+  return h-.308*(1-range(moonPool(x,z),.83,1.06));
 }
 
 function sky(w){
@@ -45,7 +57,7 @@ function sky(w){
   roof.material.map=leaf;
   roof.material.alphaTest=.38;
   sc.add(new T.HemisphereLight(0xd5edff,0xa5b881,1.21));
-  const sun=new T.DirectionalLight(0xffebbe,3.74);
+  const sun=w.sun=new T.DirectionalLight(0xffebbe,3.74);
   sun.position.set(-23,31,-19);sun.target.position.set(0,0,0);
   sc.add(sun,sun.target);
   sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:.3,far:82});
@@ -187,6 +199,7 @@ function trees(w,R){
   }
   for(let i=0;i<240&&trees.length<51;i++){
     const x=(R()-.5)*28,z=(R()-.5)*32;
+    if(stage(x,z))continue;
     if(abs(x)<3.46||abs(x-pathX(z))<2.15||pond(x,z)<1.63||
        sites.some(([a,b])=>hypot(x-a,z-b)<2.68)||trees.some(([a,b])=>hypot(x-a,z-b)<2.46))continue;
     addTree(x,z,.195+R()*.342,10+R()*6.5);
@@ -194,13 +207,13 @@ function trees(w,R){
   for(let i=0;i<162;i++){
     const side=i%4,rad=14.9+R()*9.42,l=(R()-.5)*45;
     const x=side<2?l:(side===2?rad:-rad),z=side<2?(side===0?-rad-2.1:rad+2.1):l;
-    if(abs(x)<4.2&&z<0)continue;
+    if(abs(x)<4.2&&z<0||gorge(x,z)<4.77||(z<-14&&abs(x+6.68)<2.31))continue;
     addTree(x,z,.143+R()*.449,10+R()*10,false);
   }
   for(let i=0;i<210;i++){
     const a=R()*TAU,d=1/Math.max(abs(cos(a))/15,abs(sin(a))/17)+R()*3.69;
     const x=cos(a)*d,z=sin(a)*d;
-    if(abs(x)<3.6&&z<0||abs(x)<2.8&&z>0)continue;
+    if(abs(x)<3.6&&z<0||abs(x)<2.8&&z>0||gorge(x,z)<4.71||(z<-14&&abs(x+6.68)<2.31))continue;
     bush.push([x,terrain(x,z)+.49,z,3.3+R()*2.3,1.31+R()*2.4,R()*.55-.32,R()*TAU,R()*.74-.37,.39+R()*.57]);
   }
   cards(w,tex.canopy,'#c5dc9c',low,.02,true,true);
@@ -250,7 +263,7 @@ function groundCover(w,R){
     const bright=.68+R()*.46,arr=fern?ferns:blooms;
     // Leave a pocket of grass around each cap. Still advance the seeded
     // generator so the same forest grows around older saves.
-    const clear=RED_MUSHROOMS.some(([mx,mz])=>hypot(x-mx,z-mz)<.49+size*.46)
+    const clear=stage(x,z)||RED_MUSHROOMS.some(([mx,mz])=>hypot(x-mx,z-mz)<.49+size*.46)
       || hypot(x-bloomSite[0],z-bloomSite[1])<.44+size*.46;
     for(let j=0;j<2;j++){
       const card=[x,y+h*.357,z,size,h,-.105-R()*.27,a+PI*.5*j,(R()-.5)*.158,bright];
@@ -262,7 +275,7 @@ function groundCover(w,R){
   // Individual blades at ground level keep low-angle parallax at the path.
   for(let i=0;i<6000;i++){
     const x=(R()-.5)*30,z=(R()-.5)*34;
-    const d=abs(x-pathX(z));if(d<.78+R()*.7||pond(x,z)<1.09)continue;
+    const d=abs(x-pathX(z));if(d<.78+R()*.7||pond(x,z)<1.09||stage(x,z))continue;
     const y=terrain(x,z)-.021;
     const scale=.064+.21*R(),base=.53+R()*.52;
     for(let j=0;j<5;j++){
@@ -281,7 +294,7 @@ function groundCover(w,R){
   mesh(w.scene,grass,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})).castShadow=false;
   for(let i=0;i<79;i++){
     const x=(R()-.5)*29,z=(R()-.5)*33;
-    if(abs(x-pathX(z))<1.8||pond(x,z)<1.41||sites.some(([a,b])=>hypot(x-a,z-b)<2))continue;
+    if(stage(x,z)||abs(x-pathX(z))<1.8||pond(x,z)<1.41||sites.some(([a,b])=>hypot(x-a,z-b)<2))continue;
     const r=.136+R()*.49;
     stone(p,x,terrain(x,z)-.073,z,r,r*.72,r*.87,i);
     if(r>.5)w.circle(x,z,r*.81);
@@ -294,17 +307,21 @@ function groundCover(w,R){
 }
 function pool(w,R){
   const p=w.statics,x=6.9,z=.14;
-  const surface=mesh(w.scene,new T.CircleGeometry(1,80),new T.ShaderMaterial({
-    uniforms:{pic:{value:tex.woodland},clock:{value:0}},
+  const surface=w.choirWater=mesh(w.scene,new T.CircleGeometry(1,80),new T.ShaderMaterial({
+    uniforms:{pic:{value:tex.woodland},clock:{value:0},song:{value:null},shimmer:{value:0}},
     vertexShader:'varying vec3 wp;void main(){vec4 q=modelMatrix*vec4(position,1.);wp=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
     fragmentShader:[
-      'uniform sampler2D pic;uniform float clock;varying vec3 wp;',
+      'uniform sampler2D pic,song;uniform float clock,shimmer;varying vec3 wp;',
       'void main(){vec2 p=wp.xz;float t=clock;float r=length(p-vec2(6.9,.14));',
       'float a=.016*sin(p.x*21.+sin(p.y*14.+t)*1.3+t)+.009*sin(p.y*33.+t*.76)+.008*sin(r*13.-t*2.);',
       'vec3 e=normalize(wp-cameraPosition);vec3 n=normalize(vec3(a,1.,.022*cos(p.y*18.+a*21.+t)));',
       'vec3 R=reflect(e,n);vec2 st=vec2(.5+atan(R.x,-R.z)/6.283,.18+.68*R.y);',
       'vec3 c=texture2D(pic,st).rgb;float f=pow(1.-clamp(dot(-e,n),0.,1.),2.);',
       'gl_FragColor=vec4(mix(vec3(.017,.134,.135),c*1.17,.24+.62*f)+pow(max(0.,dot(R,normalize(vec3(-.42,.69,-.62)))),180.)*vec3(2.,1.7,.81),1.);',
+      'vec2 glass=vec2((p.x-7.32)/4.78+.5,.5-(p.y-.05)/3.94);',
+      'glass.x+=a*.215;glass.y+=a*.247;',
+      'if(shimmer>0.&&all(greaterThan(glass,vec2(0.)))&&all(lessThan(glass,vec2(1.)))){',
+      ' vec4 ink=texture2D(song,glass);gl_FragColor.rgb=mix(gl_FragColor.rgb,ink.rgb*1.056,ink.a*shimmer);}',
       '#include <colorspace_fragment>','}'
     ].join('\n')
   }),x,.018,z);

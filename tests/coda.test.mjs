@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {AREAS,forestTrial,fresh,step,restore,passageOpen,bookClue} from '../src/story.js';
+import {sale,crystalsInOrder} from './routes.mjs';
 
 const play=(s,...moves)=>moves.reduce(step,s);
 const travel=['garden','return'];
 const returnTrip=['enter','woods'];
 const home=forestTrial();
-const openTree=['keeper',...[3,4,0,2,1].flatMap(i=>['seal'+i,'gem'+i]),'forge',{type:'unlock',answer:'八'},'inside'];
+const openTree=['keeper',...crystalsInOrder,'forge',{type:'unlock',answer:'八'},'inside'];
 const ending=[...openTree,'read','outside'];
 const reload=s=>restore(JSON.stringify(s));
 
@@ -45,7 +46,7 @@ test('the flower can be found before or after the last page and is never a HUD o
     const station=step(s,'passage');
     assert.equal(station.area,'station');
     assert.equal(station.ticket,false);
-    const ticket=reload(step(station,'ticket'));
+    const ticket=reload(play(station,...sale));
     assert.equal(ticket.ticket,true);
     assert.equal(step(ticket,'ticket'),ticket);
     assert.deepEqual(play(ticket,'home','passage'),ticket);
@@ -66,7 +67,7 @@ test('an early offering is retained but cannot bypass the treehouse',()=>{
 });
 
 test('preserves 1.2 saves at the ending and rejects inconsistent new progress',()=>{
-  const {bloom,ticket,...previous}=play(home,...openTree,'read');
+  const {bloom,ticket,grove,...previous}=play(home,...openTree,'read');
   assert.deepEqual(reload(previous),{...previous,bloom:'wild',ticket:false});
   for(const bad of [{...home,bloom:'lost'},{...home,bloom:null},{...previous,area:'station'},
     {...previous,ticket:1},{...previous,ticket:true},{...fresh(),bloom:'held'},
@@ -80,7 +81,7 @@ test('preserves 1.2 saves at the ending and rejects inconsistent new progress',(
     seen.add(k);
     assert.deepEqual(reload(s),s);
     if(s.area==='station'||s.ticket)assert.ok(passageOpen(s));
-    for(const a of actions)states.push(step(s,a));
+    for(const a of actions)states.push(a==='ticket'?play(s,...sale):step(s,a));
   }
   assert.equal(seen.size,18);
 });

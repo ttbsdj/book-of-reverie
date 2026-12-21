@@ -25,5 +25,5 @@ export function keeperDialogue(s) {
   if(s.unlocked)return [{id:'unlocked'}];
   if(s.key)return [{id:'key'}];
   if(s.shards===31)return [{id:'forge',note:'对准星台按 E 拼合钥匙'}];
-  return [{id:'trail',note:'还差 '+(5-countShards(s))+' 颗水晶　·　按 H 感应　·　解谜时可点「栗羽提示」'}];
+  return [{id:'trail',note:'还差 '+(5-countShards(s))+' 颗水晶　·　按 H 感应　·　靠近谜题再按 H 听提示'}];
 }

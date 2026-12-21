@@ -1,3 +1,5 @@
+import {pathfinder} from './walk.mjs';
+import {stationRoute} from './station-route.mjs';
 import {chromium} from 'playwright-core';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
@@ -97,99 +99,53 @@ const visitOwl=async()=>{
   await run(.32);assert.equal((await state()).feather,true);
   if(locked)await p.waitForFunction(()=>game.locked);
 };
-const answers=[
-  [0,1,1,2,2,2,3,3,3,4,4,5,6,8,8,8,9,10,11],
-  [0,2,1,3,1,2,2,0],
-  [10,5,0,1,2,7,6,11,16,17,18,19,14,13,8,9,4],
-  [0,2,4,5,7],[0,0,1,1,1,2,2]
-];
-const solve=async (k,pick=true)=>{
-  await action('e');assert.equal((await state()).shards&(1<<k),0);
-  await action('click');await p.waitForSelector('#sealBoard');
-  assert.equal(await p.evaluate(()=>document.pointerLockElement===null),true);
-  await shot('seal-'+k);
-  const cell=n=>p.locator('#sealBoard [data-cell="'+n+'"]').click();
+const solve=async(k,pick=true)=>{
+  const check=async field=>assert.equal(((await state())[field]>>k)&1,0);
+  await check('shards');await check('unsealed');
   if(k===0){
+    await reach('plank',[-.496,11.85]);await action('click');await check('unsealed');
+    await action('e');assert.equal((await state()).grove.plank,true);
+    await reach('trough',[-2.216,10.13]);await shot('02-missing');await action('e');
+    assert.equal((await state()).grove.plank,false);
+  }else if(k===4){
+    await reach('moon',[-6.68,-11.56]);await action('e');await check('unsealed');
+    await reach('sluice',[-1.51,9.565]);await action('click');
+    await reach('moon',[-6.68,-11.56]);
+    await shot('03-moon');await action('e');await run(1.8);
+  }else if(k===2){
+    await reach('bearing',[-3.192,2.674]);await shot('03-sun');
+    for(let i=0;i<3;i++)await action('click');
+    await check('unsealed');await reach('height',[-3.192,2.674]);
+    for(let i=0;i<2;i++)await action('click');
+    await check('unsealed');await run(1);await shot('03-shadow');
+    await reach('gem2',[-9.245,1.194]);await shot('03-cross');
+  }else if(k===1){
+    await reach('gem1',[7.512,4.089]);await action('click');await run(1.32);await check('unsealed');
+    await reach('reflection',[7.512,4.089]);await run(2.5);await shot('03-choir');
+    await reach('gem1',[7.512,4.089]);await run(1.23);await check('unsealed');
+    await reach('reflection',[7.512,4.089]);await run(5);await check('unsealed');await run(3.3);
+  }else{
+    await reach('gem3',[9.545,-4.41]);await action('click');
+    await p.waitForSelector('#sealBoard');
+    assert.equal(await p.evaluate(()=>document.pointerLockElement===null),true);
+    const cell=i=>p.locator('[data-cell="'+i+'"]').click();
     await cell(0);await p.click('[data-rite=reset]');await p.click('[data-rite=hint]');
     assert.ok((await p.textContent('#sealHint')).length>0);
-    const before=await state();
-    await action('Escape');assert.equal((await state()).unsealed,before.unsealed);
-    if(locked)await p.waitForFunction(()=>game.locked);
+    await action('Escape');if(locked)await p.waitForFunction(()=>game.locked);
     await action('click');
-  }else if(k===1){
-    await cell(2);
-    assert.ok((await p.textContent('#sealHint')).includes('不同'));
-  }else if(k===2){
-    await cell(16);await p.click('[data-rite=undo]');await cell(10);await cell(15);
+    for(const i of [0,2,4,5,7])await cell(i);
+    await check('unsealed');await shot('03-escape');
+    assert.ok((await state()).grove.spark);
+    await p.click('#sealTake');if(locked)await p.waitForFunction(()=>game.locked);
+    await reach('lantern',[8.32,-4.18]);await run(.851);await shot('03-aim');await check('unsealed');await run(1.45);
   }
-  for(const n of answers[k])await cell(n);
-  await p.waitForSelector('.seal-win');
-  const after=await state();
-  assert.ok(after.unsealed&(1<<k));assert.equal(after.shards&(1<<k),0);
-  if(k===0)await shot('seal-win');
+  assert.ok((await state()).unsealed&(1<<k));await check('shards');
   if(!pick)return;
-  await p.click('#sealTake');await run(.68);
-  if(locked)await p.waitForFunction(()=>game.locked);
-  assert.equal((await state()).id,'gem'+k);
-  await action('e');await run(.76);
-  assert.ok((await state()).shards&(1<<k));
+  await run(.87);await reach('gem'+k,[[ -3.354,10.562],[8.37,4.94],[-9.245,1.194],[9.545,-4.41],[-6.68,-10.129]][k]);
+  await action('e');await run(.8);assert.ok((await state()).shards&(1<<k));
   console.log('Solved and collected',k);
 };
-const reach=async id=>{
-  // Compute a route around solid obstacles. Simulate only turning and holding
-  // the same W key as the player, never write camera position or quest flags.
-  const outcome=await p.evaluate(id=>{
-    const {pilot:w,w:world,cam}=game;
-    const target=world.items.find(i=>i.id===id).pos;
-    const blocked=(x,z)=>world.blocks.some(o=>{
-      const dx=Math.abs(x-o.x),dz=Math.abs(z-o.z);
-      return o.r?Math.hypot(dx,dz)<o.r+.323:Math.hypot(Math.max(0,dx-o.w),Math.max(0,dz-o.d))<.323;
-    });
-    const dist=(x,z)=>Math.hypot(x-target.x,z-target.z);
-    const q=[[w.pos.x,w.pos.z,null]],visited=new Set();
-    let goal=null;
-    for(let j=0;j<q.length;j++){
-      const cell=q[j],[x,z]=cell;
-      const near=id==='bloom'? Math.hypot(x-target.x-1.1,z-target.z+.15)<.22 :
-        id==='wardrobe'?Math.hypot(x-target.x,z-target.z+1.57)<.24 : dist(x,z)<(id==='oak'?1.86:1.63);
-      if(near){goal=cell;break;}
-      for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-        const nx=x+dx*.298,nz=z+dz*.298;
-        if(Math.abs(nx)>world.limits[0]-.32||Math.abs(nz)>world.limits[1]-.32||blocked(nx,nz))continue;
-        const k=Math.round(nx/.298)+','+Math.round(nz/.298);
-        if(visited.has(k))continue;
-        visited.add(k);q.push([nx,nz,cell]);
-      }
-    }
-    if(!goal)throw Error('no route to '+id);
-    const path=[];for(let c=goal;c;c=c[2])path.unshift(c.slice(0,2));
-    const face=(x,y,z)=>{
-      const yaw=Math.atan2(w.pos.x-x,w.pos.z-z);
-      const pitch=Math.atan2(y-cam.position.y,Math.hypot(x-w.pos.x,z-w.pos.z));
-      w.look((w.yaw-yaw)/.00217,(w.pitch-pitch)/.00217,100);
-    };
-    let i=0;
-    while(i<path.length-1){
-      let last=i+1;
-      for(let j=i+2;j<path.length;j++){
-        const [x,z]=path[j];let good=true;
-        const n=Math.ceil(Math.hypot(x-w.pos.x,z-w.pos.z)/.12);
-        for(let k=1;k<=n;k++)if(blocked(w.pos.x+(x-w.pos.x)*k/n,w.pos.z+(z-w.pos.z)*k/n)){good=false;break;}
-        if(!good)break;
-        last=j;
-      }
-      const [x,z]=path[last];face(x,1.5,z);
-      document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));
-      runFor(Math.hypot(x-w.pos.x,z-w.pos.z)/({garden:2.68,house:2.37,forest:3.32,room:2.37,station:2.37}[world.name]),false);
-      document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));runFor(.46,false);
-      i=last;
-    }
-    face(target.x,target.y,target.z);runFor(.04,false);
-    return {aim:w.aimed?.id,at:w.pos.toArray(),steps:path.length};
-  },id);
-  console.log('walk+aim',id,outcome.aim,outcome.steps);
-  assert.equal(outcome.aim,id,JSON.stringify(outcome));
-};
+const reach=pathfinder(p);
 try{
   await p.goto(pathToFileURL('tmp/debug.html').href+'?manual'+(locked?'&locktest':''));
   await p.waitForFunction(()=>window.runFor);
@@ -197,16 +153,16 @@ try{
   assert.equal((await state()).area,'forest');
   assert.equal(await p.evaluate(()=>!!document.pointerLockElement),locked);
   await trail();
-  await reach('gem0');await action('e');await action('click');
+  await reach('gem0',[-3.354,10.562]);await action('e');await action('click');
   assert.equal((await state()).modal,null);assert.equal((await state()).shards,0);
   await visitOwl();
   await p.keyboard.press('h');await run(.35);assert.ok((await p.isVisible('#marker'))||(await p.isVisible('#offscreen')));
-  await reach('gem0');await shot('02-first');await solve(0);
+  await reach('gem0',[-3.354,10.562]);await shot('02-first');await solve(0);
   assert.equal((await state()).shards,1);
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
   await reach('forge');await action('e');assert.equal((await state()).key,false);
   for(const [idx,k] of [4,2,1,3].entries()){
-    await reach('gem'+k);await shot('03-gem'+k);await solve(k);
+    await solve(k);
     assert.equal((await state()).shards,[17,21,23,31][idx]);
   }
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
@@ -251,10 +207,7 @@ try{
   assert.equal(await p.evaluate(()=>game.w.wardrobe.ready),true);
   await p.keyboard.down('w');await run(.79);await p.keyboard.up('w');await run(2.6);
   assert.equal((await state()).area,'station');await shot('16-arrival');await run(4);await shot('17-station');
-  await reach('ticket');await action('click');await shot('18-pass');
-  assert.equal((await state()).ticket,true);assert.equal((await state()).modal,'ticket');
-  await p.click('#ticket [data-do=resume]');await run(.2);
-  if(locked)await p.waitForFunction(()=>game.locked);
+  await stationRoute({p,run,shot,locked}).sale();
   await reach('home');await action('click');await run(2.42);
   assert.equal((await state()).area,'room');await reach('wardrobe');await action('click');await run(2.43);
   assert.equal((await state()).area,'station');assert.equal((await state()).ticket,true);
@@ -273,9 +226,9 @@ try{
     if(locked)await p.waitForFunction(()=>game.locked);
   };
   await loadGame();assert.equal((await state()).unsealed,18);
-  await reach('gem0');await solve(0,false);
+  await solve(0,false);
   await loadGame();assert.equal((await state()).unsealed,19);assert.equal((await state()).shards,18);
-  await reach('gem0');await action('e');assert.equal((await state()).shards,19);
+  await reach('gem0',[-3.354,10.562]);await action('e');assert.equal((await state()).shards,19);
   assert.deepEqual(errors,[]);console.log('PASS old save, unsealed progress after reload, pickup');
 }catch(e){console.error(await state());console.error(errors);await shot('failure');throw e;}
 finally{await browser.close();}

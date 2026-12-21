@@ -8,6 +8,7 @@ import { makeForest, makeTreeRoom } from './forest.js';
 import { makeStation } from './tide-station.js';
 import { makeTunnel } from './time-tunnel.js';
 import { makeAtlantis } from './atlantis.js';
+import { sea,districts } from './sea-progress.js';
 import { TideEvents } from './tide-events.js';
 import { Archive } from './archive.js';
 import { Opening, bookRest } from './opening.js';
@@ -18,6 +19,7 @@ import { Soundscape } from './audio.js';
 import { $, Interface, loadPrefs, storage } from './ui.js';
 import { fresh, restore, step, AREAS } from './story.js';
 import { chapterStart, visitedAreas } from './chapters.js';
+import { tourAreas,tourStart } from './tour.js';
 import { clamp, range } from './motion.js';
 
 class Game {
@@ -26,7 +28,8 @@ class Game {
     this.time=0;this.menuTime=0;this.last=0;this.transition=null;
     this.state=fresh();this.saved=restore(storage.read('save'));
     this.chapters=[];
-    if(!__STATION_PREVIEW__){
+    if(__TOUR_PREVIEW__)this.chapters=tourAreas();
+    else if(!__STATION_PREVIEW__){
       let last;
       try{last=JSON.parse(storage.read('chapters'));}catch{}
       this.chapters=visitedAreas(this.saved,last);
@@ -147,7 +150,9 @@ class Game {
         }
         return;
       }
-      if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+      const dive=this.phase==='play'&&!this.modal&&this.state.area==='ocean'&&/^(Control(Left|Right)|Key[WASDEH]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right))$/.test(e.code);
+      if(e.isComposing||(e.ctrlKey&&!dive)||e.metaKey||e.altKey)return;
+      if(dive&&e.ctrlKey)e.preventDefault();
       if(e.code==='Escape'){
         if(e.repeat)return;
         if(this.modal)this.action('back');
@@ -156,6 +161,7 @@ class Game {
       }
       if(this.modal==='rites'){this.rites.key(e);return;}
       if(this.modal==='archive'){this.archive.key(e);return;}
+      if(this.modal==='activity'){this.activity?.key?.(e);return;}
       if(this.modal || !this.active())return;
       if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','KeyE'].includes(e.code))e.preventDefault();
       if(e.repeat)return;
@@ -170,6 +176,7 @@ class Game {
         else if(e.code==='Enter')this.opening.advance(this.time);
       }else if(this.phase==='play'){
         if(e.code==='KeyE')useTarget(this,'E');
+        else if(e.code==='KeyH'&&this.w.quest?.hint)this.w.quest.hint(this);
         else if(e.code==='KeyH'&&this.state.area==='forest'&&this.state.shards!==31){
           this.pilot.senseUntil=this.time+8;this.audio.play('hello');
           this.ui.feedback(this.opts.guides?'星光会指向最近的目标':'可在游戏设置中开启目标指引',this.time);
@@ -185,6 +192,7 @@ class Game {
       }
     });
     doc.addEventListener('keyup',e=>{
+      if(this.modal==='activity')this.activity?.keyup?.(e);
       this.pilot.keys.delete(e.code);
       if(e.code==='ShiftLeft'||e.code==='ShiftRight')this.pilot.keys.delete('Shift');
     });
@@ -205,15 +213,28 @@ class Game {
     if(!this.modal&&this.active())this.openModal('pause');
   }
   openModal(panel){
+    if(this.modal==='activity'&&panel!=='activity'){
+      this.activity?.destroy?.();this.activity=null;
+      document.body.classList.remove('in-activity');
+    }
     if(this.modal==='rites'&&panel!=='rites')this.rites.close();
     if(this.modal==='archive'&&panel!=='archive')this.archive.close();
     if(panel==='pause'&&this.phase==='play'&&this.state.area==='tunnel')this.save();
     this.modal=panel;
-    const brief=this.phase==='intro'?'晨光卧室 · 开场':AREAS[this.state.area].name;
+    const brief=this.phase==='intro'?'晨光卧室 · 开场':this.state.area==='ocean'?districts[sea(this.state).zone]:AREAS[this.state.area].name;
     this.ui.modal(panel,this.trial?brief+'　·　不保存进度':brief);
     if(panel){
       this.pilot.clear();this.mouse.release();
     }else this.last=0;
+  }
+  showActivity(activity){
+    this.openModal('activity');this.activity=activity;
+    document.body.classList.add('in-activity');
+    activity.show();
+  }
+  closeActivity(){
+    if(this.modal!=='activity')return;
+    this.openModal(null);if(!this.keyboardLook)this.capture();
   }
   action(a,area) {
     if(this.phase==='loading')return;
@@ -238,6 +259,7 @@ class Game {
         this.ui.chapters(this.chapters,this.saved);
         this.openModal('chapters');break;
       case 'back':
+        if(this.modal==='activity'){this.closeActivity();break;}
         if(this.modal==='rites'){this.rites.leave();break;}
         if(this.modal==='archive'){this.archive.leave();break;}
         if(['pause','ending','chapter','ticket'].includes(this.modal)){this.action('resume');}
@@ -253,7 +275,7 @@ class Game {
         $('replayHint').hidden=a!=='replay';
         if(area==='room'){this.begin();break;}
         this.openModal(null);this.capture();
-        this.state=chapterStart(area);
+        this.state=__TOUR_PREVIEW__?tourStart(area):chapterStart(area);
         this.setWorld(this.state.area);this.enterWorld(true,true);
         this.audio.play('start');break;
       case 'keyboard':
@@ -296,12 +318,19 @@ class Game {
     if(name==='house'&&!this.house)this.house=makeTreeRoom();
     if(name==='station'&&!this.station)this.station=makeStation();
     if(name==='tunnel'&&!this.tunnel)this.tunnel=makeTunnel();
-    if(name==='ocean'&&!this.ocean)this.ocean=makeAtlantis();
+    if(name==='ocean'){
+      this.seas??={};
+      const district=sea(s).zone;
+      this.ocean=(this.seas[district]??=makeAtlantis(district));
+    }
     this.pilot.flower?.removeFromParent();this.pilot.picking=null;
+    this.w?.quest?.exit?.();
     this.w=this[name];
+    this.w.quest?.reset?.(s);
     this.display.shadows();
     this.audio.garden=name==='garden';this.audio.forest=name==='forest';
     this.audio.station=name==='station';this.audio.tunnel=name==='tunnel';this.audio.ocean=name==='ocean';this.audio.set();
+    if(name!=='station'&&this.audio.lost){this.audio.lost=null;this.audio.set();}
     this.w.flight=null;
     if(name==='room'){
       bookRest(this.w);
@@ -328,6 +357,12 @@ class Game {
     this.arrival=null;this.transition=null;
     $('replayHint').hidden=true;
     this.ui.screen('title',this.saved);
+    if(__TOUR_PREVIEW__){
+      $('trial').hidden=true;
+      $('selectChapter').classList.add('tour-select');
+      $('selectChapter').lastChild.textContent='全关卡试玩';
+      if(!this.saved)$('saveLabel').textContent='窗口试玩　·　全部地点已开放';
+    }
     if(__STATION_PREVIEW__){
       $('trial').hidden=true;
       $('selectChapter').hidden=true;
@@ -417,8 +452,8 @@ class Game {
     this.pilot.clear();this.phase='transfer';
     this.transition={action,elapsed:0,switched:false};
     this.ui.screen('transfer');$('transfer').style.opacity='0';
-    $('transfer').classList.toggle('by-sea',['passage','home','descend','cross','backtime'].includes(action));
-    this.audio.play(action==='descend'?'plunge':['passage','cross','backtime'].includes(action)?'crossing':'start');
+    $('transfer').classList.toggle('by-sea',action?.type==='sail'||['passage','home','descend','cross','backtime'].includes(action));
+    this.audio.play(action==='descend'?'plunge':action?.type==='sail'||['passage','cross','backtime'].includes(action)?'crossing':'start');
   }
   travel(dt) {
     const t=this.transition;t.elapsed+=dt;
@@ -440,6 +475,7 @@ class Game {
   }
   advance(dt,draw=true){
     if(!this.modal)return this.tick(dt,draw);
+    if(this.modal==='activity'){this.activity?.tick?.(dt,draw);return;}
     // Only the owl moves while talking. The game clock, pilot and quest
     // timers stay paused as they do in the other dialogue panels.
     if(this.modal==='rites'&&this.rites.lines){
@@ -470,7 +506,10 @@ class Game {
     for(const update of this.w.updates)update(this.time,dt,this.state);
     if(draw)this.draw();
   }
-  draw(){this.display.render(this.w.scene,this.cam,this.fx);}
+  draw(){
+    this.w.beforeDraw?.(this);
+    this.display.render(this.w.scene,this.cam,this.fx);
+  }
 }
 
 const game=new Game();

@@ -6,6 +6,15 @@ import {surface} from './materials.js';
 import {seeded} from './motion.js';
 import {oceanLight} from './abyss-water.js';
 import {coralGardens,seaLife} from './abyss-reef.js';
+import {royalCourt} from './court.js';
+import {seaQuest} from './sea-world.js';
+import {atoll} from './sea-art.js';
+import {jellyGarden} from './jelly-garden.js';
+import {coralLibrary} from './coral-library.js';
+import {shipwreck} from './shipwreck.js';
+import {mirrorHall} from './mirror-hall.js';
+import {royalHall} from './royal-bell.js';
+import {deepStation} from './deep-station.js';
 
 const {sin,cos}=Math;
 const blue='#33869a',deep='#145169',dark='#0a3049',gold='gold';
@@ -169,10 +178,20 @@ function relics(w){
   w.updates.push(t=>{dial.rotation.z=.143*t;});
 }
 
-export function makeAtlantis(){
-  const w=zone('ocean',[5.62,8.5]);
+const settings={
+  court:[[5.62,8.5],'#065576',.033],
+  garden:[[7.72,9.386],'#085976',.042,jellyGarden],
+  library:[[7.32,9.388],'#123956',.038,coralLibrary],
+  ship:[[9.412,11.07],'#0c485c',.041,shipwreck],
+  mirror:[[6.551,9.653],'#243e6f',.046,mirrorHall],
+  palace:[[8.44,10.023],'#08375c',.032,royalHall],
+  depth:[[8.776,10.318],'#0a2a50',.043,deepStation],
+};
+export function makeAtlantis(district='court'){
+  const [bounds,hue,falloff,build]=settings[district];
+  const w=zone('ocean',bounds);
   w.scene.background=new T.Color('#085d87');
-  w.scene.fog=new T.FogExp2('#065576',.033);
+  w.scene.fog=new T.FogExp2(hue,falloff);
   w.scene.environment=tex.skyLight;w.scene.environmentIntensity=.211;
   w.scene.add(new T.HemisphereLight('#98f4ff','#3267a7',1.13));
   const sun=new T.DirectionalLight('#ebfdeb',2.87);
@@ -186,7 +205,15 @@ export function makeAtlantis(){
   const bounce=new T.DirectionalLight('#99dcea',.62);
   bounce.position.set(2,2,6);w.scene.add(bounce);
   const textures=stonework();
-  palace(w,textures,trident);pier(w,textures);relics(w);coralGardens(w);
-  batch(w.statics);oceanLight(w);seaLife(w);
+  if(district==='court'){
+    palace(w,textures,trident);pier(w,textures);relics(w);coralGardens(w);royalCourt(w);
+  }else{
+    const q=seaQuest(w,district);
+    atoll(w,textures,{crown:!['ship','depth'].includes(district),carpet:district!=='ship'});
+    coralGardens(w,bounds);
+    build(q,textures);
+  }
+  batch(w.statics);oceanLight(w);
+  if(['garden','court','ship'].includes(district))seaLife(w);
   return w;
 }

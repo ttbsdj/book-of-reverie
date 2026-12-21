@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {AREAS,fresh,restore,step} from '../src/story.js';
 import {cases,correct,countMemories,depths,knownDigits,vaultCode} from '../src/dossiers.js';
+import {sale,enterRail} from './routes.mjs';
 
 // A real pre-tunnel save shape. Do not spread fresh() here, as that would
 // silently populate fields that were absent in 1.4.
@@ -17,7 +18,7 @@ const roundtrip=s=>{
   return loaded;
 };
 const station=reload(oldStation);
-const rift=step(station,'rail');
+const rift=enterRail.reduce(step,station);
 const fall=step(rift,'descend');
 const floating=step(fall,'bless');
 
@@ -36,14 +37,16 @@ test('loading a 1.4 station save keeps the ticket and initializes only the new f
   assert.deepEqual(station,{...oldStation,...initial});
   assert.deepEqual(reload({...oldStation,ticket:false}),{...oldStation,...initial,ticket:false});
   roundtrip(fresh());
-  assert.equal(AREAS.station.goal(station)[0],'rail');
+  assert.equal(AREAS.station.goal(station)[0],'gate');
 });
 
 test('only a ticket holder can trigger the rail event and enter the opening',()=>{
   const early=reload({...oldStation,ticket:false});
   reject(early,'rail','descend','bless','cross',recall(0),dial(vaultCode));
-  assert.deepEqual(step(early,'ticket'),station);
-  reject(station,'descend','cross');
+  reject(early,'ticket','openOffice');
+  const {platform,...ticket}=sale.reduce(step,early);
+  assert.deepEqual(ticket,station);assert.equal(platform.stage,7);
+  reject(station,'rail','descend','cross');
   assert.equal(roundtrip(rift).rift,true);
   assert.equal(AREAS.station.goal(rift)[0],'rift');
   assert.deepEqual(step(roundtrip(step(rift,'home')),'passage'),rift);

@@ -1,3 +1,4 @@
+import {stationRoute} from './station-route.mjs';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
@@ -155,12 +156,7 @@ try{
   await p.waitForFunction(()=>window.game&&window.runFor,undefined,{timeout:60000});
   await p.click('#play');await run(.61);
   assert.equal((await status()).area,'station');
-  await walk(2.85,.73);await aim('rail');await click();
-  assert.equal((await status()).rift,false);
-  await walk(-1.99,.38);await aim('ticket');await click();
-  await p.click('#ticket [data-do=resume]');
-  assert.equal((await status()).ticket,true);
-  await walk(2.83,.67);await aim('rail');await shot('01-track');await click();
+  await stationRoute({p,run,shot,locked}).route();
   assert.equal((await status()).phase,'event');
   assert.equal((await status()).rift,true);
   await run(3.76);await shot('02-quake');

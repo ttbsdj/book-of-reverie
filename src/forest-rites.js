@@ -185,6 +185,7 @@ export class ForestRites {
     input.focus();input.select();
   }
   open(k){
+    if(k!==3)return; // The other four seals are now physical interactions.
     this.show();
     this.board=this.attempts[k]??=makeBoard(k);this.hints=0;
     this.el.style.setProperty('--gem',colors[k]);
@@ -278,18 +279,24 @@ export class ForestRites {
   }
   win(k){
     const g=this.g;
-    if(!g.change('seal'+k)){this.leave();return;}
-    g.audio.play('end');
-    g.ui.feedback('封印已解开　·　对准水晶按 E 拾取',g.time,3.1);
-    this.el.innerHTML='<div class="seal-panel">'+close+
-      '<div class="seal-caption">'+titles[k]+'</div><div class="seal-win">'+
-      svg('<circle cx="50" cy="50" r="45" stroke-width="1" stroke-dasharray="1 6"/>'+
-        '<path fill="var(--gem)" fill-opacity=".38" d="M50 3L73 30L73 68L50 97L27 68L27 30Z"/>'+
-        '<path d="M27 30L50 37L73 30M27 68L50 62L73 68M50 97V3"/>'+
-        '<g transform="translate(51 2) scale(.47)">'+star+'</g>')+
-      '<h2 id="riteTitle">'+crystals[k]+'水晶已解封</h2>'+
-      '<p>林中的星环消散了。回到林间，按 E 收起水晶。</p>'+
-      primary('leave','回到林间')+'</div></div>';
+    if(k===3){
+      if(!g.change('escapeLamp'))return this.leave();
+      g.audio.play('take');this.draw();
+      const runaway=this.el.querySelector('[data-cell="8"]');
+      runaway.classList.remove('lit');runaway.setAttribute('aria-pressed','false');
+      const rect=runaway.getBoundingClientRect();
+      const bug=runaway.querySelector('svg');
+      if(g.opts.motion)bug.animate([
+        {transform:'scale(1)'},{transform:'translate(-25px,-36px) scale(1.18)'},
+        {transform:'translate('+(innerWidth/2-rect.x-rect.width*.5)+'px,'+(innerHeight/2-rect.y-rect.height*.5)+'px) scale(.19)'}
+      ],{duration:1080,fill:'forwards'});
+      this.el.querySelector('.seal-status').textContent='萤灯　8 / 9　·　等等，怎么少了一只？';
+      this.el.querySelector('.seal-tools').innerHTML=primary('leave','回到林间');
+      this.el.querySelectorAll('[data-cell]').forEach(n=>n.disabled=true);
+      this.explain('魔法书　「它怎么跑到你那边去了？这不在我的书里啊！」');
+      return;
+    }
+    this.leave();
   }
   key(e){
     if(e.code==='Tab'){

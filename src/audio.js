@@ -56,10 +56,10 @@ export class Soundscape {
     if(!this.ctx)return;
     const t=this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,t,.042);
-    this.bgm.gain.setTargetAtTime(this.music?1:0,t,.16);
+    this.bgm.gain.setTargetAtTime(this.music&&!this.lost?1:0,t,.16);
     const wind=this.forest ? .106 : this.tunnel ? .163 : this.garden ? .057 : .017;
     this.wind.gain.setTargetAtTime(wind,t,.55);
-    this.surf.gain.setTargetAtTime(this.station?1:this.ocean ? .38 : 0,t,.31);
+    this.surf.gain.setTargetAtTime(this.station?(this.lost?0:1):this.ocean ? .38 : 0,t,.31);
     if(!this.garden||!this.music||this.muted||!this.volume){
       this.stopSpring();
       this.fountain.gain.cancelScheduledValues(t);
@@ -208,10 +208,48 @@ export class Soundscape {
       for(let i=0;i<3;i++)this.tone(1560+Math.random()*480,.163*i,.175,.019,'sine',.05,1.37,true);
     }
   }
+  bottle(n){
+    if(!this.ctx)return;
+    switch(n){
+      case 0:
+        for(let j=0;j<8;j++)this.noise(467+88*j,1.33,.067+.138*Math.sin(Math.PI*j/8),j*.149,'lowpass');break;
+      case 1:
+        for(const t of [0,.317,.714,1.079]){
+          this.noise(437,.232,.177,t);this.tone(113,t,.18,.102,'triangle',.018,.65);
+        }break;
+      case 2:
+        for(const f of [390,494,587])for(const t of [0,.51])this.tone(f,t,t?.98:.409,.063,'triangle',.1,1.013);break;
+      case 3:
+        this.noise(5591,1.91,.17);
+        for(let j=0;j<23;j++)this.tone(1053+Math.random()*1420,j*.07,.093,.031,'sine',.008,.56);break;
+      case 4:this.bell(83,0,.15);this.bell(79,.372,.176);break;
+      case 5:
+        for(let i=1;i<=3;i++){
+          this.tone(382*i,0,.21,.107/i,'triangle',.063,1.744);
+          this.tone(667*i,.168,.65,.102/i,'triangle',.056,.588);
+        }break;
+      case 6:
+        for(let i=0;i<3;i++){this.noise(3400,.237,.101,i*.395);this.noise(1580,.21,.067,i*.395+.155);}break;
+    }
+  }
   play(id,n=0) {
     if(!this.ctx)return;
+    if(this.lost&&(id==='step'||id==='page')){
+      const i=id==='step'?1:6,match=this.lost[i];
+      if(match!==i){if(match>=0)this.bottle(match);return;}
+    }
     switch(id) {
       case 'spring':this.spring();break;
+      case 'whale':
+        for(const [delay,hz,slide,duration] of [[0,187,.524,4.6],[1.347,112,1.458,3.206],[3.673,163,.581,3.372]]){
+          this.tone(hz,delay,duration,.105,'sine',.687,slide);
+          this.tone(hz*2.018,delay+.142,duration,.034,'sine',.562,slide*.98);
+        }
+        break;
+      case 'greatBell':
+        for(const [hz,vol,len] of [[68,.131,6],[137,.163,7.4],[202,.089,5],[278,.057,6],[352,.041,3.7],[834,.037,2.1]])
+          this.tone(hz,0,len,vol,'sine',.033,.994);
+        this.noise(267,.29,.212);break;
       case 'rail':
         this.tone(267,0,2.6,.111);this.tone(535,0,2.8,.065);
         this.tone(802,.22,1.8,.065);break;
@@ -234,6 +272,9 @@ export class Soundscape {
       case 'start': [62,69,76,78,81].forEach((a,i)=>this.bell(a,i*.177,.101));break;
       case 'wake': this.noise(420,.99,.126,.03);this.noise(1310,.618,.04,.196);break;
       case 'hello': this.bell(74,0,.061);this.bell(81,.103,.039);break;
+      case 'splash':
+        this.noise(1530,.314,.064);this.noise(3450,.192,.052,.104);
+        this.tone(636,0,.095,.016,'sine',.012,1.63);this.tone(924,.087,.162,.011,'sine',.011,1.45);break;
       case 'step':
         if(this.forest){this.noise(820,.27,.094);this.noise(2950,.25,.057,.022);break;}
         this.noise(310+Math.random()*95,.168,.155);

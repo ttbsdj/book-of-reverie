@@ -92,7 +92,7 @@ export function keeper(w){
     perch.rotation.y+=damp(0,Math.atan2(Math.sin(d),Math.cos(d)),3.2,dt);
     const swivel=Math.atan2(Math.sin(d),Math.cos(d));
     head.rotation.y=clamp(swivel,-.86,.86)+.059*Math.sin(t*1.28);
-    head.rotation.z=.052*Math.sin(t*1.6)+.172*Math.pow(Math.max(0,Math.cos(.941*t)),11);
+    head.rotation.z=(w.earTilt||0)+.052*Math.sin(t*1.6)+.172*Math.pow(Math.max(0,Math.cos(.941*t)),11);
     head.rotation.x=.06+.074*Math.sin(t*2.022);
     const rise=.013*Math.sin(t*2.9);
     head.position.y=.61+rise;body.scale.y=1+rise*1.64;

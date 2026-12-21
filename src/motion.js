@@ -23,6 +23,7 @@ export function move(p, dx, dz, world, doorOpen) {
       const insideGate = gate && doorOpen && Math.abs(p.x - gate.x) < gate.half - r;
       p.z = clamp(p.z, -mz + (insideGate ? -.36 : r), mz - r);
       for (const b of blocks) {
+        if(b.disabled)continue;
         let ax = p.x - b.x, az = p.z - b.z;
         if (!b.r) {
           ax -= clamp(ax, -b.w, b.w);
@@ -36,6 +37,7 @@ export function move(p, dx, dz, world, doorOpen) {
           p.z += az*m;
         }
       }
+      world.constrain?.(p);
     }
   }
   return !!(gate && doorOpen && p.z < -mz + .055 && Math.abs(p.x - gate.x) < gate.half - r);

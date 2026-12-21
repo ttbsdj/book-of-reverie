@@ -1,3 +1,5 @@
+import {stationQuests} from './station-quests.js';
+import {platform} from './platform-progress.js';
 import * as T from 'three';
 import {PI,TAU,V,group,box,bar,ball,cyl,lathe,star,curve,ring,mesh,plane,shade,glow,point,zone,tex,mat,lit,batch,noCast} from './geometry.js';
 import {surface} from './materials.js';
@@ -47,39 +49,10 @@ function lamp(g,x,y,z,s=1){
   ball(p,'polished',0,.807,0,.048,.074,.048,8);
   glow(p,0,.383,.069,1.556,'#ffbd69',.74);
 }
-function booth(w){
-  const g=group(w.statics,-2.24,0,-2.34,.195);
-  w.solid(-2.24,-2.34,2.87,2.21);
-  shade(g,0,.003,0,4.58,3.4,.78);
-  box(g,navy,0,1.266,0,2.49,2.53,1.538,.039);
-  box(g,'walnut',0,.521,.788,2.44,.978,.056);
-  for(let i=-7;i<=7;i++)box(g,'teal',.151*i,.496,.826,.143,.96,.04);
-  for(const k of [-1,1]){
-    const pane=group(g,1.25*k,0,0,k*PI*.5);
-    box(pane,'gold',0,1.68,0,1.22,1.462,.017);
-    box(pane,'antique',0,1.688,.02,1.164,1.38,.028);
-    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)box(pane,warm,i*.371,1.69+j*.429,.05,.349,.405,.018);
-    for(const h of [.28,.754,2.47])box(pane,'gold',0,h,0,1.5,.032,.057);
-    for(const v of [-1,1]){
-      const post=group(g,k*1.229,0,v*.766);
-      cyl(post,'teal',0,1.44,0,.091,2.87,.113,12);
-      for(const h of [.17,.26,1.03,2.4,2.49,2.581])cyl(post,'gold',0,h,0,.128,.053,.134,12);
-    }
-  }
-  for(const h of [.14,.852,.951,2.48])box(g,'gold',0,h,.865,2.411,.034,.037);
-  box(g,'oak',0,1.026,.909,2.58,.135,.67,.021);
-  box(g,'gold',0,1.03,1.237,2.54,.031,.035);
-  for(let j=-3;j<=3;j++)for(let i=0;i<2;i++){
-    box(g,warm,j*.312,1.436+i*.638,.781,.281,.591,.023);
-  }
-  box(g,'marine',0,1.472,.845,1.09,.813,.07,.022);
-  for(let i=-5;i<=5;i++)box(g,'antique',i*.08,1.623,.892,.016,.511,.03);
-  for(const h of [1.405,1.859])box(g,'gold',0,h,.909,1.08,.042,.044);
-  box(g,navy,0,2.254,.865,1.72,.724,.108,.038);
-  plane(g,stamp('tideSign','潮 汐 车 站','T H E   T I D A L    L I N E'),0,2.258,.923,1.676,.695);
-  for(const k of [-1,1])star(g,'polished',k*.85,.514,.85,.155,.28,8);
+function kioskRoof(w){
+  const g=group(w.statics,-20.8,0,-3.66);
   // Glazed, concave canopy with brass meridians.
-  const canopy=group(g,0,2.709,0);canopy.scale.z=.71;
+  const canopy=group(g,0,2.709,0);canopy.scale.z=1.01;
   const roof=[[0,0],[1.906,0],[1.895,.123],[1.525,.169],[1.18,.298],[.737,.59],[.512,.884],[.346,1.26],[0,1.31]];
   lathe(canopy,teal,0,0,0,roof,32);
   for(let i=0;i<16;i++){
@@ -91,7 +64,7 @@ function booth(w){
   cyl(g,'antique',0,4.001,0,.09,.289,.337);
   star(g,warm,0,4.326,0,.222,.29,4,.04);
   // Illuminated enamel station clock.
-  const clock=group(g,0,3.201,1.192);
+  const clock=group(g,0,3.201,1.843);
   cyl(clock,'antique',0,0,0,.555,.26).rotation.x=PI/2;
   cyl(clock,lit('#fff1b4'),0,0,.13,.482,.024,.482,48).rotation.x=PI/2;
   ring(clock,'gold',0,0,.123,.521,.052);
@@ -105,15 +78,11 @@ function booth(w){
   }
   ball(clock,'gold',0,0,.189,.052);
   const sec=group(w.scene);
-  sec.position.copy(clock.localToWorld(V(0,0,.212)));sec.rotation.order='YXZ';sec.rotation.y=.195;
+  sec.position.copy(clock.localToWorld(V(0,0,.212)));sec.rotation.order='YXZ';sec.rotation.y=0;
   box(sec,'red',0,.159,0,.013,.439,.011);
   noCast(sec);
-  bookStack(g,-.72,1.094,1.014,.961,3);
-  vase(g,.836,1.094,.995,1.02,'teal');
-  box(g,'antique',0,1.126,1.058,.592,.062,.332,.021);
-  box(g,'teal',0,1.161,1.06,.541,.016,.279,.008);
-  const p=g.localToWorld(V(0,1.37,1.148));
-  const pass=group(w.scene,p.x,p.y,p.z,.195);
+  const p=g.localToWorld(V(0,1.275,1.614));
+  const pass=group(w.scene,p.x,p.y,p.z);
   pass.rotation.x=-.46;
   box(pass,'sheet',0,0,0,.437,.185,.013,.004);
   plane(pass,stamp('tidePass','乘 车 券','M O O N L I G H T',['#ffecc1','#146078'],true),0,0,.008,.432,.18);
@@ -121,7 +90,7 @@ function booth(w){
   w.item('ticket',p.x,p.y,p.z,.96,.659,.525,2.35);
   point(w.scene,'#ffbe6c',7.88,5,p.x,2.225,p.z+.609);
   w.updates.push((t,dt,s)=>{
-    sec.rotation.z=-Math.floor(t)*TAU/60;pass.visible=!s.ticket;
+    sec.rotation.z=-Math.floor(t)*TAU/60;pass.visible=platform(s).stage===6;
     pass.position.y=p.y+.024*sin(2.69*t);pass.rotation.z=.053*sin(1.609*t);
   });
 }
@@ -160,7 +129,7 @@ function railway(w){
   noCast(batch(p));
 }
 
-function quay(w){
+function quay(w,memory=false){
   const g=w.statics,rng=seeded(882);
   const planks=Array.from({length:7},(_,i)=>mat(new T.Color('#bd7848').multiplyScalar(.65+.071*i),{map:tex.wood,roughness:.64}));
   for(let i=-22;i<=22;i++){
@@ -187,7 +156,7 @@ function quay(w){
       cyl(g,'marine',4.377*k,-.774,z,.137,1.64,.168,10);
     }
     for(let r=-3;r<=3;r++){
-      if(k===1&&r===0)continue; // the waiting sign occupies this post
+      if(k<0||r===0)continue; // the waiting sign occupies this post
       const post=group(g,4.378*k,0,r*2.317);
       cyl(post,'teal',0,.416,0,.073,.862,.099,10);
       cyl(post,'gold',0,.85,0,.119,.107,.117,12);
@@ -216,6 +185,7 @@ function quay(w){
       lamp(post,-k*.692,2.319,0,1.043);
       point(w.scene,'#ffc17c',6.02,5.7,k*2.933,2.437,z+.26);
     }
+    if(memory&&z>0)continue; // Above the second camera in the dome
     const wire=t=>[(t-.5)*7.236,3.805-.539*sin(PI*t),z];
     curve(g,'antique',Array.from({length:21},(_,i)=>wire(i/20)),.009);
     for(let i=1;i<22;i++){
@@ -244,9 +214,9 @@ function quay(w){
 }
 
 function returnDoor(w){
-  const g=group(w.statics,0,0,6.484,PI);
-  w.item('home',0,1.34,6.484,1.89,2.758,.455,2.58);
-  w.solid(0,6.484,2.063,.52);
+  const g=group(w.statics,-21,0,6.484,PI);
+  w.item('home',-21,1.34,6.484,1.89,2.758,.455,2.58);
+  w.solid(-21,6.484,2.063,.52);
   box(g,'walnut',0,1.387,0,2.012,2.714,.371,.032);
   for(const k of [-1,1]){
     box(g,'cherry',.451*k,1.37,.197,.869,2.43,.087,.018);
@@ -263,23 +233,28 @@ function returnDoor(w){
   ring(g,'gold',0,2.845,.027,.667,.019,0,0,PI);
   star(g,ice,0,3.009,.085,.296,.261,8);
   glow(g,0,3.015,.113,1.579,'#a4eeff',.577);
-  point(w.scene,'#8ee5ff',4,3.808,0,2.363,5.329);
+  point(w.scene,'#8ee5ff',4,3.808,-21,2.363,5.329);
 }
 
-export function makeStation(){
-  const w=zone('station',[4.244,6.83]);
+export function makeStation(memory=false){
+  const w=zone('station',[24.653,6.83]);
   w.scene.background=new T.Color('#142652');
   w.scene.environment=tex.skyLight;w.scene.environmentIntensity=.24;
   w.scene.fog=new T.FogExp2('#415b8d',.019);
   w.scene.add(new T.HemisphereLight('#bfdfff','#8896c1',1.36));
   const light=new T.DirectionalLight('#c5e2ff',1.74);
-  light.position.set(4.72,8.69,-8.41);light.castShadow=true;
-  Object.assign(light.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:32});
+  light.position.set(-1.72,13.1,-11.64);light.target.position.set(-10,0,0);w.scene.add(light.target);light.castShadow=true;
+  Object.assign(light.shadow.camera,{left:-18,right:18,top:17,bottom:-17,near:.5,far:43});
   light.shadow.camera.updateProjectionMatrix();
   light.shadow.bias=-.00043;light.shadow.normalBias=.012;
-  light.shadow.mapSize.set(1024,1024);w.scene.add(light);
+  light.shadow.mapSize.set(2048,2048);w.scene.add(light);
   stationRift(w);
-  nightSea(w,w.rift);islands(w);railway(w);quay(w);booth(w);returnDoor(w);
+  nightSea(w,w.rift);islands(w);railway(w);quay(w,memory);
+  if(memory)light.castShadow=false;
+  else{
+    kioskRoof(w);returnDoor(w);
+    w.quest=stationQuests(w,{lamp,stamp});
+  }
   batch(w.statics);
   return w;
 }

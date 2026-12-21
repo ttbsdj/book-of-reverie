@@ -1,4 +1,5 @@
 import { AREAS,colors } from './story.js';
+import { sea,districts,sigils } from './sea-progress.js';
 import { clamp } from './motion.js';
 import {depths,plates,knownDigits} from './dossiers.js';
 
@@ -6,7 +7,7 @@ export const $ = id=>document.getElementById(id);
 const hide=(id,b=true)=>{$(id).hidden=b;};
 function put(id,str){const n=$(id);if(n.textContent!==str)n.textContent=str;}
 function reveal(el){el.animate?.([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});}
-const storageKey=k=>'reverie.v1.'+(__STATION_PREVIEW__&&k==='save'?'station-preview':k);
+const storageKey=k=>'reverie.v1.'+(__TOUR_PREVIEW__?'tour.'+k:__STATION_PREVIEW__&&k==='save'?'station-preview':k);
 export const storage={
   read(k){try{return localStorage.getItem(storageKey(k));}catch{return null;}},
   write(k,v){try{localStorage.setItem(storageKey(k),JSON.stringify(v));return true;}catch{return false;}}
@@ -78,13 +79,13 @@ export class Interface {
     if(phase==='title'){
       put('playCaption',save?'继续旅程':'开始游戏');
       hide('new',!save);
-      put('saveLabel',save?'上次停留　'+AREAS[save.area].name:'序章　晨光卧室');
+      put('saveLabel',save?'上次停留　'+(save.area==='ocean'?districts[sea(save).zone]:AREAS[save.area].name):'序章　晨光卧室');
     }
   }
   modal(panel,brief) {
     const leaving=!$('chapters').hidden;
     $('title').inert=!!panel;
-    hide('overlay',!panel||panel==='rites'||panel==='archive');
+    hide('overlay',!panel||panel==='rites'||panel==='archive'||panel==='activity');
     if(panel)put('pausedAt',brief||'');
     document.body.classList.toggle('modal',!!panel);
     for(const el of document.querySelectorAll('#overlay .sheet'))el.hidden=panel!==el.id;
@@ -96,7 +97,7 @@ export class Interface {
     }else if(leaving&&!panel)$('selectChapter').focus({preventScroll:true});
   }
   chapters(visited,save){
-    put('chapterNote',visited.length?'从所选地点的开头重玩。重玩不存档，也不会解锁新地点。':'还没有留下足迹。开始游戏后，来过的地方会记录在这里。');
+    put('chapterNote',__TOUR_PREVIEW__?'全关卡试玩　·　选关不存档。下方的海底地点含剧情揭示。':visited.length?'从所选地点的开头重玩。重玩不存档，也不会解锁新地点。':'还没有留下足迹。开始游戏后，来过的地方会记录在这里。');
     const art={
       room:'M18 10Q12 7 8 12C3 21 12 31 15 30L18 29L21 30C25 31 33 21 28 12Q25 7 18 10ZM18 12Q18 5 13 4M19 8Q20 2 27 3Q26 8 19 8ZM12 14Q10 15 10 18',
       garden:'M18 2V7M7 20C10 18 7 7 18 7S26 18 29 20ZM8 16H28M15 21Q18 26 21 21M18 24V26L21 29L18 34L15 29L18 26M3 12L5 14M33 12L31 14',
@@ -109,9 +110,10 @@ export class Interface {
     $('chapterList').replaceChildren(...visited.map(area=>{
       const row=$('chapterLeaf').content.firstElementChild.cloneNode(true);
       row.dataset.area=area;
-      row.querySelector('path').setAttribute('d',art[area]);
-      row.querySelector('.leaf-part').textContent=AREAS[area].chapter.split('　')[0].replaceAll(' ','');
-      row.querySelector('b').textContent=AREAS[area].name;
+      const sub=__TOUR_PREVIEW__&&area.startsWith('sea-');
+      row.querySelector('path').setAttribute('d',art[sub?'ocean':area]);
+      row.querySelector('.leaf-part').textContent=sub?'海底':AREAS[area].chapter.split('　')[0].replaceAll(' ','');
+      row.querySelector('b').textContent=sub?districts[area.slice(4)]:AREAS[area].name;
       row.querySelector('.leaf-last').hidden=save?.area!==area;
       return row;
     }));
@@ -140,15 +142,21 @@ export class Interface {
     this.tipUntil=hints?t+14:0;
     if(announce){
       this.titleUntil=t+4;
-      const n=$('arrive');n.querySelector('h2').textContent=AREAS[s.area].name;
+      const n=$('arrive');n.querySelector('h2').textContent=s.area==='ocean'?districts[sea(s).zone]:AREAS[s.area].name;
       n.querySelector('.chapter').textContent=AREAS[s.area].chapter;
       n.hidden=false;
     }
   }
   goal(s){
-    const a=AREAS[s.area];put('areaNum',a.number);put('areaName',a.name);
-    hide('senseTip',s.area!=='forest'||!s.feather||s.shards===31);
+    const a=AREAS[s.area];put('areaNum',a.number);put('areaName',s.area==='ocean'?districts[sea(s).zone]:a.name);
+    hide('senseTip',!['station','ocean'].includes(s.area)&&(s.area!=='forest'||!s.feather||s.shards===31));
+    $('senseTip').lastChild.textContent=s.area==='forest'?'感应水晶':'听提示';
     hide('timeGauge',s.area!=='tunnel');
+    hide('seaKit',s.area!=='ocean');
+    if(s.area==='ocean'){
+      const a=sea(s);
+      $('seaLights').innerHTML=sigils.map((name,i)=>'<div class="'+(a.seals&1<<i?'bright':'')+'"><span>✦</span>'+name+'</div>').join('');
+    }
     if(s.area==='tunnel'){
       const marks=knownDigits(s);
       $('timeDigits').innerHTML=marks.map((d,i)=>'<span class="'+(d==='·'?'':'lit')+'"><small>'+plates[i]+'</small>'+d+'</span>').join('');

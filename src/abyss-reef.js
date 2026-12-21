@@ -5,7 +5,7 @@ const {sin,cos,pow,abs}=Math;
 
 // Spatial batches allow frustum culling without issuing a draw per colony.
 // The bend attribute is zero along the rocks, gradually increasing at leaf tips.
-export function coralGardens(w){
+export function coralGardens(w,coast=null){
   const rand=seeded(91832),P=[],C=[],I=[],B=[];
   const rgb=c=>new T.Color(c);
   const time={value:0};
@@ -189,6 +189,23 @@ export function coralGardens(w){
     }
   }
   const floorChoice=()=>Math.floor(rand()*palette.length);
+  if(coast){
+    const [x,z]=coast;
+    for(const side of [-1,1]){
+      for(let i=-4;i<=4;i++){
+        cluster(side*(x+.718+rand()*1.33),-.52,i*z*.255,1.031+rand()*1.11);
+        if(i%3===1)flush();
+      }
+      flush();
+      for(let i=-3;i<=3;i++){
+        if(i===0)continue;
+        cluster(x*i*.263,-.288,side*(z+.668+rand()*.727),.871+rand());
+      }
+      for(let i=0;i<6;i++)starfish(side*(x-.49-rand()*1.191),(.5-rand())*z*1.73);
+      flush();
+    }
+    return;
+  }
   for(const k of [-1,1]){
     for(const z of [-7.8,-4.23,-1.41,1.95,4.67,7.98]){
       cluster(5.27*k,-.16,z,.9+rand()*.62,true);

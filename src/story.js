@@ -1,3 +1,6 @@
+import {groveStep,validGrove} from './grove-progress.js';
+import {platformGoal,platformStep,validPlatform} from './platform-progress.js';
+import {sea,seaStep,seaGoal,validSea} from './sea-progress.js';
 import {correct,countMemories,vaultCode} from './dossiers.js';
 // Give ordinary objects a matching impression, never a quest flag. The
 // player is free to enter the garden without examining any of them.
@@ -59,7 +62,7 @@ export const AREAS = {
   station:{
     name:'潮汐车站',number:'02',chapter:'第 二 关　月 台',
     complete:s=>s.rift,
-    goal:s=>s.rift?['rift','进入站台中央的裂口']:s.ticket?['rail','到轨道旁等候列车']:['ticket','去售票亭取车票']
+    goal:platformGoal
   },
   tunnel:{
     name:'时空隧道',number:'02',chapter:'第 二 关',
@@ -67,9 +70,9 @@ export const AREAS = {
     goal:s=>s.vault?['vault','穿过潮门']:s.memories===63?['vault','下潜至底部，开启六位密码锁']:['memories','还原记忆碎片　'+countMemories(s)+' / 6']
   },
   ocean:{
-    name:'沉星王庭',number:'03',chapter:'第 三 关　序 幕',
-    complete:()=>false,
-    goal:()=>['stele','探索海底的古老王庭']
+    name:'沉星王庭',number:'03',chapter:'第 三 关',
+    complete:s=>sea(s).finished,
+    goal:seaGoal
   }
 };
 
@@ -119,7 +122,11 @@ export function restore(raw) {
     if(!Number.isFinite(depth)||depth<0||depth>72)return null;
     if((rift&&!ticket)||(deep&&!rift)||(blessed&&!deep)||((memories||depth)&&!blessed))return null;
     if((vault&&memories!==63)||(s.area==='ocean'&&!vault))return null;
-    return { area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete,bloom,ticket,rift,blessed,memories,vault,depth };
+    const extra={};
+    if(s.grove!==undefined){if(!validGrove(s))return null;extra.grove={...s.grove};}
+    if(s.platform!==undefined){if(!validPlatform(s))return null;extra.platform={...s.platform};}
+    if(s.sea!==undefined){if(!validSea(s))return null;extra.sea={...s.sea};}
+    return { ...extra,area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete,bloom,ticket,rift,blessed,memories,vault,depth };
   } catch { return null; }
 }
 
@@ -143,12 +150,9 @@ export function step(s, action) {
     if (action === 'return') return { ...s, area: 'room' };
   }
   if(s.area==='forest'){
+    const discovery=groveStep(s,action);if(discovery!==s)return discovery;
     if(action==='pluck'&&s.bloom==='wild')return {...s,bloom:'held'};
     if(action==='keeper'&&!s.feather)return {...s,feather:true};
-    if(s.feather&&/^seal[0-4]$/.test(action)){
-      const bit=1<<Number(action[4]);
-      if(!(s.unsealed&bit))return {...s,unsealed:s.unsealed|bit};
-    }
     if(/^gem[0-4]$/.test(action)){
       const bit=1<<Number(action[3]);
       if((s.unsealed&bit)&&!(s.shards&bit))return {...s,shards:s.shards|bit};
@@ -163,10 +167,9 @@ export function step(s, action) {
     if(action==='outside')return {...s,area:'forest'};
   }
   if(s.area==='station'){
-    if(action==='ticket'&&!s.ticket)return {...s,ticket:true};
-    if(action==='rail'&&s.ticket&&!s.rift)return {...s,rift:true};
     if(action==='descend'&&s.rift)return {...s,area:'tunnel'};
     if(action==='home')return {...s,area:'room'};
+    return platformStep(s,action);
   }
   if(s.area==='tunnel'){
     if(action==='bless'&&!s.blessed)return {...s,blessed:true,depth:4};
@@ -178,7 +181,10 @@ export function step(s, action) {
     if(action?.type==='dial'&&!s.vault&&s.memories===63&&s.depth>=68&&action.code===vaultCode)return {...s,vault:true};
     if(action==='cross'&&s.vault)return {...s,area:'ocean',depth:72};
   }
-  if(s.area==='ocean'&&action==='backtime')return {...s,area:'tunnel',depth:72};
+  if(s.area==='ocean'){
+    if(action==='backtime'&&sea(s).zone==='court')return {...s,area:'tunnel',depth:72};
+    return seaStep(s,action);
+  }
   return s;
 }
 
