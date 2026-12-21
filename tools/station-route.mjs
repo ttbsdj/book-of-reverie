@@ -15,7 +15,12 @@ export function stationRoute({p,run,shot,locked}){
     await act('cap',[-20.337,-3.896],'e');await run(2.18);await check(3);
     await reach('stamp',[-20.337,-3.896]);await shot('s02-me');await action('click');
     await act('perforation',[-20.337,-3.896],'e');
-    await act('serve',[-20.337,-3.896],'e');await check(6);
+    await act('serve',[-20.337,-3.896],'e');await check(5);
+    assert.match(await p.innerText('#inspectText'),/玻璃/);
+    await act('dutySign',[-20.337,-3.896]);await run(1.73);await check(5);
+    await act('ticketClip',[-20.337,-3.896],'e');await check(5);
+    assert.equal((await state()).platform.clipped,true);
+    await reach('dutySign',[-20.337,-3.896]);await shot('s02-sign');await action('click');await check(6);
     await run(1.93);await act('ticket',[-20.726,-.534]);await check(7);
     assert.equal(await p.evaluate(()=>game.modal),'ticket');await shot('s03-ticket');
     await p.click('#ticket [data-do=resume]');await run(.36);
@@ -47,9 +52,36 @@ export function stationRoute({p,run,shot,locked}){
     await take(1);await act('boots',undefined,'e');await shot('s07-shoes');
     await take(0);await act('seaWindow',[-10.277,5.934],'e');
     await take(3);await act('umbrella',[-7.51,-1.917],'e');
-    await take(2);await act('whistle',[-11.243,-2.425],'e');
-    await take(6);await act('guidePages',[-11.997,1.425],'e');await check(13);
+    await act('bottle2',[-7.081,-4.065],'e');assert.equal((await state()).platform.hand,-1);
+    await take(6);await act('guidePages',[-11.997,1.425],'e');await check(12);
+    const shift=async()=> (await state()).platform.night;
+    const move=async i=>reach('nightCat',[-7.683-i*1.544,2.55],{aim:false});
+    await move(0);await run(1.02);
+    await reach('earHorn',[-7.68,2.55]);await shot('s07-night');
+    await action('Tab');await shot('s07-swap');
+    await p.click('[data-tone="1"]');await p.click('[data-tone="'+(locked?'3':'2')+'"]');
+    await p.click('.actionExit');if(locked)await p.waitForFunction(()=>game.locked);
+    if(locked){await action('2');await action('3');}
+    for(let j=1;j<=3;j++){
+      await move(j);if(locked)await action('b');
+      assert.equal((await shift()).cat,j);await run(.62);
+    }
+    assert.equal((await shift()).sleep,false);
+    await reach('nightWindow',[-12.429,2.637]);await action('e');await check(12);await shot('s07-ink');
+    await action('1');await action('2');await action('2');await action('4');await action('b');
+    assert.equal((await shift()).sleep,true);
+    await run(.85);await shot('s07-open');await action('e');
+    assert.equal((await state()).platform.hand,2);assert.equal((await state()).platform.quietTicket,locked);
+    await act('whistle',[-11.243,-2.425],'e');await check(13);
     assert.equal(await p.evaluate(()=>!!game.audio.lost),false);
+    if(locked){
+      await act('ticket',[-20.726,-.534]);
+      assert.ok(await p.locator('#ticket .pass-stub.quiet').count());
+      assert.match(await p.innerText('#ticket .rail-detail'),/静步纪念/);
+      await shot('s07-silent');
+      await p.click('#ticket [data-do=resume]');await run(.36);
+      await p.waitForFunction(()=>game.locked);
+    }
     await act('exitSign',[-6.594,.039],'e');
     assert.equal(await p.evaluate(()=>document.pointerLockElement),null);
     assert.match(await p.textContent('#stickerClue'),/回家/);await shot('s08-sticker');
@@ -61,6 +93,16 @@ export function stationRoute({p,run,shot,locked}){
     await check(14);await shot('s09-door');
     await p.keyboard.press('e');await run(1.2);await check(15);
     if(locked)await p.waitForFunction(()=>game.locked);
+    const paper=async()=>{
+      await act('verbSign',[-2.732,1.613]);
+      await p.waitForSelector('#secondPeel');await shot('s10-word');
+      const r=await p.locator('#secondPeel').boundingBox();
+      await p.mouse.move(r.x+r.width*.7,r.y+r.height*.42);await p.mouse.down();
+      await p.mouse.move(r.x-41,r.y+64,{steps:12});await p.mouse.up();
+      if(locked)await p.waitForFunction(()=>game.locked);
+      await run(.3);assert.equal((await state()).platform.verb,true);
+    };
+    if(locked)await paper();
     await act('rail',[2.94,.73]);await run(4.71);await check(16);
     await reach('puddle',[.331,-1.538]);await shot('s10-puddles');
     await act('grate',[.676,3.173],'e');
@@ -68,6 +110,14 @@ export function stationRoute({p,run,shot,locked}){
     await act('searchlight',[-.367,-3.006]);await action('click');await check(17);await run(1.626);
     await reach('trainDoor',[.281,-1.484]);await shot('s11-train');
     assert.equal((await state()).rift,false);
+    await action('click');assert.equal((await state()).rift,false);
+    await act('trolley',[2.27,2.51],'e');
+    await reach('trolley',[2.48,-1.587],{aim:false});await run(.74);
+    assert.equal((await state()).platform.frame,-.81);
+    if(!locked)await paper();
+    await reach('trainDoor',[.281,-1.484]);await shot('s12-shadow');
+    await action('e');assert.equal((await state()).rift,false);
+    await run(1.58);await shot('s12-shine');
     await action('click');assert.equal((await state()).rift,true);
     console.log('PASS station loop, refused double occupancy, storage, seven lost sounds, swapped cat, held sticker, train and rift');
   }

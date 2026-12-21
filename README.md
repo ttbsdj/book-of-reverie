@@ -1,6 +1,6 @@
 # 梦隙之书
 
-一款可以离线游玩的第一人称 3D 解谜游戏。你从晨光卧室醒来，和魔法书一起寻找出口。穿过云上花庭后，进入萤光秘林、潮汐车站与时空隧道，潜入沉星王庭。v0.1.6 可玩到第三关结尾的深海车站。
+一款可以离线游玩的第一人称 3D 解谜游戏。你从晨光卧室醒来，和魔法书一起寻找出口。穿过云上花庭后，进入萤光秘林、潮汐车站与时空隧道，潜入沉星王庭。v0.1.7 可玩到第三关结尾的深海车站。
 
 ![从云上花庭入口望向莲花泉与圣坛](docs/cloud-garden.jpg)
 
@@ -28,7 +28,8 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 | 环顾 | 移动鼠标或按方向键 |
 | 对话、开门、解谜 | 鼠标左键 |
 | 拾取、放下、拼合 | 对准物品按 E |
-| 环境提示 | 在森林、车站或海底按 H。部分地点可以再按一次听更具体的提示 |
+| 环境提示 | 在森林、车站、海底或回忆画面里按 H。依次查看观察线索、规律、具体做法 |
+| 车站夜班 | Tab 查看换声匣，1 到 4 选两项交换声音。R 拉绳，B 翻手记 |
 | 时空隧道 | 按住空格上升，松开下落 |
 | 海底 | 空格上浮，Ctrl 或 C 下潜。空气中按空格跳跃，左键操作海螺 |
 | 书页里的旅程 | A、D 横向移动，空格跳跃，鼠标或 E 与插画互动 |
@@ -38,7 +39,7 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 独立版首次全屏启动，之后记住上次显示模式。探索时鼠标锁在游戏内，水平转向没有圈数限制。窗口试玩版的鼠标可以自由移出画面，也可以用方向键连续转身。
 
-回忆中的时间会暂停。可以点画面里的物件、拖动某些东西，或用 Tab 移动焦点、按回车操作。卡住时点「提示」查看当前一步。已完成的片段可以「重温这一幕」，不会丢失印记。
+回忆中的时间会暂停。可以点画面里的物件、拖动某些东西，或用 Tab 移动焦点、按回车操作。对照画面时，F 翻转，左右方向键移动玻璃。可以点「提示」或按 H，分三步获得帮助。已完成的片段可以「重温这一幕」，不会丢失印记。
 
 靠近栗羽，用鼠标左键交谈。对白以文字显示，点击「继续交谈」翻到下一句。
 
@@ -56,7 +57,7 @@ Windows 版尚未签名。主线在关键节点自动存档，继续游戏时从
 
 ## 更新和换盘
 
-v0.1.5 玩家可在标题画面或暂停菜单检查更新。已经取得的水晶、车票、记忆印记和到过的关卡会保留。想从头体验重做的机关，可以用「选择关卡」单独重玩。
+v0.1.5 和 v0.1.6 玩家可在标题画面或暂停菜单检查更新。已经取得的水晶、车票、记忆印记和到过的关卡会保留。想从头体验重做的机关，可以用「选择关卡」单独重玩。
 
 版本号从 0.1.5 重新起算。使用 1.x 的玩家请先退出游戏，手动下载并运行一次新安装包，或替换免安装文件。独立版存档位置没有变化。切换后可继续在游戏内检查更新。已有安装会沿用原目录。想换盘时，请先在 Windows 设置中的「已安装的应用」卸载原版，再运行安装向导选择新位置。卸载会保留存档。
 
@@ -70,8 +71,8 @@ v0.1.5 玩家可在标题画面或暂停菜单检查更新。已经取得的水�
 
 使用 `node tools/build.mjs station` 生成供开发者测试的 `dist/梦隙之书-第二关试玩.html`。它从潮汐车站开始，用独立的浏览器存档保存进度。使用 `npm run build:tour` 可生成本地 `dist/梦隙之书-全关卡试玩.html`，直接进入 13 个地点，进度与正常游戏隔离。正式发行版保留主线解锁限制。
 
-- `npm test` 验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑，包含六幕回忆的交互和关卡重玩测试。
-- `npm run test:browser` 验证实际场景、键鼠流程和通关路径。随后运行 `node tools/tunnel-test.mjs --compact --lock` 可以补测小窗口鼠标锁定模式。`npm run test:updates` 验证两种窗口尺寸下的更新界面。
+- `npm test` 检查猫站长夜班每种可达局面是否都有解，验证谜题、任务门槛、存档、碰撞、鼠标和更新发布逻辑，包含六幕回忆的交互和关卡重玩测试。
+- `npm run test:browser` 验证实际场景、键鼠流程和通关路径。给 `tools/forest-test.mjs`、`tools/tunnel-test.mjs`、`tools/ocean-test.mjs` 加上 `--compact --lock` 参数，可以用 Node 逐一补测小窗口锁鼠模式和替代解法。`npm run test:updates` 验证两种窗口尺寸下的更新界面。
 - `npm run pack:win` 构建 Windows 发行文件与校验清单，输出在 `dist`。使用 Electron 45.5.0 官方 win32-x64 ZIP 和 NSIS。可以将 `REVERIE_ELECTRON_ZIP` 指向官方归档，将 `MAKENSIS` 指向 makensis.exe。打包脚本也会查找本机缓存。
 - `node tools/installer-test.mjs` 测试安装目录规则。两个 EXE 都可带 `--reverie-check` 参数在临时目录验证游戏启动及全屏切换。
 
@@ -87,8 +88,8 @@ v0.1.5 玩家可在标题画面或暂停菜单检查更新。已经取得的水�
 ## 项目结构
 
 - `src/forest-quests.js`、`src/station-quests.js` 和 `src/sea-world.js` 组织区域机关。`src/grove-progress.js`、`src/platform-progress.js` 和 `src/sea-progress.js` 负责进度校验和旧存档衔接。
-- `src/paper-voyage.js` 承载书页冒险。`src/royal-bell.js`、`src/station-memory.js` 与 `src/deep-station.js` 负责第三关结尾。
-
+- `src/night-progress.js` 处理猫站长对各种声音的反应，`src/compare-pictures.js` 处理两幅证词的比对。分级提示由 `src/clues.js` 和各区域脚本管理。
+- `src/borrowed-word.js` 与 `src/paper-voyage.js` 承载书页冒险。`src/royal-bell.js`、`src/palace-window.js`、`src/station-memory.js` 与 `src/deep-station.js` 负责第三关结尾。
 - `src/story.js` 与 `src/main.js` 负责主线进度和存档。`src/explore.js` 与 `src/mouse-look.js` 负责移动、碰撞与鼠标。
 - `src/cloud-garden.js`、`src/wishing-spring.js` 负责花庭与喷泉。`src/keeper.js`、`src/forest-rites.js`、`src/seals.js` 负责栗羽、对话和谜题。
 - `src/station-rift.js`、`src/tide-events.js` 负责车站和入场演出。`src/time-tunnel.js`、`src/atlantis.js` 负责新场景。`src/dossiers.js` 定义谜题规则，`src/archive.js`、`src/memory-art.js` 和 `src/memory-gestures.js` 负责交互插画与手势。`src/chapters.js` 管理关卡足迹和重玩起点。

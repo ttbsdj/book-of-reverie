@@ -27,7 +27,7 @@ export const cases=[
     lead:'信封上只写着「寄到车窗外，光束出发的地方」。该盖哪枚邮戳？',
     steps:[
       ['glass','你擦开水汽。一束光掠过帆船和石桥，来处终于看清了。','擦一擦起雾的车窗，看看光从哪里来。'],
-      ['tower','灯塔的印记落在信封上。信纸自己折成了海鸥。','光照着船，发出光的却在岸上。']
+      ['tower','灯塔的印记落在信封上。窗台下滑出一张女孩的画。','光照着船，发出光的却在岸上。']
     ],
     look:{
       tower:'灯塔邮戳。先看清窗外，别让信寄错了地方。',
@@ -42,7 +42,7 @@ export const cases=[
     lead:'女孩忘了箱子的颜色，只记得爸爸亲手补过它。她递来一张旧行李牌。',
     steps:[
       ['tag','牌背画着月牙。女孩说，箱盖裂开过，爸爸用白线缝了起来。','先把行李牌翻过来。'],
-      ['blue','白线缝过箱盖，搭扣上也是月牙。女孩从里面取出一张旧唱片。','月牙和白线都要对得上。']
+      ['blue','白线缝过箱盖，搭扣上也是月牙。里面有唱片，还有乘务员画的素描。','月牙和白线都要对得上。']
     ],
     look:{
       tag:'牌背是弯月。女孩记得箱盖上有一排白色的针脚。',
@@ -88,22 +88,44 @@ export const cases=[
   {
     name:'再等一等',digit:9,
     lead:'女孩喊着「爸爸还没上车！」',
-    opening:'站台掠过车窗，守灯人一直在追。面板上的红色按钮不见了。',
+    opening:'魔法书说列车已经开走了。汽笛倒是响了，灯塔怎么还挨着窗上那道划痕？',
     steps:[
-      ['stop','红灯亮起，列车停了。守灯人跑到了紧闭的车门前。','仔细看魔法书说的话，红色的「停」字很像丢失的按钮。'],
+      ['curtain','帘子后面露出一只瓶子。那道震纹好像是从瓶口传来的。','行李架上的帘子刚才抖了一下，试着把帘子拖到右边。'],
+      ['cork','瓶塞咔哒一响，汽笛消失了。咚，咚。另一种声音从窗上传来。','按住声音瓶的软木塞，封住假汽笛。'],
+      ['print','守灯人就在窗外。他没追过来，车一直没动。红灯却被人挖掉了一个字。','沿着震纹擦开带有掌印的玻璃。'],
+      ['stop','红灯亮起，发车程序中止。守灯人站在门外。','仔细看魔法书说的话，红色的「停」字很像丢失的按钮。'],
       ['door','门开了。守灯人抱起跑来的小猫，女孩扑进他怀里。','他已经赶到门外，替他开门吧。'],
       ['go','绿灯亮了，车门合拢。窗外的星星一颗接一颗沉入海中。','大家都到齐了，给列车发出通行信号。']
     ],
     look:{
-      door:'列车还在走，门把手被安全锁扣住了。',
+      curtain:'天鹅绒的下摆挂着一圈小铜坠。',cork:'汽笛声来自这个瓶口。',print:'雾里有一只手的轮廓。',towerMark:'不管响起几声汽笛，塔尖都紧贴着那道划痕。',
+      door:'车门锁着。发车的汽笛响了，怎么没有车轮声？',
       go:'现在发车就接不到守灯人了。',
-      stop:'列车已停稳，站台和车门正好对齐。',
-      keeper:'他追着列车跑。魔法书说话时，有个字在发红。'
+      stop:'魔法书把这个字抓得很牢。「先证明我说错了！」',
+      keeper:'守灯人把手按在玻璃上。魔法书说话时，有个字在发红。'
     },
     end:'守灯人在最后一张票上打了孔。「谢谢你。去看海底的灯吧，那是我们一起点亮的。」'
   }
 ];
 
+export const isDrawing=i=>i===1||i===2;
+export const paired=(s,i)=>isDrawing(i)&&!!(s.memories&(1<<(3-i)));
+export const validProof=(s,p)=>s.area==='tunnel'&&s.blessed&&p&&paired(s,p.i)&&!(s.memories&(1<<p.i))
+  &&Number.isInteger(p.step)&&p.step>=0&&p.step<=3;
+export function proofStep(s,a){
+  const p=s.proof;
+  if(!p)return s;
+  if(a==='liftEnvelope'&&p.step===3){
+    const {proof,...rest}=s;
+    return {...rest,memories:s.memories|(1<<p.i)};
+  }
+  const update=step=>({...s,proof:{...p,step}});
+  if(a==='turnGlass'&&p.step<2)return update(1-p.step);
+  if(a==='matchGlass'&&p.step===1)return update(2);
+  if(a==='slideGlass'&&p.step===2)return update(3);
+  if(a==='resetGlass')return update(0);
+  return s;
+}
 export const vaultCode=cases.map(c=>c.digit).join('');
 export const knownDigits=s=>cases.map((c,i)=>s.memories&(1<<i)?c.digit:'·');
 export const countMemories=s=>cases.filter((_,i)=>s.memories&(1<<i)).length;

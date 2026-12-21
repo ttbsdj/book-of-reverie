@@ -11,7 +11,7 @@ const oldSave={
 };
 const answers=[
   ['scarf','basket','cat'],['glass','tower'],['tag','blue'],
-  ['window','match','lamp','mirror'],['shell','needle'],['stop','door','go']
+  ['window','match','lamp','mirror'],['shell','needle'],['curtain','cork','print','stop','door','go']
 ];
 const compact=process.argv.includes('--compact');
 const locked=process.argv.includes('--lock');
@@ -99,8 +99,15 @@ async function solve(i){
     assert.equal(await p.textContent('#archiveNote'),cases[i].look.door);
     assert.equal((await status()).memories,0);
     await p.click('#archive [data-archive=hint]');
+    const detail=await p.textContent('#archiveNote');
+    assert.notEqual(detail,cases[i].steps[0][2]);
+    await p.keyboard.press('h');
+    assert.notEqual(await p.textContent('#archiveNote'),detail);
+    assert.notEqual(await p.textContent('#archiveNote'),cases[i].steps[0][2]);
+    await p.keyboard.press('h');
     assert.equal(await p.textContent('#archiveNote'),cases[i].steps[0][2]);
     await obj('stop').click();
+    assert.match(await p.innerText('#archiveNote'),/证明/);
     await p.click('#archive [data-archive=reset]');
   }
   if(!compact&&i===5){
@@ -108,19 +115,39 @@ async function solve(i){
     assert.equal(await obj('stop').count(),1);
   }
   for(const id of answers[i]){
-    if(!compact&&id==='scarf')await drag(id,.73,.68);
+    if(!compact&&id==='curtain')await drag(id,.948,.2);
+    else if(!compact&&id==='print')await drag(id,.639,.587);
+    else if(!compact&&id==='scarf')await drag(id,.73,.68);
     else if(!compact&&id==='basket')continue;
     else if(!compact&&id==='glass')await drag(id,.24,.28);
     else if(!compact&&id==='shell')await drag(id,.22,.57);
     else if(!compact&&id==='stop')await drag(id,.17,.22);
     else if(!compact&&id==='tag')await obj(id).press('Enter');
     else await obj(id).click();
-    if(id==='glass')await shot('wiped');
+    if(['glass','cork','curtain','print'].includes(id))await shot('wiped-'+id);
     if(id==='window'){
       await p.keyboard.press('Escape');await aim('memory3');await click();
       await p.waitForSelector('#instrument');
       assert.equal(await p.textContent('#archiveNote'),cases[i].steps[0][1]);
     }
+  }
+  if((await status()).proof?.i===i){
+    assert.equal((await status()).memories,before.memories);
+    const slide=async dx=>{
+      const pane=p.locator('[data-proof=pane]'),r=await pane.boundingBox();
+      await p.mouse.move(r.x+.56*r.width,r.y+.6*r.height);await p.mouse.down();
+      await p.mouse.move(r.x+r.width*(.56+dx),r.y+.59*r.height,{steps:14});await p.mouse.up();
+    };
+    await shot('drawings');await slide(-1.1);assert.equal((await status()).proof.step,0);
+    await p.click('[data-archive="flip"]');await slide(-1.1);assert.equal((await status()).proof.step,2);
+    await shot('compare');await actionReenter();
+    async function actionReenter(){
+      await p.keyboard.press('Escape');await aim('memory'+i);await click();await p.waitForSelector('[data-proof=pane]');
+      assert.equal((await status()).proof.step,2);
+    }
+    if(compact)await p.keyboard.press('ArrowRight');else await slide(.61);
+    await shot('proof');await p.click('[data-proof=shadow]');assert.equal((await status()).memories,before.memories);
+    await p.click('[data-proof=letter]');assert.equal((await status()).proof,undefined);
   }
   await shot('solved-'+(i+1));
   assert.ok(await p.evaluate(()=>{

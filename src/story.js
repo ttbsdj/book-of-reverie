@@ -1,7 +1,7 @@
 import {groveStep,validGrove} from './grove-progress.js';
 import {platformGoal,platformStep,validPlatform} from './platform-progress.js';
 import {sea,seaStep,seaGoal,validSea} from './sea-progress.js';
-import {correct,countMemories,vaultCode} from './dossiers.js';
+import {correct,countMemories,vaultCode,paired,proofStep,validProof} from './dossiers.js';
 // Give ordinary objects a matching impression, never a quest flag. The
 // player is free to enter the garden without examining any of them.
 export const score=[
@@ -123,6 +123,7 @@ export function restore(raw) {
     if((rift&&!ticket)||(deep&&!rift)||(blessed&&!deep)||((memories||depth)&&!blessed))return null;
     if((vault&&memories!==63)||(s.area==='ocean'&&!vault))return null;
     const extra={};
+    if(s.proof!==undefined){if(!validProof(s,s.proof))return null;extra.proof={...s.proof};}
     if(s.grove!==undefined){if(!validGrove(s))return null;extra.grove={...s.grove};}
     if(s.platform!==undefined){if(!validPlatform(s))return null;extra.platform={...s.platform};}
     if(s.sea!==undefined){if(!validSea(s))return null;extra.sea={...s.sea};}
@@ -174,9 +175,15 @@ export function step(s, action) {
   if(s.area==='tunnel'){
     if(action==='bless'&&!s.blessed)return {...s,blessed:true,depth:4};
     if(!s.blessed)return s;
+    if(s.proof){
+      const changed=proofStep(s,action);if(changed!==s)return changed;
+    }
     if(action?.type==='recall'&&Number.isInteger(action.i)&&action.i>=0&&action.i<6){
       const bit=1<<action.i;
-      if(!(s.memories&bit)&&correct(action.i,action.answer))return {...s,memories:s.memories|bit};
+      if(!(s.memories&bit)&&correct(action.i,action.answer)){
+        if(paired(s,action.i))return s.proof?s:{...s,proof:{i:action.i,step:0}};
+        return {...s,memories:s.memories|bit};
+      }
     }
     if(action?.type==='dial'&&!s.vault&&s.memories===63&&s.depth>=68&&action.code===vaultCode)return {...s,vault:true};
     if(action==='cross'&&s.vault)return {...s,area:'ocean',depth:72};

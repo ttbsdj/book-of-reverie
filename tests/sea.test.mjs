@@ -10,11 +10,12 @@ const start=step(oldOcean,'takeShell');
 const go=k=>route('court',k),back=k=>route(k,'court');
 const air=id=>({type:'air',id}),fishWord=i=>({type:'fishWord',i}),jelly=i=>({type:'jelly',i});
 const write=i=>[fishWord(i),'write'];
+const page=[{type:'moveNot',to:1},'pressNot',{type:'moveNot',to:2},'testSail','farShore'];
 const paths={
-  garden:[air('nursery'),...[1,2,0].flatMap(i=>[jelly(i),'moor']),air('nursery'),'lift','wakeTower'],
-  library:[...write(0),...write(3),...write(1),air('stacks'),...write(2),'bookmark',air('stacks'),...write(4),'farShore'],
-  ship:['readLog','freeBall',air('stern'),air('bow'),'weigh',air('cabin'),'captain'],
-  mirror:['takePearl','throughGlass','together']
+  garden:[air('nursery'),...[1,0].flatMap(i=>[jelly(i),'moor']),jelly(2),'nestJelly',air('nursery'),'freeJelly','lift','wakeTower'],
+  library:[...write(0),...write(3),...write(1),air('stacks'),...write(2),'bookmark',air('stacks'),...write(4),...page],
+  ship:['readLog','freeBall',air('stern'),air('bow'),'weigh',air('cabin'),'untie','unlatch',air('cabin'),'captain'],
+  mirror:['takePearl','throughGlass','together',{type:'mime',at:2},'replayHand']
 };
 const loop=k=>[go(k),...paths[k],back(k)];
 function play(s,...events){
@@ -50,9 +51,12 @@ test('a jelly needs a drained garden and a free cradle, all three need water to 
   refuse(s,jelly(1),jelly(8),'moor','lift','wakeTower');
   s=play(s,air('nursery'),jelly(1));
   refuse(s,jelly(0),'lift','wakeTower',air('bow'));
-  s=play(s,'moor',jelly(2),'moor',jelly(0),'moor');
+  s=play(s,'moor',jelly(2));refuse(s,'moor','freeJelly');
+  s=play(s,'dropJelly',jelly(2),'nestJelly');refuse(s,jelly(2),'freeJelly');
+  s=play(s,jelly(0),'moor');
   refuse(s,jelly(1),'moor','lift','wakeTower');
-  s=play(s,air('nursery'),'lift','wakeTower');
+  s=play(s,air('nursery'));refuse(s,'lift');
+  s=play(s,'freeJelly','lift','wakeTower');
   assert.ok(cleared(sea(s)));assert.equal(seaGoal(s)[0],'to_court');
   refuse(s,'lift','wakeTower',air('nursery'));
 });
@@ -64,7 +68,9 @@ test('the library responds to all five substitutions, and to air returning to th
   s=play(s,air('stacks'),...write(4));
   assert.equal(sea(s).story,9);refuse(s,'farShore');
   s=play(s,...write(1));refuse(s,fishWord(2));
-  s=play(s,air('stacks'),...write(2),'bookmark',...write(4),'farShore');
+  s=play(s,air('stacks'),...write(2),'bookmark',...write(4));refuse(s,'farShore','testSail');
+  s=play(s,{type:'moveNot',to:2},'pressNot');refuse(s,'testSail');
+  s=play(s,{type:'moveNot',to:1},'testSail','farShore');
   assert.equal(sea(s).story,15);assert.ok(cleared(sea(s)));
   refuse(s,fishWord(0),'write','farShore');
   const after=play(start,go('library'),air('stacks'),...write(0),...write(3),back('library'));
@@ -78,6 +84,8 @@ test('an unwedged ball needs a real slope and the captain needs a dry cabin',()=
   s=play(s,air('stern'),'weigh',air('cabin'));
   refuse(s,'captain');
   s=play(s,'readLog',air('cabin'));refuse(s,'captain');
+  s=play(s,air('cabin'),'unlatch',air('cabin'));refuse(s,'captain','untie');
+  s=play(s,air('cabin'),'untie');refuse(s,'captain');
   s=play(s,air('cabin'),'captain');
   assert.equal(sea(s).seals,4);
 });
@@ -86,6 +94,8 @@ test('the mirror receives exactly one pearl before the two levers can join',()=>
   refuse(s,'throughGlass','together','greatBell');
   s=play(s,'takePearl');refuse(s,'takePearl','together');
   s=play(s,'throughGlass',back('mirror'),go('mirror'),'together');
+  refuse(s,'replayHand','together');s=play(s,{type:'mime',at:1});refuse(s,'replayHand');
+  s=play(s,{type:'mime',at:2},back('mirror'),go('mirror'),'replayHand');
   assert.equal(sea(s).pearl,3);
   refuse(s,'takePearl','throughGlass','together');
 });
@@ -101,7 +111,9 @@ test('all 24 trial orders lead to the same ending and permit returning from the 
     assert.equal(seaGoal(s)[0],'to_palace');
     s=play(s,go('palace'));
     refuse(s,'greatBell',route('palace','depth'));
-    s=play(s,'warn','greatBell',route('palace','depth'));
+    s=play(s,'warn');refuse(s,'wipeGlass','beckon','greatBell');
+    s=play(s,'tideLink','wipeGlass');refuse(s,'greatBell');
+    s=play(s,'beckon','greatBell',route('palace','depth'));
     assert.equal(AREAS.ocean.complete(s),false);
     s=play(s,'depart');refuse(s,'depart');
     assert.ok(AREAS.ocean.complete(s));
@@ -119,4 +131,18 @@ test('bad nested saves are rejected and the sea cannot be unlocked from other ar
   ])assert.equal(revisit({...start,sea:{...sea(start),...patch}}),null,JSON.stringify(patch));
   assert.equal(revisit({...chapterStart('forest'),sea:sea(start)}),null);
   assert.equal(revisit({...start,sea:null}),null);
+});
+test('0.1.6 saves keep all the lights, with progress on parallel districts intact',()=>{
+  const done=play(start,...shrines.flatMap(loop),go('palace'),'warn','tideLink','wipeGlass','beckon','greatBell');
+  const legacy={...done,sea:{...done.sea}};
+  for(const k of ['nest','inkNot','pressed','tale','rope','hatch','drift','echoPair','mime','linked','wiped','called'])delete legacy.sea[k];
+  assert.deepEqual(revisit(legacy),legacy);
+  const after=play(revisit(legacy),route('palace','depth'),'depart');
+  assert.equal(sea(after).seals,15);
+  assert.ok(sea(after).tale&&sea(after).echoPair&&sea(after).drift&&sea(after).called);
+  const drift=play(start,go('garden'),air('nursery'),jelly(2),'nestJelly',back('garden'),...loop('mirror'),go('garden'));
+  assert.equal(sea(drift).nest,2);
+  assert.equal(sea(play(drift,'freeJelly')).jellies,4);
+  for(const extra of [{nest:1},{inkNot:2},{pressed:2},{mime:1},{drift:true},{called:true},{linked:true}])
+    assert.equal(revisit({...start,sea:{...sea(start),...extra}}),null);
 });

@@ -150,7 +150,7 @@ export class Interface {
   goal(s){
     const a=AREAS[s.area];put('areaNum',a.number);put('areaName',s.area==='ocean'?districts[sea(s).zone]:a.name);
     hide('senseTip',!['station','ocean'].includes(s.area)&&(s.area!=='forest'||!s.feather||s.shards===31));
-    $('senseTip').lastChild.textContent=s.area==='forest'?'感应水晶':'听提示';
+    $('senseTip').lastChild.textContent='分层提示';
     hide('timeGauge',s.area!=='tunnel');
     hide('seaKit',s.area!=='ocean');
     if(s.area==='ocean'){

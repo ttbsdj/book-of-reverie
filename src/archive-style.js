@@ -49,6 +49,10 @@ body.in-archive #hud{visibility:hidden}
 #instrument{position:relative;isolation:isolate;aspect-ratio:5/2;box-shadow:0 0 0 1px #e6b3659c,0 0 0 .28em #070f1f70;background:#142136}
 #instrument svg{width:100%;height:100%;display:block;pointer-events:none}
 #archive #instrument button{position:absolute;border:0;background:transparent;padding:0;outline-offset:1px}
+#archive #instrument [data-proof]{touch-action:none;cursor:grab}
+#archive #instrument button[data-proof]:after{display:none}
+#archive #instrument [data-proof=paper]{cursor:help}
+#archive #instrument [data-proof]:active{cursor:grabbing}
 #archive #instrument button:after{content:"";position:absolute;width:.48em;height:.48em;top:12%;right:14%;border-radius:50%;background:#fffbd6;box-shadow:0 0 .2em .12em #ffb350,0 0 0 .3em #31253c6e;animation:memGlimmer 2.7s ease-in-out infinite}
 #archive #instrument button span{position:absolute;opacity:0;font-size:.83em;color:#ffe6ac;white-space:nowrap;padding:.18em .69em;bottom:13%;background:#071027de;box-shadow:0 0 0 1px #ffdc9690;border-radius:1em;transition:opacity .15s}
 #archive #instrument button:is(:hover,:focus-visible){background:radial-gradient(ellipse,#ffe19a33,transparent 72%);z-index:2}
@@ -61,8 +65,14 @@ body.in-archive #hud{visibility:hidden}
 #archive #instrument button.carrying span{opacity:0}
 #archive button.carrying{cursor:grabbing;opacity:.25}
 #archive #instrument button[data-object=window][aria-label="漏风的窗"]:after{content:"×";font-size:1.39em;width:1.4em;height:1.4em;color:#58322c;line-height:1.35;background:#f9dcab;border-radius:.18em;box-shadow:0 0 0 .14em #432d34;animation:none;top:2%;right:0}
+#archive #instrument button:is([data-object=curtain],[data-object=print],[data-object=cork],[data-object=towerMark]):after{display:none}
+#archive #instrument [data-object=curtain],#archive #instrument [data-object=print]{touch-action:none;cursor:grab}
+.ac-knock{animation:acTap 1.92s ease-in-out infinite}
+.ac-rattle{animation:acTremor 1.92s infinite}
+@keyframes acTap{0%,26%,56%{opacity:1}18%,44%,100%{opacity:.22}}
+@keyframes acTremor{0%,26%,100%{transform:translateX(0)}4%,13%{transform:translateX(4px)}9%,18%{transform:translateX(-3px)}}
 @keyframes memGlimmer{0%,100%{opacity:.67}50%{opacity:1;transform:scale(1.27)}}
-@media(prefers-reduced-motion:reduce){#archive #instrument button:after{animation:none}}
+@media(prefers-reduced-motion:reduce){#archive #instrument button:after,.ac-knock,.ac-rattle{animation:none}}
 #archive .ac-small{width:min(28.6em,100%);padding:2.08em;text-align:center}
 .ac-seal{display:grid;place-items:center;width:2.24em;aspect-ratio:1;border-radius:50%;margin:.48em auto;border:3px double #f7da8c;background:radial-gradient(circle,#246165,#08192b);font:2.68em Georgia;color:var(--gold);box-shadow:0 0 1.35em #77fff626,inset 0 0 .46em #70f8ea41}
 .ac-discs,#dialRead{display:flex;justify-content:center;gap:.53em;margin:1.15em 0}

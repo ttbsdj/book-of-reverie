@@ -5,6 +5,7 @@ import {gameLine,note,inscription,marker} from './scenery.js';
 import {sea,cleared} from './sea-progress.js';
 import {passage,fire,aqua,lagoon,indigo,porcelain} from './sea-world.js';
 import {range,damp,clamp} from './motion.js';
+import {gesture} from './gestures.js';
 import {traveler} from './travelers.js';
 import {hand,click} from './quest.js';
 
@@ -55,6 +56,129 @@ function silverGlass(q){
   }
   q.exits.push(()=>target.dispose());
 }
+// Three worn panels, but only one handle on the far side. The brass
+// control by the central mirror explicitly plays the last gesture.
+function finalLever(q,twin,shadow,handMotion){
+  const w=q.w;
+  const stage=group(w.scene);
+  const wall=group(stage);
+  const slots=[-4.754,-3.389,-2.024],badges=[];
+  const z=-8.443;
+  for(const [i,x] of slots.entries()){
+    for(const sign of [1,-1]){
+      const panel=group(wall,sign*x,0,z);
+      box(panel,'marine',0,1.521,0,1.365,3.083,.26,.05);
+      box(panel,'antique',0,1.571,.141,1.214,2.661,.054,.097);
+      box(panel,'#216169',0,1.587,.166,1.084,2.56,.063,.074);
+      ring(panel,'gold',0,1.535,.219,.432,.015);
+      ring(panel,'antique',0,1.535,.207,.372,.019);
+      star(panel,'gold',0,2.499,.216,.144,.426,4+i,.014);
+      for(const s of [-1,1])ball(panel,'gold',s*.549,.31,.176,.037);
+      if(i===1&&sign===1){
+        const plate=group(panel,.017,1.506,.218);
+        ball(plate,'#ac9565',0,-.035,0,.139,.16,.014);
+        for(let j=0;j<4;j++)ball(plate,'#ae986d',(j-1.5)*.055,.109,.002,.024,.11-abs(1.3-j)*.016,.014);
+        ball(plate,'#af9968',-.143,.028,.002,.037,.091,.015).rotation.z=.533;
+        for(let j=0;j<13;j++){
+          const at=.207*sin(j*3.714);
+          const y=sin(j*2.07)*.154;
+          bar(plate,'#d8bf84',[at,y,.021],[at-.056,y-.14,.02],.004,.001);
+        }
+      }else if(i!==1)ring(panel,'antique',0,1.536,.221,.164,.019);
+    }
+    badges.push(glow(stage,x,1.536,z+.268,.961,'#ffd882',0,'twinkle'));
+  }
+  w.solid(-3.389,z,4.101,.231);
+  const gear=group(wall,-1.046,.035,-6.526);
+  lathe(gear,lagoon,0,0,0,[[.48,0],[.404,.221],[.196,.671],[.342,1.033],[.388,1.188],[0,1.188]],24);
+  ring(gear,'gold',0,1.18,0,.36,.03,PI/2);
+  inscription(gear,'再 演',0,.898,.345,.647,.237);
+  w.circle(-1.046,-6.526,.334);
+  const lever=(x,y,z)=>{
+    const barRoot=group(stage,x,y,z);
+    ball(barRoot,'polished',0,0,0,.115);
+    bar(barRoot,'gold',[0,0,0],[0,.546,.227],.053,.036);
+    cyl(barRoot,'cherry',0,.554,.227,.082,.533).rotation.z=PI/2;
+    for(const sign of [-1,1])ball(barRoot,fire,sign*.263,.553,.227,.087);
+    return barRoot;
+  };
+  const real=lever(-1.046,1.229,-6.526),other=lever(3.389,1.144,z+.277);
+  const gleam=glow(stage,3.389,1.68,z+.487,1.71,'#f8dd8c',.41);
+  batch(wall);noCast(stage);
+  let replay=-99,playing=0,settled=false,watch=null;
+  const shot=V();
+  // A brief view over the handle. Moving the mouse or walking gives
+  // control back immediately. Reduced motion keeps the original view.
+  q.beforeAim=g=>{
+    if(!watch)return;
+    const p=g.pilot,c=g.cam,age=g.time-replay;
+    if(Math.abs(p.yaw-watch.yaw)+Math.abs(p.pitch-watch.pitch)>.057||p.pos.distanceTo(watch.pos)>.18)watch.cancel??=age;
+    const fade=watch.cancel===undefined?1:1-range(age,watch.cancel,watch.cancel+.228);
+    const u=range(age,.074,.917)*(1-range(age,2.166,2.837))*fade;
+    const base=c.quaternion.clone();
+    c.position.y+=u*Math.max(0,2.087-c.position.y);
+    c.lookAt(shot.set(-slots[playing-1],1.302,z+.755));
+    c.quaternion.slerp(base,1-u);
+    c.fov=66-u*31;c.updateProjectionMatrix();
+    if(age>=2.837||fade===0)watch=null;
+  };
+  const enabled=s=>sea(s).echoPair&&!cleared(sea(s))&&(!playing||settled);
+  for(const [i,x] of slots.entries()){
+    const id=i===1?'lastEcho':'echoWall'+i;
+    q.labels.set(id,'铜面');
+    q.bind(id,[x,1.545,z+.209],[1.279,2.791,.411,2.748],hand('铜面'),g=>{
+      if(g.time-replay<2.403)return;
+      g.change({type:'mime',at:i+1});handMotion(g.time,'pull');
+      g.audio.play('petal');note(g,'我的手拉了个空。镜面上留下了一点涟漪。',2.74);
+    },enabled);
+    q.both(id);
+  }
+  q.bind('replayGrip',[-1.046,1.336,-6.526],[.846,1.868,.854,2.883],click('「再演」的把手'),g=>{
+    const a=sea(g.state);
+    if(g.time-replay<2.403)return;
+    if(!a.mime)return gameLine(g,'镜面题字','只记得最后一个动作。金色的把手在另一侧，自己这边只有光滑的铜面。');
+    g.audio.play('punch');replay=g.time;playing=a.mime;settled=false;
+    const p=g.pilot;
+    shot.set(-slots[playing-1],1.302,z+.755).sub(g.cam.position).normalize();
+    watch=g.opts.motion&&p.ray.direction.dot(shot)>.33?{cam:g.cam,pitch:p.pitch,yaw:p.yaw,pos:p.pos.clone()}:null;
+  },enabled);
+  q.labels.set('replayGrip','再演');
+  q.exits.push(()=>{if(watch){watch.cam.fov=66;watch.cam.updateProjectionMatrix();watch=null;}});
+  q.resets.push(()=>{replay=-99;playing=0;settled=false;watch=null;});
+  q.frames.push((g,dt)=>{
+    const a=sea(g.state),t=g.time;
+    if(!a.echoPair)return;
+    const age=t-replay,show=playing&&age<2.753;
+    const reach=range(age,.867,1.379)*(1-range(age,1.996,2.664));
+    const pull=range(age,1.416,1.991);
+    const ok=playing===2;
+    badges.forEach((b,i)=>b.material.opacity=a.mime===i+1?.43+.159*sin(t*3):.031);
+    gleam.material.opacity=.226+.12*sin(t*2.3);
+    real.rotation.x=damp(real.rotation.x,cleared(a)||show?.973:-.512,8,dt);
+    other.rotation.x=cleared(a)?.902:-.194+(show&&ok?1.103*pull:0);
+    if(!show)return;
+    const b=twin.root;
+    // Match the animated hand to the grip throughout the lever arc.
+    const arm=2.408-pull*1.017,theta=-.194+pull*1.103;
+    const gripY=1.144+.554*cos(theta)-.227*sin(theta);
+    const gripZ=z+.277+.554*sin(theta)+.227*cos(theta);
+    const dest=V(-slots[playing-1]-.271,gripY-1.229+.475*cos(arm)-.024*sin(arm),gripZ+.475*sin(arm)+.024*cos(arm));
+    b.position.lerp(dest,range(age,0,.877));b.rotation.y=PI;
+    b.rotation.z=0;twin.head.rotation.x=.059;twin.arms[0].rotation.z=0;
+    shadow.position.set(b.position.x,.044,b.position.z);
+    twin.pose(t,{reach:reach*arm/1.36,step:sin(t*8.03)*(1-reach)});
+    if(age>.74&&age<2.046)gleam.material.opacity=.431+.215*sin(t*7.5);
+    if(age>2.04&&!settled){
+      settled=true;
+      if(g.change('replayHand')){
+        g.audio.play('forge');gameLine(g,'回声之灯','我拉下空气，他握住了真正的把手。镜中人笑了，抬起手向我挥了挥。',5.6);
+      }else{
+        g.audio.play('lock');gameLine(g,'镜中的我','他的手也扑了个空。要是站在另一块铜面前……');
+      }
+    }
+  });
+}
+
 export function mirrorHall(q,textures){
   const w=q.w,p=w.statics;
   q.spawn=cam=>{cam.position.set(-3.082,1.62,6.851);cam.lookAt(.15,1.461,3.261);};
@@ -93,6 +217,7 @@ export function mirrorHall(q,textures){
     }
     for(let j=-2;j<=2;j++)marker(p,s*3.817,.026,1.048+j*2.846,.726,'#c3efff');
   }
+  const handMotion=gesture(q);
   const twin=traveler(w.scene,true);
   const shadow=ball(w.scene,lit('#172647',1,{transparent:true,opacity:.474,depthWrite:false}),3,.046,4,.411,.027,.265);
   const socket=group(p,0,1.455,4.46,PI/2);
@@ -114,7 +239,7 @@ export function mirrorHall(q,textures){
   }
   let given=-50,entered=-50,mirrorAt=-50,heldAt=-50,pulled=-50,miss=false,delay=5.2,attempt=0;
   const trace=[];
-  let foresight=-50;
+  let foresight=-50,tapped=-50;
   q.labels.set('westMirror','银镜');
   q.bind('westMirror',[-6.016,2.171,.005],[.119,4.386,18.938,2.393],click('轻触银镜'),g=>{
     const a=sea(g.state);
@@ -128,8 +253,12 @@ export function mirrorHall(q,textures){
   q.bind('glass',[0,1.444,4.46],[.374,1.634,1.586,3.18],s=>sea(s).pearl===1?hand('把珍珠递进镜子'):click('触碰镜面'),g=>{
     if(g.change('throughGlass')){
       given=g.time;g.audio.play('crossing');gameLine(g,'镜中的我','他把珍珠按进把手，朝我比了个手势。明明我什么也没做。',6.216);
-    }else gameLine(g,'镜面题字','我照着你走过的路，再走一遍。你只管走向明天，把刚刚的你留给我。',6.218);
+    }else{
+      tapped=g.time;handMotion(tapped);g.audio.play('hello');
+      gameLine(g,'镜面题字','我照着你走过的路，再走一遍。你只管走向明天，把刚刚的你留给我。',6.218);
+    }
   });
+  q.both('glass');
   const makeLever=(side,z,i)=>{
     const frame=group(p,side*3.813,0,z);
     lathe(frame,indigo,0,0,0,[[.448,0],[.451,.167],[.316,.294],[.261,1.023],[.416,1.127],[.438,1.268],[0,1.268]],16);
@@ -148,6 +277,7 @@ export function mirrorHall(q,textures){
     q.bind(n?'leverB':'leverA',[-3.813,1.331,z],[1.131,1.434,1.068,2.572],click(n?'拉动「此刻」':'拉动「回声」'),g=>{
       const a=sea(g.state);
       if(cleared(a))return gameLine(g,'回声之灯','镜中的人笑了笑，他一直都在等我。');
+      if(a.echoPair)return gameLine(g,'回声','这里的两把铜柄已经落下。长廊尽头，又响起一声轻轻的敲击。');
       if(a.pearl<2)return gameLine(g,'空空的拉杆','镜子另一边的把手缺了一颗珍珠。');
       g.audio.play('punch');
       if(n===0){
@@ -165,7 +295,7 @@ export function mirrorHall(q,textures){
     return ball(w.scene,lit('#6999aa'),-.732,.115,z,.068,.057,.069,7);
   });
   q.resets.push(()=>{
-    given=entered=mirrorAt=heldAt=pulled=foresight=-50;trace.length=0;miss=false;attempt=0;
+    given=entered=mirrorAt=heldAt=pulled=foresight=tapped=-50;trace.length=0;miss=false;attempt=0;
     twin.root.position.set(2.887,0,6.328);
   });
   q.frames.push((g,dt)=>{
@@ -182,7 +312,7 @@ export function mirrorHall(q,textures){
     const h=trace[0],receive=range(t-given,0,.968);
     const handing=a.pearl===2&&t-given<1.413;
     const crossing=a.pearl===2&&t-given>=1.413&&t-given<4.759;
-    const active=a.pearl===2&&t>=mirrorAt&&t<mirrorAt+3.64;
+    const active=a.pearl===2&&!a.echoPair&&t>=mirrorAt&&t<mirrorAt+3.64;
     const byB=hypot(p.x+3.813,p.z-B)<3.01;
     const holding=t-heldAt<7.26&&byB;
     if(!byB)heldAt=-50;
@@ -198,7 +328,7 @@ export function mirrorHall(q,textures){
       active?2.657:crossing?2.302:h.yaw;
     b.rotation.y+=atan2(sin(facing-b.rotation.y),cos(facing-b.rotation.y))*clamp(dt*9.283,0,1);
     shadow.position.set(b.position.x,.054,b.position.z);
-    const reach=active||handing||a.pearl===1||pointing||miss&&a.pearl===2;
+    const reach=(t-tapped>1.2&&t-tapped<2.8)||active||handing||a.pearl===1||pointing||miss&&a.pearl===2&&!a.echoPair;
     twin.pose(t,{wave:cleared(a)?.981:crossing?.37:0,reach:reach?1.137:0,step:crossing?sin(t*8.616):h.step});
     twin.head.rotation.x=pointing?.145:handing||crossing||cleared(a)?.048:-.78*h.pitch;
     if(pointing){twin.head.rotation.z=.193*sin(cue*3.245);twin.arms[0].rotation.z=-.169;}
@@ -212,22 +342,21 @@ export function mirrorHall(q,textures){
     }
     gem.scale.setScalar(a.pearl===1?.163:.895);
     for(const [j,[rod,lamp]] of levers.entries()){
-      const down=cleared(a)||[t-pulled<.776,holding,active,false][j];
+      const down=a.echoPair||[t-pulled<.776,holding,active,false][j];
       rod.rotation.x=damp(rod.rotation.x,down?1.06:-.605,11.594,dt);
       lamp.material.opacity=down?.894:.126;
     }
     ticks.forEach((n,i)=>{
       const f=(t-pulled)/delay;
-      n.material.color.set(cleared(a)||active||f>=0&&f<=1&&i/10<=f?'#ffdc86':'#5689aa').multiplyScalar(1.611);
+      n.material.color.set(a.echoPair||active||f>=0&&f<=1&&i/10<=f?'#ffdc86':'#5689aa').multiplyScalar(1.611);
     });
     if(active&&holding&&g.change('together')){
-      g.audio.play('forge');gameLine(g,'回声之灯','两把铜柄同时落下。他把手贴在了镜子上，掌心和我的一样温暖。',6.011);
-    }else if(a.pearl===2&&attempt&&!miss&&t>=mirrorAt+3.64){
+      g.audio.play('punch');gameLine(g,'合拍','铜柄同时落下。长廊尽头，镜中的人朝一块光滑的墙伸出了手。',5.39);
+    }else if(!a.echoPair&&a.pearl===2&&attempt&&!miss&&t>=mirrorAt+3.64){
       miss=true;gameLine(g,'镜中的我','他重新指向「回声」，然后朝另一支把手挥手。');
     }
   });
-  q.target=(id,a,g)=>id==='leverA'&&g.time-pulled<delay+3.64?'leverB':id;
-  q.clue=(a,n)=>cleared(a)?'回声之灯已经亮了。':a.pearl===0?'先转向左侧，拿起柱子上的珍珠。':
-    a.pearl===1?'走到镜面的圆形缺口前，按 E 试试。':
-    '先拉「回声」，倒影会晚几秒再拉一次。趁这段时间，走去拉另一端的「此刻」，留在它旁边等倒影。';
+  finalLever(q,twin,shadow,handMotion);
+  Object.assign(q.names,{glass:'镜面上的圆环',pearl:'桌上的珍珠'});
+
 }

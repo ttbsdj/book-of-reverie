@@ -16,12 +16,12 @@ export function tourStart(area){
   const air=id=>({type:'air',id});
   const words=ids=>ids.flatMap(i=>[{type:'fishWord',i},'write']);
   const stages={
-    garden:[air('nursery'),...[0,1,2].flatMap(i=>[{type:'jelly',i},'moor']),air('nursery'),'lift','wakeTower'],
-    library:[...words([1]),air('stacks'),...words([2]),'bookmark',air('stacks'),...words([0,3,4]),'farShore'],
-    ship:['readLog','freeBall',air('stern'),air('bow'),'weigh',air('cabin'),'captain'],
-    mirror:['takePearl','throughGlass','together']
+    garden:[air('nursery'),...[0,1].flatMap(i=>[{type:'jelly',i},'moor']),{type:'jelly',i:2},'nestJelly',air('nursery'),'freeJelly','lift','wakeTower'],
+    library:[...words([1]),air('stacks'),...words([2]),'bookmark',air('stacks'),...words([0,3,4]),{type:'moveNot',to:1},'pressNot',{type:'moveNot',to:2},'testSail','farShore'],
+    ship:['readLog','freeBall',air('stern'),air('bow'),'weigh',air('cabin'),'untie','unlatch',air('cabin'),'captain'],
+    mirror:['takePearl','throughGlass','together',{type:'mime',at:2},'replayHand']
   };
   const court=shrines.flatMap(k=>[route('court',k),...stages[k],route(k,'court')]).reduce(step,s);
   const palace=step(court,route('court','palace'));
-  return zone==='depth'?['warn','greatBell',route('palace',zone)].reduce(step,palace):palace;
+  return zone==='depth'?['warn','tideLink','wipeGlass','beckon','greatBell',route('palace',zone)].reduce(step,palace):palace;
 }

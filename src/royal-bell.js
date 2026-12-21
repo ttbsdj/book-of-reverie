@@ -5,6 +5,7 @@ import {gameLine,inscription} from './scenery.js';
 import {click} from './quest.js';
 import {sea} from './sea-progress.js';
 import {passage,fire,aqua,indigo,lagoon} from './sea-world.js';
+import {palaceWindow} from './palace-window.js';
 import {stationMemory} from './station-memory.js';
 
 const {sin,cos,exp}=Math;
@@ -176,21 +177,46 @@ export function royalHall(q,textures){
     }
   };
   const chime=belfry(w,textures),door=palaceDoor(q,textures),memory=stationMemory(q);
+  const ready=palaceWindow(q,memory);
   const end=15.56;
   function pose(t,move){
     chime(t,move);door(range(t,11.84,14.582));memory.set(t,!move);
   }
-  q.resets.push(s=>pose(sea(s).rang?end:0,false));
+  let tap=-20;
+  const dust=group(w.scene);
+  for(let i=0;i<56;i++){
+    const a=i*2.397,r=.717+sin(i*.617)*.461;
+    ball(dust,i%3?fire:aqua,r*cos(a),.8*cos(i*2.292),r*sin(a),.015+.009*cos(a));
+  }
+  dust.visible=false;
+  q.resets.push(s=>{tap=-20;dust.visible=false;pose(sea(s).rang?end:0,false);});
+  q.frames.push(g=>{
+    const age=g.time-tap;
+    if(age<0||tap<0)return;
+    const v=range(age,0,2.265);
+    dust.visible=v<1;
+    dust.scale.setScalar(1-v*.987);
+    dust.position.set(0,3.072-2.966*v,-.134);
+    chime(age+.607,g.opts.motion?.36:0);
+    memory.ripple(range(age,.921,1.646)*(1-range(age,2.6,3.611)));
+    if(age>3.971){chime(0,false);tap=-20;}
+  });
   q.bind('greatBell',[0,2.453,-.116],[2.602,3.756,2.601,3.46],
-    s=>click(sea(s).rang?'再听一次回声':sea(s).warned?'敲响黄金钟':'靠近黄金钟'),g=>{
+    s=>click(sea(s).rang?'再听一次回声':sea(s).warned?'敲响黄金钟':'轻敲黄金钟'),g=>{
       if(g.change('warn')){
-        g.audio.play('hello');
-        gameLine(g,'魔法书','等等……看穹顶上那个拿着车票的人。我好像知道这里是什么地方了。你先别碰那口钟。',8.661);
+        tap=g.time;g.audio.play('echo',0);
+        gameLine(g,'魔法书','灰都掉下来了……等等，穹顶上那个拿着票的人，怎么看着这么眼熟？',6.156);
         return;
       }
-      if(sea(g.state).rang||g.change('greatBell'))g.events.start('resonance');
+      const a=sea(g.state);
+      if(!ready(g)&&!a.rang){
+        g.audio.play('echo',0);
+        return gameLine(g,'黄金钟',a.called?'车票沙沙作响。他还在向门边走。':a.linked?'远处传来一声猫叫。那人依然站在原地。':'钟声消失在一截干涸的铜管里，几粒沙子从螺口滑落。');
+      }
+      if(a.rang||g.change('greatBell')){
+        tap=-20;dust.visible=false;g.events.start('resonance');
+      }
     });
-  q.clue=a=>a.rang?'黄金钟的背后，月台的门已经敞开。':'抬头看看。那一夜，车站的乘客正等着一声从海底传来的钟响。';
   const look=V(0,8.825,-5.24),overlook=V(0,6.043,1.079);
   w.resonance={
     start(g){

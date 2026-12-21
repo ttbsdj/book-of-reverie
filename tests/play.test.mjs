@@ -28,7 +28,8 @@ test('the prologue, the five crystals, the key and the treehouse have independen
         if(!(s.unsealed&(1<<i)))assert.equal(step(s,'gem'+i),s);
         // The mill must run before the moon can be taken. Its own
         // crystal can be collected at any time after the repair.
-        const ready=i===4&&!(s.unsealed&1)?unlocks[0].reduce(step,s):s;
+        const ready=i===4&&!(s.unsealed&1)?unlocks[0].reduce(step,s):
+          i===2&&!(s.unsealed&8)?unlocks[3].reduce(step,s):s;
         const marked=unlocks[i].reduce(step,ready);
         assert.ok(marked.unsealed&(1<<i));
         assert.deepEqual(restore(JSON.stringify(marked)),marked);

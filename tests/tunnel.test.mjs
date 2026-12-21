@@ -24,7 +24,7 @@ const floating=step(fall,'bless');
 
 const answers=[
   ['scarf','basket','cat'],['glass','tower'],['tag','blue'],
-  ['window','match','lamp','mirror'],['shell','needle'],['stop','door','go']
+  ['window','match','lamp','mirror'],['shell','needle'],['curtain','cork','print','stop','door','go']
 ];
 const recall=(i,answer=answers[i])=>({type:'recall',i,answer});
 const dial=code=>({type:'dial',code});
@@ -81,6 +81,12 @@ test('solution order never changes the six stamped positions or the route back f
       // Even a player who already knows the code needs all six memories.
       reject({...state,depth:72},dial(vaultCode),'cross');
       state=roundtrip(step({...state,depth:depths[i]+.125},recall(i)));
+      if(state.proof){
+        assert.equal(state.proof.i,i);reject(state,'matchGlass','slideGlass','liftEnvelope',recall(i));
+        assert.equal(knownDigits(state)[i],'·');
+        for(const action of ['turnGlass','matchGlass','slideGlass','liftEnvelope'])state=roundtrip(step(state,action));
+        assert.equal(state.proof,undefined);
+      }
       digits[i]=cases[i].digit;
       assert.deepEqual(knownDigits(state),digits);
       assert.equal(countMemories(state),n+1);

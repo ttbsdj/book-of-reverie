@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {PI,TAU,V,group,mat,lit,mesh,box,ring,ball,cyl,star,glow,tex} from './geometry.js';
+import {PI,TAU,V,group,mat,lit,mesh,box,bar,batch,noCast,ring,ball,cyl,star,glow,tex} from './geometry.js';
 import {grove} from './grove-progress.js';
 import {sites,moonPool,stone} from './woodland.js';
 import {painted,track,inscription,gameLine,note} from './scenery.js';
@@ -48,14 +48,24 @@ export function moonPoolQuest(q){
   mesh(sky,new T.ShapeGeometry(moon,42),lit('#fff5c5',2.77,{side:T.DoubleSide}));
   glow(sky,0,0,0,4.81,'#ffeec7',.65);
   star(sky,lit('#fff8d0',2.87),.47,.196,.095,.143);
+  // The wind briefly masks only the crescent. The brass shutter can
+  // reproduce the effect indefinitely, with no timing check.
+  const bough=group(sky,-1.83,1.47,.241);
+  bar(bough,'#745332',[0,0,0],[0,-1.483,0],.037,.02);
+  const shadeLeaf=group(bough,0,-2.136,0);
+  ball(shadeLeaf,'#49783f',0,0,0,.885,1.21,.038,23);
+  for(let j=-2;j<3;j++)for(const k of [-1,1])
+    bar(shadeLeaf,'#96af54',[0,j*.319+.18,.04],[k*(.736-.054*j*j),j*.319-.251,.04],.017,.007);
+  bar(shadeLeaf,'#b3b957',[0,1.217,.041],[0,-1.105,.041],.031,.008);
+  batch(bough);noCast(bough);
   const atlas=moonFace();
-  const u={env:{value:tex.woodland},t:{value:0},waves:{value:1},disk:{value:1},
+  const u={env:{value:tex.woodland},t:{value:0},waves:{value:1},disk:{value:1},shade:{value:0},eclipse:{value:1},
     moonMap:{value:atlas},foot:{value:new T.Vector2()},splash:{value:0}};
   const water=mesh(w.scene,new T.CircleGeometry(1,86),new T.ShaderMaterial({
     uniforms:u,
     vertexShader:`varying vec3 world; varying vec2 q;
     void main(){q=position.xy;vec4 w=modelMatrix*vec4(position,1.);world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:`uniform float t,waves,disk,splash;uniform vec2 foot;uniform sampler2D env,moonMap;varying vec3 world;varying vec2 q;
+    fragmentShader:`uniform float t,waves,disk,splash,shade,eclipse;uniform vec2 foot;uniform sampler2D env,moonMap;varying vec3 world;varying vec2 q;
     void main(){
       vec2 p=q*vec2(1.,.733);
       float d=length(q-vec2(-.86,.12));
@@ -69,14 +79,26 @@ export function moonPoolQuest(q){
       vec3 lake=mix(vec3(.016,.066,.121),c*vec3(.38,.429,.938),.55);
       vec2 moon=p+vec2(a*1.725,.16+a*1.455);
       float edge=length(moon);
-      float lunar=1.-smoothstep(.205,.211,edge);
+      float face=1.-smoothstep(.205,.211,edge);
+      vec2 still=p+vec2(0.,.16);
+      float other=length(still);
+      float inner=length(still-vec2(.085,-.037));
+      float stone=(1.-smoothstep(.163,.169,inner))*(1.-smoothstep(.205,.211,other));
+      float crescent=smoothstep(.163,.169,length(moon-vec2(.085,-.037)))*face;
+      float lunar=max(stone*disk,crescent*eclipse);
       vec3 atlas=texture2D(moonMap,vec2(.5)+moon/.418).rgb;
       vec3 radiance=vec3(1.,.85,.54);
-      lake+=radiance*disk*(.56*exp(-abs(edge-.205)*14.)+.077*exp(-edge*4.));
-      lake=mix(lake,atlas+vec3(.065,.09,.132)+radiance*smoothstep(.18,.215,edge),lunar*disk);
+      lake+=radiance*.12*exp(-edge*5.)*max(disk,eclipse);
+      lake=mix(lake,atlas+radiance*smoothstep(.175,.215,edge),crescent*eclipse);
+      vec2 facet=still-vec2(.061,-.013);
+      float glint=pow(abs(cos(3.*atan(facet.y,facet.x))),14.);
+      vec3 cut=mix(texture2D(moonMap,vec2(.5)+still/.418).rgb,
+        vec3(.31,.82,1.)+vec3(.3,.19,.12)*cos(facet.y*24.+t)+glint*.43,max(shade,.33*splash));
+      lake=mix(lake,cut+vec3(.1,.18,.26)*smoothstep(.141,.169,inner),stone*disk);
+      lake+=vec3(.37,.94,1.)*disk*shade*(.133+glint*.6)*exp(-other*8.);
       lake+=vec3(.09,.53,.87)*splash*pow(max(0.,cos(wavefront*35.-t*6.7)),9.);
       float stars=sin(216.*p.x+t*.257)*sin(203.*p.y+0.84*sin(151.*p.x+t));
-      lake+=vec3(.65,.86,1.)*smoothstep(.989,1.,stars)*(.46+.4*sin(p.x*61.+p.y*211.+t*1.94))*(1.-lunar*disk);
+      lake+=vec3(.65,.86,1.)*smoothstep(.989,1.,stars)*(.46+.4*sin(p.x*61.+p.y*211.+t*1.94))*(1.-lunar);
       lake+=vec3(.244,.77,1.)*(pow(max(0.,cos(44.*d-t*4.)),14.)*.455*waves+.063)*smoothstep(.166,1.,length(q));
       gl_FragColor=vec4(lake,1.);
       #include <colorspace_fragment>
@@ -106,6 +128,41 @@ export function moonPoolQuest(q){
   inscription(label,'天上只有一轮月亮。',0,.532,.118,1.205,.304,0,{paper:'#393654',ink:'#fff2c4'});
   ring(label,'gold',0,.221,.127,.131,.015,0,0,PI*1.44);
   w.solid(x+1.33,bank+.124,1.19,.323);
+  const mx=x-1.456,mz=bank-.287,my=w.terrain(mx,mz)+1.13;
+  const scope=group(p,mx,my,mz,.817);
+  for(let i=0;i<3;i++){
+    const a=TAU*i/3,foot=[.403*sin(a),-1.214,.403*cos(a)];
+    bar(scope,'walnut',foot,[0,-.408,0],.027,.053);
+    cyl(scope,'antique',foot[0]*.903,-.978,foot[2]*.903,.049,.125);
+  }
+  cyl(scope,'antique',0,-.39,0,.117,.259);
+  for(const i of [-1,1]){
+    bar(scope,'antique',[0,-.431,0],[i*.39,0,0],.036);
+    ball(scope,'gold',i*.39,0,0,.071);
+  }
+  ring(scope,'marine',0,0,0,.38,.057);
+  ring(scope,'polished',0,0,.061,.363,.018);
+  for(let j=0;j<36;j++){
+    const o=group(scope);o.rotation.z=j*TAU/36;
+    box(o,j%12?'#c79958':'#fff6cc',0,.387,.057,j%12?.012:.03,j%12?.048:.089,.019);
+  }
+  const half=mesh(scope,new T.ShapeGeometry(moon,23),lit('#fff1a2',1.96));
+  half.scale.setScalar(.197);
+  const shutter=group(w.scene,mx,my,mz,.817),leaf=group(shutter,0,0,.136);
+  bar(leaf,'polished',[0,.42,0],[0,.127,0],.024);
+  ball(leaf,'marine',0,.112,0,.205,.208,.031);
+  ring(leaf,'gold',0,.112,.027,.202,.013);
+  star(leaf,'gold',0,.112,.037,.102,.44,6,.009);
+  ball(leaf,'gold',0,.445,0,.063);
+  batch(leaf);noCast(leaf);
+  w.circle(mx,mz,.279);
+  q.bind('eclipse',[mx,my,mz],[.989,1.47,.78,2.83],click('观星镜的铜盘'),g=>{
+    if(needFeather(g))return;
+    if(!g.change('shade'))return;
+    const stage=grove(g.state).shade;
+    g.audio.play('rune',stage);
+    if(stage===2)note(g,'透镜暗了下去。湖水深处还亮着一块。');
+  },s=>sealed(s,4));
   const old=w.terrain;
   w.terrain=(a,b)=>{const y=old(a,b);return y+(.718-y)*(1-range(hypot(a-x,b-bank),.566,1.381));};
   const boundary=w.constrain;
@@ -127,7 +184,8 @@ export function moonPoolQuest(q){
   const rest=V(x,1.402,bank-.878),source=V(x,.077,z+.394),handPos=V();
   gem.position.copy(rest);
   track(gemTarget,rest.x,rest.y,rest.z);
-  let scoop=-50,wading=false,lastStep=-50,lifting=false;
+  let scoop=-50,wading=false,lastStep=-50,lifting=false,touch=-50;
+  let turn=0;
   const read=g=>gameLine(g,'月岩','天上只有一轮月亮。石面上有一双浅浅的脚印，正朝着水面。');
   q.bind('lunarStone',[x+1.33,.61,bank+.124],[1.213,1.046,.54,2.8],click('读月岩碑文'),read);
   q.on('gem4',forSeal(4,click('查看月岩')),read,(s,pilot)=>!lifting&&(!sealed(s,4)||hypot(pilot.pos.x-x,pilot.pos.z-bank)>1.21));
@@ -137,12 +195,17 @@ export function moonPoolQuest(q){
     if(!grove(g.state).quiet)return gameLine(g,'水中月','树梢上的月亮缺了一角，水里的却是满月。每当远处有水轮声传来，月影就散了。',6);
     if(wading)return gameLine(g,'月影','脚下刚荡开一圈涟漪，月亮又碎开了。');
     if(d>.758)return gameLine(g,'月影','只差一点。水面朝着那块刻有脚印的圆石倾斜。');
+    if(grove(g.state).shade!==2){
+      touch=g.time;u.foot.value.set(0,-.22);
+      g.audio.play('splash');
+      return gameLine(g,'空空的手心','涟漪把月牙揉碎了。奇怪，里面还有一块光，一动也没动。');
+    }
     if(g.change('scoop')){
       scoop=g.time;lifting=true;g.audio.play('splash');g.audio.play('end');note(g,'月光在手心凝成一颗水晶',3.3);
     }
   },s=>sealed(s,4));
   q.resets.push(s=>{
-    scoop=lastStep=-50;lifting=wading=false;u.splash.value=0;u.waves.value=grove(s).quiet?0:1;
+    scoop=lastStep=touch=-50;turn=grove(s).shade;lifting=wading=false;u.splash.value=0;u.waves.value=grove(s).quiet?0:1;
   });
   q.frames.push(({time:t,state:s,cam,pilot,audio},dt)=>{
     const age=t-scoop,d=range(age,0,1.42);
@@ -152,7 +215,16 @@ export function moonPoolQuest(q){
       u.foot.value.set((pos.x-x)/2.32,(z-pos.z)/1.925);
     }
     wading=inPool;
-    u.splash.value=damp(u.splash.value,inPool?1:0,inPool?9:4.15,dt);
+    const wet=inPool||t-touch<.86;
+    u.splash.value=damp(u.splash.value,wet?1:0,wet?12:3.32,dt);
+    const wind=range(cos(t*.735),.599,.985);
+    bough.rotation.z=.11+wind*.794+.058*sin(t*1.55);
+    const choice=sealed(s,4)?grove(s).shade:0;
+    turn=damp(turn,choice,6,dt);
+    leaf.rotation.z=(2-turn)*2.094;
+    leaf.position.set(-.217*sin(leaf.rotation.z),.217*cos(leaf.rotation.z)-.326*range(turn,1.4,2),.136);
+    u.shade.value=range(turn,1.39,1.969);
+    u.eclipse.value=(1-u.shade.value)*(1-wind*.929)*(1-.41*(1-Math.abs(Math.min(2,turn)-1)));
     u.t.value=t;u.waves.value=damp(u.waves.value,grove(s).quiet?0:1,2.6,dt);
     u.disk.value=sealed(s,4)?1:1-range(t-scoop,0,.39);
     lifting=age<1.162;

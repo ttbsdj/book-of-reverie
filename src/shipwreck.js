@@ -80,8 +80,15 @@ function sailingShip(parent){
     box(cabin,mat('#67c1bd',{transparent:true,opacity:.278,depthWrite:false}),side*1.052,1.527,0,.049,1.357,1.881);
     for(let j=-2;j<=2;j++)box(cabin,'gold',side*1.052,1.621,j*.327,.063,1.35,.035);
   }
-  box(cabin,'marine',0,2.325,0,2.633,.219,2.32,.056);
-  for(const y of [2.232,2.422])box(cabin,'gold',0,y,0,2.659,.04,2.35,.014);
+  // A real aperture, not an opaque roof over the moving treasure.
+  for(const side of [-1,1]){
+    box(cabin,'marine',side*1.151,2.325,0,.361,.209,2.322,.038);
+    box(cabin,'marine',0,2.325,side*.948,2.078,.209,.457,.037);
+    for(const y of [2.232,2.422]){
+      box(cabin,'gold',side*1.308,y,0,.063,.04,2.369);
+      box(cabin,'gold',0,y,side*1.155,2.659,.04,.06,.014);
+    }
+  }
   inscription(cabin,'船 长 室',0,2.124,-1.168,1.386,.376,PI);
   for(let i=0;i<3;i++)ring(cabin,'antique',.582*i-.582,1.457,.827,.204,.026);
   for(let i=0;i<3;i++){
@@ -135,6 +142,79 @@ function shipName(boat){
   return badge;
 }
 
+// Flooding first lifts the cork runners, then the chest slides past
+// the open skylight. All transforms are local to the tilting ship.
+function salvage(q,craft,chest,cabinAir,cabinChest){
+  const rope=group(chest),cork=mat('#ce9254',{map:tex.wood});
+  for(const i of [-1,1]){
+    box(chest,cork,0,-.031,.339*i,1.561,.167,.212,.062);
+    for(const k of [-1,1])box(chest,'antique',k*.493,-.026,.339*i,.098,.185,.225,.032);
+    curve(rope,'#dfae62',[[.441+i*.025,.007,-.466],[.441+i*.025,.991,-.468],[.441+i*.025,1.071,-.269],
+      [.441+i*.025,1.088,.287],[.441+i*.025,1.029,.478],[.441+i*.025,.021,.472]],.026,22);
+    ring(rope,'#f1b365',.439+.094*i,.608,.518,.087,.027).rotation.y=.445*i;
+    bar(rope,'#f3c665',[.439,.602,.502],[.439+.114*i,.408,.525],.023);
+  }
+  ball(rope,'cherry',.436,.608,.53,.074);
+  const line=cyl(craft,'#c39155',.653,.216,4.764,.033,1,.032,7);
+  const anchor=group(craft,1.156,0,4.345);
+  // A polished track runs at an angle along the back wall.
+  bar(anchor,'oak',[-1,.684,.682],[.801,2.304,.682],.165,.148,7);
+  bar(anchor,'gold',[-.947,.667,.542],[.824,2.221,.542],.019);
+  for(let j=0;j<7;j++)ball(anchor,'polished',-.94+.281*j,.687+.251*j,.542,.032);
+  const hatch=group(craft,2.098,2.389,4.317);
+  box(hatch,'#126777',-.944,0,0,1.902,.127,1.404,.035);
+  for(let j=-2;j<=2;j++)box(hatch,'oak',-.944,-.064,.257*j,1.894,.033,.221,.016);
+  for(const i of [-1,1])box(hatch,'gold',-.944+.74*i,-.09,0,.051,.243,1.409);
+  ring(hatch,'antique',-.994,-.094,0,.436,.023,PI/2);
+  const lever=group(hatch,-.943,-.116,-.579);
+  box(lever,'antique',0,-.128,0,.138,.316,.116,.027);
+  ring(lever,'polished',0,-.286,-.046,.138,.023);
+  ball(lever,fire,0,-.286,-.046,.054);
+  const cup=group(craft,1.941,.271,3.709);
+  lathe(cup,cork,0,0,0,[[0,.009],[.139,.01],[.157,.246],[.128,.249],[.117,.063],[0,.064]]);
+  ring(cup,'gold',0,.201,0,.156,.014,PI/2);
+  ring(cup,'oak',.15,.132,0,.093,.022);
+  for(const g of [rope,hatch,cup,anchor]){batch(g);noCast(g);}
+  const knot=q.bind('knot',[.717,2.3,3.809],[.461,.498,.297,2.959],hand('浸湿的绳结'),g=>{
+    if(cabinAir.water>.216||sea(g.state).air!=='cabin')return gameLine(g,'打结的绳子','大木箱一直向上扯着，绳子绷得太紧了。');
+    if(g.change('untie')){g.audio.play('take');note(g,'绳圈松开，滑进了地板缝里。');}
+  },s=>sea(s).plate&&!sea(s).rope);
+  const catchId=q.bind('skylight',[1.157,3.523,3.772],[.883,.605,.757,3.171],hand('天窗的锁扣'),g=>{
+    if(cabinAir.water>.216||sea(g.state).air!=='cabin')return gameLine(g,'卡扣','外面的水压紧紧顶着窗扇。');
+    if(g.change('unlatch')){g.audio.play('door');note(g,'天窗向上翻开了。');}
+  },s=>sea(s).plate&&!sea(s).hatch);
+  q.labels.set('skylight','天窗');q.labels.set('knot','绳结');
+  let float=0,wet=0;
+  q.resets.push(s=>{float=+sea(s).drift;wet=1;hatch.rotation.z=sea(s).hatch?-1.723:0;});
+  q.frames.push((g,dt)=>{
+    const a=sea(g.state),t=g.time;
+    const water=range(cabinAir.water,.206,.824);
+    hatch.rotation.z=damp(hatch.rotation.z,a.hatch?-1.723:0,4.778,dt);
+    rope.visible=line.visible=!a.rope;
+    const h=range(water,.026,.616);
+    cup.position.y=.16+h*1.679+.08*h*sin(t*2.574);
+    cup.rotation.z=.273*h*cos(t*3.25);
+    const slack=(a.rope?.93:.267)*water;
+    // Once the current has lifted the crate past the catch, quick
+    // valve changes must not leave it stranded inside the skylight.
+    if(a.drift&&(float>0||water>.36||a.air==='cabin'))float=clamp(float+dt/(g.opts.motion?4.37:1.59),0,1);
+    const up=range(float,0,.429),across=range(float,.429,.713),settle=range(float,.717,1);
+    const bounce=water*(.045*sin(t*3.871)+.017*sin(t*7.742));
+    const loose=a.drift?slack*(1-up)+up*3.104-2.714*settle:slack;
+    chest.position.set(across*2.031,.123+loose+bounce*(1-settle),-.241*across);
+    chest.rotation.z=.042*sin(t*2.34)*water*(1-settle)+.115*sin(across*PI);
+    line.position.y=chest.position.y*.5;line.scale.y=chest.position.y+.05;
+    if(a.plate&&!a.drift&&water>.933&&wet<=.933&&g.time>1){
+      if(a.rope)g.audio.play('lock');
+      else if(!a.hatch)g.audio.play('punch');
+    }
+    wet=water;
+    for(const [item,o,v] of [[knot,rope,[.437,.604,.519]],[catchId,hatch,[-.943,-.366,-.621]],[cabinChest,chest,[0,.549,.21]]])
+      track(item,...o.localToWorld(V(...v)).toArray());
+  });
+  return ()=>float>=.986;
+}
+
 export function shipwreck(q){
   const w=q.w,p=w.statics;
   passage(q,'court',0,0,10.471,PI);
@@ -185,8 +265,10 @@ export function shipwreck(q){
   for(const [id,xx,zz,lab] of [['bow',-1.76,-2.098,'船首'],['stern',-1.763,2.546,'船尾'],['cabin',1.86,2.706,'船长室']]){
     const port=conchPort(q,id,xx,1.56,zz,lab,(a,b)=>{
       if(id==='stern'&&!b.flooded)return '船尾困住的气泡冲出了舱底。木板在慢慢下沉。';
-      if(id==='cabin'&&a.air==='cabin')return '最后一滴水离开了船长室。木箱里传来弹簧的响声。';
+      if(id==='cabin'&&a.air==='cabin')return '海水退去了。木酒杯从头顶慢慢落了下来。';
       if(id==='bow'&&a.air==='bow')return '船头抬了起来。看看铜轨上的铁球会往哪里滚。';
+      if(id==='cabin'&&a.drift&&!b.drift)return '酒杯轻轻浮起来。底下绑着软木的箱子也在动！';
+      if(id==='cabin'&&b.air==='cabin')return a.rope?'咚。软木箱撞到了头顶的斜梁。':'绳子一下子绷直了。';
       return a.air===id?'气泡托起一头，船的重心变了。':'海水重新灌入舱底。';
     },xx<0?-1.045:1.967);
     vents.push({...port,xx,zz});
@@ -200,17 +282,24 @@ export function shipwreck(q){
     }
   },s=>!sea(s).free);
   const receiver=q.bind('dish',[-.707,1.62,3.373],[1.041,.727,1.119,2.551],click('查看铜盘'),g=>gameLine(g,'铜盘',sea(g.state).plate?'铁球压住了锁栓。':'只差一点重量，船长室的栅门就会缩回甲板。'));
-  const cabinChest=q.bind('chest',[1.156,2.383,4.302],[1.694,1.551,1.413,3.12],click('掀开航海箱'),g=>{
+  const cabinChest=q.bind('chest',[1.156,2.383,4.302],[.961,1.046,.529,3.49],click('航海箱'),g=>{
     const a=sea(g.state);
     if(cleared(a))return gameLine(g,'船名铭牌','潮汐号。归港，永不离港。');
     if(!a.diary)return gameLine(g,'航海箱','锁孔边放着一支笔，笔杆的图案和船旁那本日记一样。');
     if(!a.plate)return gameLine(g,'栅门','铁栓还卡在甲板里。');
-    if(a.air!=='cabin'||cabinAir.water>.237)return gameLine(g,'航海箱','一滴水正悬在锁孔边上。船长还在等。');
+    if(!a.drift){
+      if(a.air!=='cabin'||cabinAir.water>.237)return gameLine(g,'航海箱','水里有个箱子正一下一下碰着木梁。旁边漂着一只杯子。');
+      return gameLine(g,'航海箱',!a.rope?'绳结松了些。绑在箱底的两条软木，和酒杯上是一样的纹理。':
+        !a.hatch?'箱子太沉了。梁上有一条磨亮的斜痕，一直通到天窗。':'木箱抬不起来。那只小酒杯刚才是怎么飘到顶上的？');
+    }
+    if(!onDeck())return note(g,'木箱还在上浮。');
     if(g.change('captain')){
       g.audio.play('end');opened=g.time;
       gameLine(g,'归港之灯','船浮起来了。看，船身上写着「潮汐号」……和那列火车同一个名字。',7.576);
     }
-  },(s,p)=>p.pos.z<3.997&&abs(p.pos.x-1.17)<1.18);
+  },(s,p)=>sea(s).drift||p.pos.z<3.997&&abs(p.pos.x-1.17)<1.18);
+  const onDeck=salvage(q,craft,chest,cabinAir,cabinChest);
+  Object.assign(q.names,{wedge:'铜轨上的木楔',dish:'铜盘',logbook:'航海日志'});
   // The low barrel row and cabin all travel with the hull.
   w.circle(1.568,-1.476,.261);
   const structure=[];
@@ -237,7 +326,7 @@ export function shipwreck(q){
       p.rotation.x=angle;p.rotation.order='XYZ';
       track(item,p.position.x,p.position.y+1.079,p.position.z);
     }
-    for(const [item,l] of [[restraint,[-.708,.373,-2.899]],[receiver,[-.708,.187,3.373]],[cabinChest,[1.145,.741,4.138]]])
+    for(const [item,l] of [[restraint,[-.708,.373,-2.899]],[receiver,[-.708,.187,3.373]]])
       track(item,...craft.localToWorld(V(...l)).toArray());
   }
   const deckAt=(x,z)=>z>low&&z<high&&abs(x)<beam(z)+.031;
@@ -251,6 +340,7 @@ export function shipwreck(q){
     if(riding&&abs(g.pilot.velocity.y)<.17)p.y=floor+1.62;
     const overRoof=p.y>elev-4.19*Math.tan(angle)+3.634;
     for(const b of structure)b.disabled=overRoof;
+    structure[3].disabled=overRoof||sea(g.state).drift;
     gate.disabled=overRoof||sea(g.state).plate;
     barrels.disabled=p.y>elev+4.171*Math.tan(angle)+2.322;
     if(overRoof&&abs(p.x-1.182)<1.271&&abs(p.z-4.27)<1.165)floor+=2.499;
@@ -295,10 +385,6 @@ export function shipwreck(q){
     cover.rotation.x=damp(cover.rotation.x,cleared(a)?-1.725:0,4.24,dt);
     pass.visible=cleared(a);pass.position.y=.511+.801*range(g.time-opened,.167,1.213)+.056*sin(g.time*1.665);
   });
-  q.target=(id,a,g,help)=>id!=='shipPuzzle'?id:!help?'':!a.free?'wedge':!a.flooded?'stern':a.air!=='bow'?'bow':'dish';
   q.labels.set('wedge','铁球');q.labels.set('dish','铜盘');
-  q.clue=(a,n)=>cleared(a)?'铭牌的名字很熟悉。回王庭去看看。':!a.diary?'船边留了一本日记。':!a.free?'顺着甲板的铜轨，找到船头那颗铁球。它让木楔卡住了。':
-    !a.flooded?'船尾底下困着一团气，托得这一头太高。用船尾的铜环把它收走。':
-    !a.plate?'给船首送入空气，让船头高过船尾。铁球滚动需要一点时间。':
-    a.air!=='cabin'?'船长不愿留下最后一滴水。让海螺把空气送进船长室。':'栅门已经缩回去了。到船尾的木屋里看看。';
+
 }

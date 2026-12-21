@@ -69,15 +69,18 @@ export function traveler(parent,spectral=false){
 }
 export function blackCat(parent){
   const root=group(parent),face=group(root,0,.475,.057);
-  const coal='#1c2035',silk='#353552';
+  const coal='#1c2035',silk='#353552',paws=[],eyes=[];
   ball(root,coal,0,.219,0,.183,.266,.179,16);
   ball(face,coal,0,0,0,.217,.179,.17,22);
   for(const side of [-1,1]){
     cyl(face,coal,.138*side,.137,.008,.007,.217,.099,4).rotation.z=-side*.2;
     cyl(face,'#b86f79',.139*side,.148,.051,.001,.129,.063,4).rotation.z=-side*.2;
-    ball(root,coal,side*.095,.064,.109,.083,.065,.144);
-    ball(face,lit('#ffe060',1.43),.084*side,.017,.148,.043,.048,.018,14);
-    ball(face,'ink',.083*side,.023,.166,.012,.036,.007);
+    paws.push(ball(root,coal,side*.095,.064,.109,.083,.065,.144));
+    const eye=group(face,.084*side,.017,.148);eyes.push(eye);
+    ball(eye,lit('#ffe060',1.43),0,0,0,.043,.048,.018,14);
+    ball(eye,'ink',0,.006,.018,.012,.036,.007);
+    ball(eye,lit('#ffefcf',1.56),-.011,.024,.022,.007);
+    eye.traverse(o=>{if(o.isMesh)o.userData.noBatch=true;});
     for(let j=0;j<3;j++)bar(face,'#c6b6cc',[side*.058,-.054,.139],[side*.257,-.079+.036*j,.126],.003,.0019,5);
   }
   ball(face,'#fab3a2',0,-.036,.164,.018,.014,.019);
@@ -86,5 +89,16 @@ export function blackCat(parent){
   const tail=group(root,.098,.09,-.097);
   curve(tail,silk,[[0,0,0],[.239,.024,0],[.257,.271,-.012],[.329,.302,.033]],.038,16);
   batch(face);noCast(root);
-  return {root,tick(t){tail.rotation.x=.391*sin(t*1.442);face.rotation.z=sin(t*1.803)*.126;face.rotation.y=.315*sin(.89*t);}};
+  return {root,tick(t,sleep=0,scared=0,inspect=0){
+    tail.rotation.x=.391*sin(t*1.442)*(1-sleep)+.85*scared;
+    face.rotation.z=sin(t*1.803)*.126+.246*inspect;
+    face.rotation.y=.315*sin(.89*t)*(1-sleep);
+    face.rotation.x=.34*sleep-.19*inspect;
+    face.position.y=.475-.131*sleep-.054*scared+.008*sin(t*3);
+    face.position.x=.023*scared*sin(t*31);
+    eyes.forEach(e=>e.scale.y=1-.94*sleep);
+    paws[0].position.y=.064+.115*inspect*(1-sleep);
+    paws[0].position.z=.109+.173*sleep;
+    paws[0].rotation.x=.487*inspect*(1-sleep);
+  }};
 }

@@ -103,15 +103,32 @@ try{
   await key('Space',.23);
   assert.ok((await status()).pos[1]>2.09);
   await run(.95);
-  for(const i of [1,2,0]){
+  for(const i of [1,0]){
     await use('jelly'+i,'E');
     assert.equal((await status()).a.carried,i);
-    if(i===2)await reload();
+    if(i===0)await reload();
     await use('lift','E');
     assert.equal((await status()).a.carried,-1);
   }
-  await use('nursery');
-  await run(7.63);
+  await use('jelly2','E',[4.533,.689]);
+  await p.keyboard.press('h');await run(.069);
+  const clue=()=>p.evaluate(()=>[game.w.quest.reveal(game)||'',document.querySelector('#inspectText').textContent]);
+  const [none,observation]=await clue();
+  assert.equal(none,'');assert.doesNotMatch(observation,/木箱|按 E/);
+  await p.keyboard.press('h');await run(.069);
+  const [noneAgain,rule]=await clue();
+  assert.equal(noneAgain,'');assert.notEqual(rule,observation);
+  await p.keyboard.press('h');await run(.069);
+  assert.equal((await clue())[0],'cradle');
+  await use('lift','E',[.19,.81]);await run(.811);
+  assert.equal((await clue())[0],'');assert.equal((await status()).a.carried,-1);
+  assert.equal((await status()).a.jellies,3);
+  await use('jelly2','E',[4.533,.689]);await use('cradle','E',[3.389,2.668]);await run(.54);await shot('cargo');
+  assert.equal((await status()).a.nest,1);
+  await reload();await use('nursery');await run(2.79);
+  assert.equal((await status()).a.nest,2);
+  await reach('cradle',[1.694,1.189]);await shot('freight');await p.keyboard.press('e');
+  await run(8.15);
   assert.ok((await status()).a.raised);assert.ok(!(await status()).dry);
   await swim(9.553);
   await use('upBell','L',[0,-1.316]);
@@ -151,6 +168,25 @@ try{
   await p.keyboard.press('h');await p.keyboard.press('Escape');await run(.13);
   assert.equal((await status()).a.seals,1);
   await use('storybook','L',[0,-4.43]);
+  await shot('borrow');
+  const not=async i=>p.click('[data-line="'+i+'"]');
+  await not(1);await p.click('[data-sail]');await run(2.39);await shot('lostlight');
+  assert.equal((await status()).a.tale,false);await run(1.45);
+  await not(2);await p.click('[data-sail]');await run(2.51);await shot('sunken');await run(1.3);
+  if(lock){await p.keyboard.press('b');await not(1);}
+  else{
+    const dragTo=async (name,i)=>{
+      const a=await p.locator(name).boundingBox(),b=await p.locator('[data-line="'+i+'"]').boundingBox();
+      await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
+      await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:14});await p.mouse.up();
+    };
+    await not(1);await run(1.56);
+    await dragTo('[data-bookmark]',1);await dragTo('[data-line="1"]',2);
+  }
+  assert.equal((await status()).a.pressed,lock?2:1);
+  await p.keyboard.press('Escape');await run(.31);await reload();await use('storybook','L',[0,-4.43]);
+  await p.click('[data-sail]');await run(2.66);await shot('copied');
+  await run(1.02);assert.equal((await status()).a.tale,true);
   await shot('paper');
   if(lock)await p.keyboard.press('e');
   else{
@@ -178,11 +214,23 @@ try{
   await swim(4.434);
   await use('cabin','L',[1.376,1.176],3.579);
   await run(2.48);
-  await use('chest','L',[1.201,2.613],3.151);await run(1.61);
+  await use('chest','L',[1.201,2.613],3.151);await shot('dry');
+  assert.equal((await status()).a.seals,3);
+  await use(lock?'knot':'skylight','E',[1.172,2.731],3.195);await shot('hitched');
+  await use('cabin','L',[1.121,1.439]);await run(2.631);
+  assert.equal((await status()).a.drift,false);
+  await use('cabin','L',[1.218,1.389]);await run(2.561);
+  await use(lock?'skylight':'knot','E',[1.24,2.733],3.171);
+  assert.ok((await status()).a.rope&&(await status()).a.hatch);
+  await use('cabin','L',[1.227,1.553]);await run(2.41);
+  await swim(5.64);await reach('chest',[-.663,2.26]);await shot('drift');await run(2.49);
+  assert.ok((await status()).a.drift);
+  await use('chest','L',[-1.121,2.52],3.495);await run(1.61);
   assert.equal((await status()).a.seals,7);
   await shot('pass');
   await sail('court');
   await sail('mirror');
+  await use('glass','E',[-1.657,4.124]);await run(.54);await shot('touch');
   await use('pearl','E');
   await use('glass','E',[-1.756,4.133]);
   await run(3.664);
@@ -194,14 +242,45 @@ try{
   await p.click('#pause [data-do="resume"]');
   await use('leverB','L',[-2.354,-4.276]);
   await run(5.3);
-  assert.equal((await status()).a.seals,15);
+  assert.equal((await status()).a.seals,7);
+  assert.equal((await status()).a.echoPair,true);
   await shot('levers');
+  await use('echoWall0','E',[-4.491,-6.866]);await run(.372);await shot('mime');
+  await use('replayGrip','L',[-2.517,-6.139]);await run(2.724);
+  assert.equal((await status()).a.seals,7);
+  await use('lastEcho','E',[-3.352,-6.871]);
+  await run(.491);await shot('hand');await run(12);await reload();
+  await use('replayGrip','L',[-2.476,-6.119]);await run(1.54);await shot('second');
+  assert.equal(await p.evaluate(()=>Math.round(game.cam.fov)),lock?66:35);
+  await run(1.419);assert.equal(await p.evaluate(()=>game.cam.fov),66);
+  assert.equal((await status()).a.seals,15);
   await sail('court');
   await sail('palace',[0,-6.738]);
   await shot('bell');
   await use('greatBell','L',[0,2.879]);
   assert.ok((await status()).a.warned);assert.ok(!(await status()).a.rang);
   await click();await run(1.359);
+  assert.equal((await status()).phase,'play');
+  await p.keyboard.press('h');await run(.086);
+  assert.equal((await clue())[0],'');assert.doesNotMatch((await clue())[1],/转动|海螺轮/);
+  await p.keyboard.press('h');await p.keyboard.press('h');await run(.086);
+  assert.equal((await clue())[0],'tidePipe');
+  await use('skyWindow','L',[2.737,-2.718]);
+  assert.ok(!(await status()).a.wiped);
+  await use('tidePipe','L',[-2.49,-2.643]);await run(2.821);await shot('tideLink');
+  assert.ok((await status()).a.linked);
+  await use('skyWindow','L',[2.598,-2.727]);await run(.562);await shot('clouded');
+  assert.ok(!(await status()).a.wiped);
+  if(lock)await key('ArrowRight',.318);
+  else await p.mouse.move(825,viewport.height/2,{steps:12});
+  await run(.661);
+  assert.ok((await status()).a.wiped);
+  await aim('skyWindow');await shot('window');
+  await p.keyboard.press('e');await run(.731);await shot('greet');
+  assert.ok((await status()).a.called);
+  await run(2.937);await shot('waiting');
+  if(lock)await reload();
+  await use('greatBell','L',[0,2.879]);await run(1.239);
   assert.equal((await status()).phase,'event');
   assert.ok((await saved()).sea.rang);
   await shot('ring');
@@ -228,7 +307,7 @@ try{
   assert.ok((await saved()).sea.finished);
   await reload();
   assert.deepEqual(errors,[]);
-  console.log('PASS · legacy save, air & lift, five words, paper journey, ship physics, delayed twin, bell, train, resume & return');
+  console.log('PASS · legacy save, hint tiers, water carriage, word copies, paper journey, salvage, twin replay, palace loop, train, resume & return');
 }catch(err){
   console.error(err.stack?.slice(0,1200));
   console.error(await status().catch(()=>null));

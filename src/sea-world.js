@@ -1,8 +1,9 @@
 import * as T from 'three';
 import {PI,TAU,V,group,mesh,box,bar,ball,cyl,ring,lathe,star,curve,glow,lit,mat,batch,noCast} from './geometry.js';
 import {clamp,damp,range,mix} from './motion.js';
+import {seaHints} from './sea-hints.js';
 import {Quest,click} from './quest.js';
-import {sea,route,cleared,shrines,sigils,districts,dictionary,seaGoal,unlockedWord} from './sea-progress.js';
+import {sea,route,cleared,shrines,districts} from './sea-progress.js';
 import {inscription,note,gameLine,track} from './scenery.js';
 
 const {sin,cos,abs,hypot}=Math;
@@ -96,20 +97,7 @@ export function seaQuest(w,district){
       shell.scale.setScalar(h*.536*Math.min(1,cam.aspect));
     }
   });
-  let lastHint='',level=0,until=0;
-  q.resets.push(()=>{lastHint='';level=0;until=0;});
-  q.hint=g=>{
-    const a=sea(g.state),id=seaGoal(g.state)[0],idKey=JSON.stringify(a);
-    level=lastHint===idKey&&g.time<until?Math.min(2,level+1):0;
-    lastHint=idKey;until=g.time+17;g.audio.play('hello');
-    const clue=q.clue?.(a,level,g)??'长明灯亮了，回王庭看看。';
-    gameLine(g,'海螺里的声音',clue,6.767);
-  };
-  q.guide=(id,g)=>{
-    const a=sea(g.state);
-    const target=q.target?.(id,a,g,g.time<until);
-    return target??id;
-  };
+  seaHints(q);
   return q;
 }
 

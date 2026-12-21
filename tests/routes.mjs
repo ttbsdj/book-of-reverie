@@ -1,10 +1,15 @@
-export const sale=['callClerk','openOffice','wearHat','stampPass','tearPass','servePass','ticket'];
+export const sale=['callClerk','openOffice','wearHat','stampPass','tearPass','clipPass','servePass','ticket'];
 export const inspection=['countPair','catchBook','storeBook','validatePass','returnBook'];
 export const restoreVoice=i=>[{type:'bottle',i},{type:'giveSound',i}];
-export const enterRail=[...inspection,...Array.from({length:7},(_,i)=>restoreVoice(i)).flat(),
-  'peel','openPlatform','waitTrain','clearGrate','clearSpout','focusLamp','focusLamp','rail'];
+export const startShift=[0,1,3,4,5,6].flatMap(restoreVoice);
+export const swap=(i,j)=>({type:'swapTones',i,j});
+export const playTone=(i,at)=>({type:'playTone',i,at});
+export const finishShift=[swap(1,2),...[1,2,3].map(i=>playTone(2,i)),swap(0,1),swap(1,3),playTone(3,3),'claimWhistle',{type:'giveSound',i:2}];
+export const enterRail=[...inspection,...startShift,...finishShift,
+  'peel','openPlatform','waitTrain','clearGrate','clearSpout','focusLamp','focusLamp',
+  {type:'shunt',z:-.914},'liftVerb','fitVerb','rail'];
 export const unlocks=[
-  ['plank','mend'],['choir'],['bearing','bearing','bearing','height','height','crossShadow'],
-  ['escapeLamp','relight'],['sluice','scoop']
+  ['plank','mend'],['verse','choir'],['borrow','hangLamp','bearing','bearing','bearing','height','height','crossShadow'],
+  ['escapeLamp','relight'],['sluice','shade','shade','scoop']
 ];
-export const crystalsInOrder=[0,1,2,3,4].flatMap(i=>[...unlocks[i],'gem'+i]);
+export const crystalsInOrder=[0,1,3,2,4].flatMap(i=>[...unlocks[i],'gem'+i]);

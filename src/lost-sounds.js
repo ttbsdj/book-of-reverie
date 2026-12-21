@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {PI,TAU,V,group,mesh,box,bar,ball,cyl,ring,lathe,star,curve,glow,lit,mat,batch,noCast,shade} from './geometry.js';
 import {inscription,gameLine,track,note} from './scenery.js';
+import {nightShift} from './night-shift.js';
 import {blackCat} from './travelers.js';
 import {createBook} from './magic.js';
 import {hand,click} from './quest.js';
-import {platform,sounds,owners,receivers,bottleOrder,isStill} from './platform-progress.js';
+import {platform,sounds,owners,receivers,bottleOrder,isStill,onDuty} from './platform-progress.js';
 
 const {sin,cos,abs}=Math;
 const colors=['#56d6ff','#eace82','#e26861','#81a1ee','#e7a3fd','#feb769','#86fdcf'];
@@ -60,13 +61,16 @@ export function lostSounds(q){
     b.obj.position.set(px,1.158,z+.119);
     cyl(p,'antique',px,1.162,z+.119,.246,.041,.246,24);
     bottles.push([b,i]);
+    if(i===2)inscription(table,'夜 窗 代 管',px-x,.837,.581,.739,.193,0,{paper:'#642c40'});
     q.bind('bottle'+i,[px,1.486,z+.113],[.554,.823,.603,2.94],s=>{
       const a=platform(s);
+      if(i===2&&!a.freed)return click('夜班寄存单');
       if(a.hand===i)return hand('把声音放回瓶中');
       if(a.sounds.includes(i))return click('查看空瓶');
       return click('试听　·　E 取走');
     },(g,key)=>{
       const a=platform(g.state),index=a.sounds.indexOf(i);
+      if(i===2&&!a.freed)return gameLine(g,'失物招领　·　07','失物由站长保管。等到候车室里只缺一声汽笛，夜班窗口就会接班。');
       if(index!==-1)return gameLine(g,'空玻璃瓶','这瓶声音现在放在'+owners[index]+'那里。');
       if(key==='click'){
         audition(g,i);gameLine(g,'第 '+(j+1)+' 号瓶　·　'+sounds[i],remarks[i],3.18);
@@ -75,7 +79,7 @@ export function lostSounds(q){
         if(a.hand===i)note(g,'已放回'+sounds[i]);
         else note(g,'取出「'+sounds[i]+'」'+(a.hand<0?'':'，原来的声音回到了瓶中'));
       }
-    },s=>platform(s).stage===12);
+    },s=>platform(s).stage===12&&!onDuty(platform(s)));
     q.both('bottle'+i);
   }
   const window=group(p,-10.17,0,6.887,PI);
@@ -144,7 +148,7 @@ export function lostSounds(q){
       }else if(now!==-1){
         audition(g,now);gameLine(g,owners[i]+'　·　'+sounds[now],i===now?remarks[now]:wrong(i,now),3.57);
       }else gameLine(g,owners[i],missing[i]);
-    },(s,pilot)=>platform(s).stage>=12&&pilot.pos.x> -14.94&&(i!==1||pilot.pos.x< -4.58&&platform(s).stage===12));
+    },(s,pilot)=>!onDuty(platform(s))&&platform(s).stage>=12&&pilot.pos.x> -14.94&&(i!==1||pilot.pos.x< -4.58&&platform(s).stage===12));
     if(i===1)feet=obj;
     q.both(id);
     const flag=glow(w.scene,...locations[i],.669,'#ffbf54',.34,'twinkle');
@@ -163,19 +167,21 @@ export function lostSounds(q){
   q.resets.push(()=>{last=-99;});
   q.frames.push((g,dt)=>{
     const {state:s,time:t,cam,audio,pilot}=g,a=platform(s);
+    const night=onDuty(a);
     const lost=isStill(a)?a.sounds:null;
     if(audio.lost!==lost){audio.lost=lost;audio.set();}
-    cat.tick(t);cat.root.rotation.y=PI-.21+(lastIndex===5&&t-last<1.53?.96:0);book.root.visible=a.stage>=12;
+    if(!night){cat.tick(t);cat.root.position.set(-8.056,.49,4.907);cat.root.rotation.y=PI-.21+(lastIndex===5&&t-last<1.53?.96:0);}
+    book.root.visible=a.stage>=12&&!night;
     if(book.root.visible){
       book.root.lookAt(cam.position);book.tick(t,{bob:+g.opts.motion,magic:.59});
     }
     shoe.visible=a.stage===12&&pilot.pos.x> -15&&pilot.pos.x< -4.65;
     bottles.forEach(([b,i])=>{
-      b.obj.visible=!a.sounds.includes(i)&&i!==a.hand;
+      b.obj.visible=(i!==2||!!a.freed)&&!a.sounds.includes(i)&&i!==a.hand;
       b.flash(t,lastIndex===i&&t-last<1.327);
     });
     flights.forEach((l,i)=>{
-      const v=a.sounds[i];l.visible=a.stage===12&&v>=0;
+      const v=a.sounds[i];l.visible=!night&&a.stage===12&&v>=0;
       if(i===1)l.position.copy(shoe.position).y=.278;
       l.material.color.set(v===i?'#83ffd8':'#ffa14c');l.material.opacity=.655+.219*sin(4*t+i);
     });
@@ -187,4 +193,5 @@ export function lostSounds(q){
       haze.material.color.set(colors[a.hand]);
     }
   });
+  nightShift(q,cat,bottle(w.scene,2));
 }

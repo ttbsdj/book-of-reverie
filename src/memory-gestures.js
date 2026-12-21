@@ -13,6 +13,7 @@ export function memoryGestures(archive){
     current?.ghost?.remove();
     current?.button.classList.remove('carrying');
     current?.trail?.setAttribute('d','');
+    current?.drape?.removeAttribute('transform');
     current=null;
   };
   const point=e=>{
@@ -23,10 +24,11 @@ export function memoryGestures(archive){
     if(e.button!==0||!e.isPrimary)return;
     const button=e.target.closest('button[data-object]');
     const id=button?.dataset.object;
-    if(!Object.hasOwn(carries,id)&&!(id==='glass'&&!archive.a.length))return;
+    const wipe=(id==='glass'&&!archive.a.length)||id==='print';
+    if(!Object.hasOwn(carries,id)&&!wipe&&id!=='curtain')return;
     const frame=root.querySelector('#instrument');
     current={id,button,frame,pointer:e.pointerId,x:e.clientX,y:e.clientY,
-      trail:id==='glass'?frame.querySelector('#wipeTrace'):null};
+      drape:id==='curtain'?frame.querySelector('#drape'):null,trail:wipe?frame.querySelector('#wipeTrace'):null};
     button.setPointerCapture(e.pointerId);
   });
   root.addEventListener('pointermove',e=>{
@@ -37,14 +39,16 @@ export function memoryGestures(archive){
     if(!drag.moved){
       drag.moved=true;
       drag.button.classList.add('carrying');
-      if(!drag.trail){
+      if(!drag.trail&&!drag.drape){
         drag.ghost=document.createElement('div');
         drag.ghost.className='ac-ghost ac-'+drag.id;
         drag.ghost.textContent=drag.button.getAttribute('aria-label');
         root.append(drag.ghost);
       }
     }
-    if(drag.trail){
+    if(drag.drape){
+      drag.drape.setAttribute('transform','translate('+Math.max(0,Math.min(350,(e.clientX-drag.x)*1000/drag.frame.clientWidth))+' 0)');
+    }else if(drag.trail){
       const d=drag.trail.getAttribute('d');
       drag.trail.setAttribute('d',(d||'M')+Math.round(x)+' '+Math.round(y)+' ');
     }else{
@@ -64,7 +68,11 @@ export function memoryGestures(archive){
     setTimeout(()=>drag.button.removeEventListener('click',ignore),0);
     if(!drag.button.isConnected)return;
     archive.g.audio.start();
-    if(drag.id==='glass'){archive.touch('glass');return;}
+    if(drag.drape){
+      if(e.clientX-drag.x<drag.frame.clientWidth*.081)return archive.note('帘子松开了一条缝。');
+      archive.touch('curtain');return;
+    }
+    if(drag.trail){archive.touch(drag.id);return;}
     const {to:[x0,y0,x1,y1],then,miss}=carries[drag.id];
     if(x<x0||x>x1||y<y0||y>y1){archive.note(miss);return;}
     archive.touch(drag.id);

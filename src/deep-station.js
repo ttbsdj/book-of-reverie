@@ -226,7 +226,7 @@ function arrival(g){
       root.innerHTML='<div class="journey-wrap"><div class="punch-ticket"><header><span>沉星王庭</span><span>单 程　04</span></header>'+
         '<div class="punch-itinerary"><b>深海车站</b><i>✧</i><b>未署名的站台</b></div>'+
         '<div class="pierced"><span>✦ 浮光</span><span>✦ 远帆</span><span>✦ 归港</span><span>✦ 回声</span></div>'+
-        '<span class="ticket-stamp">已检<br>潮汐号</span></div>'+
+        (g.state.platform?.quietTicket?'<span class="ticket-stamp quiet">静步纪念</span>':'<span class="ticket-stamp">已检<br>潮汐号</span>')+'</div>'+
         '<h2>第 三 关　·　完</h2><p>黑猫把一张车票推到你面前，尾巴恰好遮住了站名。<br>魔法书翻到空白的下一页，第一次没有开口。</p>'+
         '<p class="next-page">第四关待续　·　可以留在车上，或回王庭继续探索</p>'+
         '<footer><button id="stayHere">留在车上</button><button id="returnSea">返回王庭</button><button id="leaveSea">主菜单</button></footer></div>';
@@ -250,7 +250,6 @@ export function deepStation(q){
   q.spawn=cam=>{cam.position.set(1.607,1.756,7.054);cam.lookAt(-.224,1.953,stop);};
   q.labels.set('compartment','猫咪的车票');
   q.target=id=>id==='nextDoor'&&open===1?'compartment':id;
-  q.clue=()=>open===1?'进车厢，看看黑猫旁边的座位上留了什么。':'前面的车门可以推开。一直等着你的那位乘客可着急了。';
   q.bind('nextDoor',[0,1.602,stop],[2.008,2.841,.417,2.819],hand('拉开车门'),g=>{
     if(!opening){
       opening=true;g.audio.play('door');g.audio.play('rail');

@@ -202,21 +202,55 @@ function recordRoom(n,hit){
       line(n===2?'M151-69L99-51 37-29':'M151-69L89-70 68-57',brass,12)+oval(150,-66,15,14,brass))+
     (n===2?many(5,j=>star(399+j*93,115+Math.sin(j*2.2)*39,1.37)):'');
 }
-function lastStop(n,hit){
+function curtainScene(phase){
+  const sound=phase<2;
+  const pane=phase>=3?'':'<defs><mask id="printMask"><rect width="1000" height="400" fill="white"/><path id="wipeTrace" fill="none" stroke="black" stroke-width="166" stroke-linejoin="round" stroke-linecap="round"/></mask></defs>'+
+    '<g mask="url(#printMask)">'+box(507,10,427,321,'url(#windowFog)')+
+    many(119,j=>oval(518+j*137%409,19+j*67%305,1+j%3,2+j%4,'#ffffff62'))+
+    line('M548 249Q608 262 647 301M563 132L611 173M584 112L594 123','#fff7df6a',4)+
+    (sound?'':group(731,231,
+      oval(0,0,33,29,'#6091a599')+
+      many(4,j=>oval(j*16-24,-33-8*Math.sin(j),7,23,'#6694a796'))+
+      line('M27-4L49-24','#6091a592',16),.89,-16)+
+      '<g class="ac-knock">'+many(3,j=>line('M'+(782+j*17)+' 199q23 20 2 42M'+(678-j*17)+' 201q-16 22 2 42','#45748d',5-j))+'</g>')+'</g>';
+  const whistle=group(719,132,box(-35,-81,70,81,'#93efe4',17)+box(-17,-98,34,23,'#9ceceb',4)+
+    box(-20,-98,40,8,brass,3)+box(-14,sound?-125:-106,28,17,wood,4)+
+    box(-28,-56,56,42,'#144955',3)+
+    path('M-21-29L-7-29 -7-41H4L20-50V-22L4-32H-6V-21H-21Z',ivory)+
+    line('M-26-63L-26-46','#edfffa',5));
+  const ripples='<g class="ac-knock">'+many(3,j=>line('M'+(777+j*21)+' 52q36 28 0 61M'+(660-j*21)+' 52q-36 28 0 61','#ffe0a0',6-j))+'</g>';
+  return pane+
+    box(558,11,369,135,'#2b2038',6)+box(552,132,375,14,wood)+box(551,142,378,5,brass)+
+    '<g class="'+(sound?'ac-rattle':'')+'">'+whistle+'</g>'+
+    (phase?box(863,12,57,131,'#883542')+many(3,j=>box(864+j*19,14,9,130,'#632b3d')):
+    '<g id="drape"><g class="ac-rattle">'+
+      box(553,7,374,125,'#9e3f49',3)+many(9,j=>group(552+j*41.3,0,
+      path('M0 10H42V127Q20 160 0 127Z','#893144')+path('M5 10L16 10L28 133L5 127Z','#c85950')+
+      line('M1 121Q21 146 41 121','#efb465',4)+oval(21,141,5,8,brass)))+'</g></g>')+
+    (sound?ripples:'')+box(552,9,381,9,brass,3)+
+    line('M307 54L352 48L373 70M363 58L381 47','#f1fbffae',3);
+}
+function lastStop(phase,hit){
+  const n=Math.max(0,phase-3);
+  if(phase===0)hit('curtain','行李架的帘子',552,10,371,135);
+  if(phase===1)hit('cork','声音瓶',656,12,143,132);
+  if(phase===2)hit('print','窗玻璃',565,153,338,161);
+  hit('towerMark','窗上的划痕',287,19,109,74);
   hit('door',n===2?'敞开的车门':'车门把手',n===2?260:398,124,165,160);
-  if(n<2)hit('keeper','守灯人',n?574:675,52,193,254);
+  if(phase>=3&&n<2)hit('keeper','守灯人',n?574:675,52,193,254);
   hit('go','通行灯',110,145,118,109);
   return tower(358,218,.94)+ledge(253)+
-    group(n>=2?630:n?670:785,191,
+    group(n>=2?630:n?670:754,phase<4?242:191,
       line('M-17 44L-31 99M13 44L28 95',ink,19)+
       path('M-54 64L-31-43Q0-62 31-43L54 64Z','#1c3544')+
       oval(0,-73,30,37,'#c88e69')+path('M-31-83Q-49-44 12-31L21-59 29-72Z','#46323d')+
       path('M-47-90H-31Q-28-133 28-115L42-87H53L49-81H-45',ink)+
       path('M-36-55L29-43 44 9 27 16 13-26-33-37Z',red)+
       line('M-27-27L-77-52',ink,19)+box(-94,-48,32,45,brass,3)+flare(-78,-25,87)+star(-78,-27,1.2)+
-      (n>=2?kitten(0,21,.6):''),n>=2?1.31:.96)+
+      (n>=2?kitten(0,21,.6):''),n>=2?1.31:phase<4?.781:.96)+
     (n===2?'':box(215,0,702,340,'#9fe1ef2f')+
       many(2,j=>line(`M${231+j*34} 230L${314+j*34} 15`,'#ffffff26',13)))+
+    (phase<4?curtainScene(phase):'')+
     frame()+box(58,9,205,346,'#1a3945')+
     box(103,26,131,244,ink,40)+
     [n===1||n===2?'#f85939':'#59293c',n===0||n===3?'#62dc97':'#203840'].map((color,j)=>
@@ -226,6 +260,59 @@ function lastStop(n,hit){
     group(n===2?337:475,0,box(-26,0,52,350,wood)+box(11,0,7,350,brass)+
       box(-14,140,30,113,brass,9)+oval(0,193,23,23,ink)+box(0,184,78,18,brass,9))+
     box(49,331,897,69,wood)+box(50,331,896,8,brass)+many(17,j=>star(89+j*51,366,.82));
+}
+
+const type=(x,y,text,size=22,c=ivory)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="KaiTi,SimSun,serif" font-size="'+size+'" fill="'+c+'">'+text+'</text>';
+function letter(x,y){
+  return group(x,y,box(-34,-19,68,41,'#ffecba',4)+line('M-32-17L0 5 31-17M-32 20L-8-2M32 20L8-2','#a76546',2)+
+    oval(0,3,6,7,'#c34836')+star(0,3,.42),1,-8);
+}
+function witness(pale){
+  const coat=pale?'#488684':'#275167';
+  return box(4,4,413,287,pale?'#517d90':'#92695a',13)+box(12,11,397,270,'url(#evening)',9)+
+    many(19,i=>star(32+i*89%350,24+i*73%140,.37+i%3*.23))+
+    tower(350,169,.648)+box(12,161,397,51,'url(#water)')+
+    many(18,j=>box(21+j*47%346,164+j*3%42,18+j*9%19,2,'#cad6cb66'))+
+    box(12,208,397,73,'url(#wood)')+box(12,211,397,6,brass)+
+    box(68,68,8,156,ink)+box(24,27,117,54,ink,5)+box(27,31,111,46,brass,4)+
+    box(30,34,105,40,'#193348',3)+type(82,62,'候 车',24)+
+    oval(218,257,135,15,'#120f2f70')+
+    line('M161 208L151 250M195 210L199 250',ink,17)+
+    path('M135 214L146 108Q184 89 211 111L222 223Z',coat)+
+    line('M171 111L175 214M138 197L217 206','#daac71',3)+
+    oval(176,80,31,36,'#dc9b79')+
+    path('M145 78Q142 109 177 116L198 92L171 97L160 66Z','#4b3440')+
+    path('M133 64L145 34 191 31 211 61 227 63 223 72 133 72Z',ink)+
+    line('M145 56L203 56','#ffd391',5)+star(172,46,.81)+oval(190,80,3,4,ink)+
+    path('M140 103L206 111 233 145 219 152 195 123 141 115Z',red)+
+    line('M149 122L113 168M206 128L232 155L257 137',coat,16)+oval(259,137,10,9,'#e7b893')+
+    box(227,183,127,75,'#164263',11)+box(236,190,109,57,'#257285',5)+
+    line('M228 207H355M272 181V173H305V181','#efbe81',5)+
+    many(8,j=>j===4?'':line('M'+(241+j*13)+' 194l7 5',ivory,3))+
+    oval(291,208,10,10,ivory)+oval(295,205,9,9,'#275167')+
+    kitten(84,227,.686)+tower(102,228,.126,false)+
+    many(5,j=>oval(18+96*j,287,3,3,brass));
+}
+export function proofArt(step,only=0){
+  const overlap=step>1,apart=step===3,turn=step!==0;
+  const glassX=only?289:!overlap?529:apart?278:49;
+  const base=group(only?289:49,52,witness(false)+letter(281,139));
+  const plate='<g id="negative" transform="translate('+glassX+' 52)">'+
+    (apart?'':'<g opacity="'+(overlap?.41:1)+'" transform="'+(turn?'':'translate(421 0) scale(-1 1)')+'">'+witness(true)+'</g>')+
+    box(3,4,414,286,'#98e9f31c',12)+
+    line('M402 8H24Q7 9 7 24V275Q7 287 24 287H400Q417 287 417 269V22Q417 8 402 8Z','#9fedea',4)+
+    line('M36 261L116 25M68 231L103 123M298 262L365 62','#f5ffff46',11)+
+    '<g id="stickyLetter">'+letter(140,139)+'</g>'+
+    line('M395 129V172M403 129V172','#c7efdc',3)+'</g>';
+  const rim=box(0,0,1000,400,'#132034')+many(9,j=>line('M0 '+(18+44*j)+'H1000','#203c4e',2))+
+    box(0,349,1000,9,brass)+box(0,354,1000,46,wood)+many(24,j=>star(12+j*43,379,.42));
+  const hint=overlap?type(843,118,'两份口供',27)+type(844,167,'「他用左手拿着信。」',19)+type(844,207,'「我看到的是右手。」',19)+
+     type(838,275,apart?'箱子里没有信。':'裂口、吊坠、白线。',20,'#8be8d8'):
+     type(259,36,'乘务员　·　站台',24)+type(738,36,'女孩　·　车窗',24);
+  return '<svg viewBox="0 0 1000 400" aria-hidden="true">'+harbor(2)+rim+
+    (only?type(500,36,only===1?'女孩的画　·　车窗':'乘务员的画　·　站台',24)+(only===1?plate:base):
+      hint+base+plate+(overlap?'':type(499,205,'↔',42)+type(762,386,'✧　车窗底片　✧',23)))+
+    box(0,0,1000,400,'url(#grain)')+'</svg>';
 }
 
 const pictures=[platform,mail,luggage,lampRoom,recordRoom,lastStop];

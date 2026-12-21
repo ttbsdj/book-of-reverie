@@ -19,7 +19,7 @@ for(const [i,f] of cases.entries()){
       assert.equal(correct(i,history),false);
       const stage=picture(i,history.length,false);
       const objects=[...stage.matchAll(/data-object="([^"]+)"/g)].map(m=>m[1]);
-      if(i===5&&!history.length)objects.push('stop'); // a word in the narration
+      if(i===5&&history.length<4)objects.push('stop'); // a word in the narration
       assert.ok(objects.includes(id));
       assert.ok(hint&&caption);
       for(const object of objects){

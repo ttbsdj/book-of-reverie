@@ -5,6 +5,7 @@ import {sea,cleared,dictionary,unlockedWord,looseWord} from './sea-progress.js';
 import {hand,click} from './quest.js';
 import {track,note,gameLine,inscription,painted} from './scenery.js';
 import {seeded,damp,range} from './motion.js';
+import {borrowedWord} from './borrowed-word.js';
 import {voyage} from './paper-voyage.js';
 import {seaLedger,passageBook} from './sea-pages.js';
 import {blackCat} from './travelers.js';
@@ -182,7 +183,7 @@ export function coralLibrary(q,textures){
   const at=berth.localToWorld(V(.18,1.273,-.797));
   q.bind('bedmark',at.toArray(),[1.333,.936,1.427,3.671],hand('取出枕边的书签'),g=>{
     if(g.change('bookmark')){
-      g.audio.play('take');gameLine(g,'金色书签','我想起来了。小时候，我总把书翻到小船靠岸的那一页。');
+      g.audio.play('take');gameLine(g,'金色书签','小时候，我用它压住画里的小鸟。后来鸟飞走了，纸上那道金影还在扇翅膀。');
     }
   },s=>sea(s).ink===2&&!sea(s).bookmark);
   const steam=Array.from({length:48},(_,i)=>{
@@ -205,7 +206,7 @@ export function coralLibrary(q,textures){
   });
   const gateway=passageBook(w);
   const open=a=>a.ink===4&&a.bookmark&&!cleared(a);
-  q.bind('storybook',[0,1.548,-6.064],[4.244,2.812,.874,3.625],click('走进画中的海'),g=>g.showActivity(voyage(g)),s=>open(sea(s)));
+  q.bind('storybook',[0,1.548,-6.064],[4.244,2.812,.874,3.625],click('翻开童话书'),g=>g.showActivity(sea(g.state).tale?voyage(g):borrowedWord(g)),s=>open(sea(s)));
   q.frames.push((g,dt)=>{
     const {cam,time:t,state:s}=g,a=sea(s);
     mark(a.ink);
@@ -244,20 +245,5 @@ export function coralLibrary(q,textures){
       }
     }
   });
-  q.target=(id,a,g,help)=>{
-    if(id!=='words')return id;
-    if(help&&a.ink===1&&!a.air&&!(a.story&4))return 'stacks';
-    if(!help&&a.ink<0)return 'folio';
-    if(!help)return '';
-    if((a.story&2)&&!(a.story&4)&&a.ink!==1)return 'word1';
-    return 'word'+(!(a.story&1)?0:!(a.story&2)?1:!a.bookmark?2:!(a.story&8)?3:4);
-  };
-  q.clue=(a,n)=>cleared(a)?'小船靠岸了。回王庭去吧。':a.word>=0?'把手里的词送到敞开的书上。按 E 可以再改写一次。':
-    open(a)?'游到书桌后面，走进翻开的画册。':a.ink===2&&!a.bookmark?'枕边的书签闪着金光，别把它留在梦里。':
-    a.ink===3&&a.air?'火焰遇水，才能在雾里写字。用铜环收回空气。':
-    a.ink===1&&!(a.story&4)?a.air?'在右侧书堆上方，按空格轻轻一跳。半空中对准「卧室」按 E。':'把空气送进书库，气泡就会破掉。写进书里的天空能让你跳得很高。':
-    !(a.story&1)?'会游动的词也能拿在手里。试试让小船先抵达森林。':
-    !(a.story&2)?'把「天空」写进去。厚书也许就能飞起来。':
-    !(a.story&4)&&a.ink!==1?'把「天空」再写进书里，让「卧室」松绑。':!a.bookmark?'「卧室」可以让丢失的书签回到你身边。':!(a.story&8)?'去树枝之间找「火焰」，在水中把它写进书里。':
-    '真正的目的地藏在天花板下方。按住空格，上浮捉住「彼岸」。';
+
 }

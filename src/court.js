@@ -71,14 +71,12 @@ export function royalCourt(w){
     track(object,...guide.root.position.toArray());
     halo.visible=a.seals!==15;vault.visible=!halo.visible;
   });
-  q.target=(id,a,g,help)=>{
+  q.target=(id,a,g)=>{
     if(id!=='shrines')return id;
     const missing=shrines.map((k,i)=>[k,Math.hypot(g.cam.position.x-spots[i][0],g.cam.position.z-spots[i][1])])
       .filter(([k])=>!cleared(a,k)).sort((a,b)=>a[1]-b[1]);
-    return missing.length&&(help||missing[0][1]<4.01)?'to_'+missing[0][0]:'';
+    return missing.length&&missing[0][1]<4.01?'to_'+missing[0][0]:'';
   };
-  q.clue=(a,n)=>!a.shell?'水母带来了一只海螺。游近它，按 E 接过来。':a.seals===15?'四盏长明灯都亮了。北边那道圆门通往正殿。':
-    '点两侧拱门就能出发。还没点亮的灯在'+shrines.filter(k=>!cleared(a,k)).map(k=>districts[k]).join('、')+'。';
   blueWhale(w,10.814);
   return q;
 }

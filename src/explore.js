@@ -432,14 +432,14 @@ export class Pilot {
       const missing=w.items.filter(o=>o.id.startsWith('gem')&&!(s.shards&(1<<Number(o.id[3]))));
       missing.sort((a,b)=>a.pos.distanceToSquared(cam.position)-b.pos.distanceToSquared(cam.position));
       const closest=missing[0];
-      if(!closest||(closest.pos.distanceTo(cam.position)>5.5 && g.time>=this.senseUntil)){
+      if(!closest){
         ui.mark(cam,null);return;
       }
       id=closest.id;
     }
     // Leave the three instruments equally discoverable.
     if(id==='bells')id=null;
-    id=w.quest?.guide?.(id,g)??id;
+    id=w.quest?.reveal?.(g)|| (w.quest?.guide?.(id,g)??id);
     if(!id||this.aimed?.id===id) {ui.mark(cam,null);return;}
     const o=w.items.find(obj=>obj.id===id);
     if(!o){ui.mark(cam,null);return;}

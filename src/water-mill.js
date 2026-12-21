@@ -72,12 +72,20 @@ export function waterMill(q){
   cyl(gate,'walnut',0,0,-.111,.09,.34).rotation.x=PI/2;
   ring(gate,'polished',0,0,.059,.153,.026,0,0,PI*1.48);
   inscription(p,'月 泉 水 闸',-1.568,.746,8.68,.94,.25);
+  const balance=group(w.scene,-1.216,1.681,8.721);
+  bar(p,'gold',[-1.206,1.986,8.422],[-1.216,1.984,8.721],.018);
+  bar(balance,'antique',[0,.64,0],[0,.09,0],.008);
+  ring(balance,'polished',0,0,0,.111,.031,0,0,PI*1.37).rotation.z=.644;
+  star(balance,lit('#bdf7ff',1.65),.048,.017,.017,.046);
   const shutter=box(w.scene,'marine',-1.562,2.37,8.23,.11,.38,.564);
   const wood=group(w.scene),post=group(p,-1.365,.04,10.345,.31);
   for(const i of [-1,1])box(post,oak,i*.456,.603,0,.092,1.34,.092);
   box(wood,'oak',0,0,0,1.36,.598,.089,.018);
   for(const i of [-1,1])box(wood,'walnut',0,.257*i,-.089,1.36,.058,.135,.012);
   inscription(wood,['水车维修中　请勿触碰任何设施','尤其禁止拆卸本告示牌！'],0,0,.046,1.301,.536,0,{ink:'#fff2be',paper:'#66321c',trim:'#ffcc77'});
+  for(const side of [-1,1])for(let j=0;j<3;j++){
+    box(wood,'walnut',.104*j-.086,side*(.161-.032*j),-.046,.97-.184*j,.012,.004);
+  }
   for(const i of [-1,1])bar(wood,'gold',[i*.62,-.202,-.051],[i*.62,.202,-.051],.016);
   const followUp=group(w.scene,-1.365,.95,10.36,.31);
   box(followUp,'walnut',0,0,0,1.07,.28,.075,.014);
@@ -92,7 +100,7 @@ export function waterMill(q){
     }
   },s=>!grove(s).plank);
   q.both('plank');
-  const look=g=>gameLine(g,'断开的水槽','水轮一动不动。被水冲走的那段槽板，差不多和告示板一样宽。');
+  const look=g=>gameLine(g,'断开的水槽','断口边上有两道深色的水痕。原来的槽板好像是被人拆走的。');
   q.on('gem0',forSeal(0,click('查看停转的水车')),g=>gameLine(g,'晨露','树桩上的星环是空的，水车里面倒有一点蓝光。木槽里的水却全洒在地上了。'),()=>!landing);
   q.bind('trough',[-2.941,2.066,8.23],[1.412,.609,.708,3.21],s=>grove(s).plank?hand('嵌入有凹槽的木板'):click('检查水槽'),g=>{
     if(!sealed(g.state,0))return gameLine(g,'水槽','朝下的字被水汽泡得有点发皱。');
@@ -141,6 +149,7 @@ export function waterMill(q){
     }
     running=damp(running,+(repaired&&!v.quiet),2.18,dt);
     wheel.rotation.z+=dt*running*1.46;
+    balance.position.y=1.659+.097*sin(4*wheel.rotation.z);
     shutter.position.y=damp(shutter.position.y,v.quiet?2.17:2.47,5,dt);
     gate.rotation.z=damp(gate.rotation.z,v.quiet?3.92:0,3.5,dt);
     fixed.visible=repaired&&!v.quiet;spill.visible=!repaired;

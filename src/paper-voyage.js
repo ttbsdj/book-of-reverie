@@ -3,7 +3,7 @@ import {gameLine,painted} from './scenery.js';
 const {sin,cos,abs}=Math;
 const serif='"STKaiti","KaiTi","SimSun",serif';
 const midnight='#183c55',deep='#173950',turq='#1c807e',paper='#fff0c7',copper='#b35c36';
-function pen(c){
+export function pen(c){
   const path=(ink,xy,stroke=0)=>{
     c.beginPath();xy.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
     if(stroke){c.lineWidth=stroke;c.strokeStyle=ink;c.stroke();}
@@ -84,7 +84,7 @@ function actor(c,x,y,dir,t,walk){
   dot('#ffe7a5',3,-26,2.43);
   c.restore();
 }
-function boat(c,x,y){
+export function boat(c,x,y){
   const {path,dot,rect}=pen(c);
   c.save();c.translate(x,y);
   rect(deep,-3,-107,6,111);

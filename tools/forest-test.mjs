@@ -111,19 +111,34 @@ const solve=async(k,pick=true)=>{
     await reach('moon',[-6.68,-11.56]);await action('e');await check('unsealed');
     await reach('sluice',[-1.51,9.565]);await action('click');
     await reach('moon',[-6.68,-11.56]);
-    await shot('03-moon');await action('e');await run(1.8);
+    await shot('03-moon');await action('e');await check('unsealed');await shot('03-wake');
+    await reach('eclipse',[-6.68,-11.56]);await action('click');await action('click');
+    await reach('moon',[-6.68,-11.56]);await run(.82);await shot('03-blue');
+    await action('e');await run(1.8);
   }else if(k===2){
     await reach('bearing',[-3.192,2.674]);await shot('03-sun');
     for(let i=0;i<3;i++)await action('click');
     await check('unsealed');await reach('height',[-3.192,2.674]);
     for(let i=0;i<2;i++)await action('click');
     await check('unsealed');await run(1);await shot('03-shadow');
+    assert.equal((await state()).grove.span,false);
+    await reach('lampHook',[-3.89,1.53]);await action('e');await run(1.21);
+    assert.equal((await state()).grove.span,true);await shot('03-lantern');
+    await action('e');assert.equal((await state()).grove.lamp,'hand');
+    assert.equal((await state()).grove.span,true);
+    await action('e');
     await reach('gem2',[-9.245,1.194]);await shot('03-cross');
   }else if(k===1){
     await reach('gem1',[7.512,4.089]);await action('click');await run(1.32);await check('unsealed');
     await reach('reflection',[7.512,4.089]);await run(2.5);await shot('03-choir');
     await reach('gem1',[7.512,4.089]);await run(1.23);await check('unsealed');
-    await reach('reflection',[7.512,4.089]);await run(5);await check('unsealed');await run(3.3);
+    await reach('reflection',[7.512,4.089]);await run(7.3);await check('unsealed');await shot('03-last');
+    assert.equal((await state()).grove.verse,true);
+    if(locked){
+      await reach('leafFan',[7.585,4.073]);await action('e');
+      await reach('reflection',[7.585,4.073]);
+    }else await reach('reflection',[8.93,4.073]);
+    await run(1.19);await shot('03-hidden');await run(2.95);
   }else{
     await reach('gem3',[9.545,-4.41]);await action('click');
     await p.waitForSelector('#sealBoard');
@@ -138,6 +153,7 @@ const solve=async(k,pick=true)=>{
     assert.ok((await state()).grove.spark);
     await p.click('#sealTake');if(locked)await p.waitForFunction(()=>game.locked);
     await reach('lantern',[8.32,-4.18]);await run(.851);await shot('03-aim');await check('unsealed');await run(1.45);
+    await action('e');assert.equal((await state()).grove.lamp,'hand');
   }
   assert.ok((await state()).unsealed&(1<<k));await check('shards');
   if(!pick)return;
@@ -156,14 +172,19 @@ try{
   await reach('gem0',[-3.354,10.562]);await action('e');await action('click');
   assert.equal((await state()).modal,null);assert.equal((await state()).shards,0);
   await visitOwl();
-  await p.keyboard.press('h');await run(.35);assert.ok((await p.isVisible('#marker'))||(await p.isVisible('#offscreen')));
+  await p.keyboard.press('h');await run(.35);
+  assert.match(await p.innerText('#inspectName'),/观察/);
+  assert.doesNotMatch(await p.innerText('#inspectText'),/按 E|取下/);
+  await p.keyboard.press('h');await run(.1);assert.match(await p.innerText('#inspectName'),/规律/);
+  await p.keyboard.press('h');await run(.1);assert.match(await p.innerText('#inspectName'),/做法/);
+  assert.ok((await p.isVisible('#marker'))||(await p.isVisible('#offscreen')));
   await reach('gem0',[-3.354,10.562]);await shot('02-first');await solve(0);
   assert.equal((await state()).shards,1);
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
   await reach('forge');await action('e');assert.equal((await state()).key,false);
-  for(const [idx,k] of [4,2,1,3].entries()){
+  for(const [idx,k] of [4,1,3,2].entries()){
     await solve(k);
-    assert.equal((await state()).shards,[17,21,23,31][idx]);
+    assert.equal((await state()).shards,[17,19,27,31][idx]);
   }
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
   await reach('forge');await shot('04-forge');await action('e');await run(.827);await shot('05-fusion');

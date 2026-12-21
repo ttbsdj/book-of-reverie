@@ -38,9 +38,9 @@ export function ticketOffice(q,{stamp,lamp}){
       for(let l=0;l<3;l++)box(side,warm,0,1.142+l*.357,0,.518,.309,.17);
     }
     star(g,'gold',1.015*k,.549,1.431,.186,.338,8);
-    for(let i=0;i<4;i++)box(g,warm,k*(.592+i*.216),1.565,1.262,.199,1.042,.074);
+    if(k>0)for(let i=0;i<4;i++)box(g,warm,k*(.592+i*.216),1.565,1.262,.199,1.042,.074);
     box(g,navy,.479*k,1.58,1.265,.038,1.038,.102);
-    for(let j=0;j<3;j++)box(g,'antique',k*(.488+.217*j),1.569,1.328,.032,1.088,.041);
+    if(k>0)for(let j=0;j<3;j++)box(g,'antique',k*(.488+.217*j),1.569,1.328,.032,1.088,.041);
   }
   box(g,'walnut',0,.52,1.276,2.822,1.028,.243);
   for(let i=-8;i<=8;i++)box(g,teal,i*.162,.517,1.403,.153,.891,.026);
@@ -55,10 +55,29 @@ export function ticketOffice(q,{stamp,lamp}){
   bookStack(g,-.948,1.111,1.479,1.106,4);
   lamp(g,1.079,1.11,1.432,.944);
   box(g,'marine',0,1.136,1.579,.739,.042,.339,.016);
-  const away=group(w.scene,x,1.413,z+1.658);
+  // The glass has no slot. The two faces of the duty sign are the
+  // only thing shared by the passenger and the clerk.
+  const pane=mat('#9bd9e6',{transparent:true,opacity:.144,roughness:.19,depthWrite:false});
+  box(g,pane,0,1.582,1.278,2.634,.947,.027);
+  for(const dx of [.238,.302,-.379])bar(g,lit('#aeebfc',1,{transparent:true,opacity:.58}),[dx,1.319,1.256],[dx-.154,1.662,1.256],.008);
+  const away=group(w.scene,x,1.52,z+1.616);
+  const sx=x-.869;
   box(away,teal,0,0,0,1.041,.504,.046,.017);
   inscription(away,['售票员临时离岗','请耐心等待'],0,0,.026,1.015,.463);
-  for(const side of [-1,1])bar(away,'gold',[side*.368,.237,0],[side*.368,.705,-.327],.008);
+  inscription(away,'营 业 中',0,.108,-.026,.95,.224,PI,{paper:'#784033'});
+  bar(away,'gold',[0,.226,0],[0,.685,0],.018);
+  for(const side of [-1,1])bar(away,'gold',[side*.368,.237,0],[0,.451,0],.008);
+  const tassel=group(away,.379,-.215,0);
+  bar(tassel,'gold',[0,0,0],[0,-.116,0],.012);
+  ball(tassel,'gold',0,-.126,0,.029);
+  cyl(tassel,'#c24739',0,-.196,0,.018,.108,.045);
+  const clip=group(away,.08,-.058,-.072,PI);
+  bar(clip,'gold',[-.167,.025,.021],[.167,.025,.021],.027);
+  box(clip,'polished',0,.024,.035,.223,.077,.022,.009);
+  ring(clip,'gold',0,.094,.025,.061,.01);
+  star(clip,'marine',0,.024,.053,.035,.57,5,.008);
+  const pinned=group(clip,0,-.095,.003);
+  const gleam=glow(clip,0,.009,.045,.35,'#ffe88b',.53,'twinkle');
   box(g,navy,0,1.084,-1.312,2.923,2.186,.159);
   for(let j=-3;j<=3;j++){
     for(let i=0;i<3;i++){
@@ -97,6 +116,9 @@ export function ticketOffice(q,{stamp,lamp}){
   const card=stamp('blankPass','潮 汐 号','N°  0002',['#fbe9b8','#155767'],true);
   box(blank,'sheet',0,0,0,.572,.014,.241,.004);
   plane(blank,card,0,.009,0,.566,.239,-PI/2);
+  box(pinned,'sheet',0,0,0,.468,.202,.011);
+  plane(pinned,card,0,0,.009,.464,.198);
+  ring(pinned,'#b33826',-.111,0,.017,.067,.009);
   const tear=group(blank,.33,.0,0);
   box(tear,'sheet',0,0,0,.114,.016,.237);
   for(let j=-4;j<=4;j++)box(tear,navy,-.05,.012,j*.025,.005,.004,.014);
@@ -109,13 +131,18 @@ export function ticketOffice(q,{stamp,lamp}){
   const observer=g=>g.pilot.pos.x>x-1.353&&g.pilot.pos.x<x+1.342&&g.pilot.pos.z<z+.787&&g.pilot.pos.z>z-1.263;
   const inside=(s,p)=>observer({pilot:p}),outsider=(s,p)=>p.pos.z>z+1.74;
   let waitSince=0,waited=false,reveal=-10,impact=-50,rip=-50,given=-50;
+  let flip=-50;
   const view=g=>gameLine(g,'售票处','售票员临时离岗，请耐心等待。');
   q.on('ticket',s=>click(stage(s)===6?'取走车票':s.ticket?'查看车票':'查看售票窗口'),g=>{
     if(g.change('callClerk')){
-      g.audio.play('ui');waitSince=g.time;view(g);return;
+      g.audio.play('punch');waitSince=flip=g.time;view(g);return;
     }
     if(stage(g.state)===6||g.state.ticket){
-      g.audio.play(g.change('ticket')?'punch':'page');g.openModal('ticket');return;
+      g.audio.play(g.change('ticket')?'punch':'page');
+      const quiet=platform(g.state).quietTicket;
+      document.querySelector('#ticket .rail-detail').textContent=quiet?'静步纪念票　·　靠窗席':'单程客票　·　靠窗席';
+      document.querySelector('#ticket .pass-stub').classList.toggle('quiet',!!quiet);
+      g.openModal('ticket');return;
     }
     if(stage(g.state)<3)view(g);
     else gameLine(g,'我','等一下，我刚刚明明还站在窗子里面……');
@@ -136,11 +163,25 @@ export function ticketOffice(q,{stamp,lamp}){
   q.bind('perforation',[x-.296,1.164,z+.99],[.653,.295,.533,2.593],hand('撕下票根'),g=>{
     if(g.change('tearPass')){rip=g.time;g.audio.play('page');note(g,'票根上的笔迹和我的一样。');}
   },(s,p)=>stage(s)===4&&inside(s,p));
-  q.bind('serve',[x,1.38,z+1.38],[1.006,.808,1.103,3.49],hand('把票递给窗前的自己'),g=>{
-    if(g.change('servePass')){given=g.time;g.audio.play('crossing');gameLine(g,'魔法书','瞧，你办事还挺快。就是你刚才等自己的时候，显得有点不耐烦。',6.11);}
+  q.bind('serve',[x+.052,1.532,z+1.27],[.854,.818,.222,3.49],hand('给旅客递票'),g=>{
+    g.audio.play('lock');
+    gameLine(g,'窗上的雾气','手指撞到了玻璃。窗外的我也试着摸了摸，里面和外面各多了一道指印。');
   },(s,p)=>stage(s)===5&&inside(s,p));
-  q.resets.push(s=>{doorBlock.disabled=stage(s)>=2;waitSince=null;waited=false;reveal=impact=rip=given=-40;});
-  q.frames.push(({state:s,pilot,time:t,ui},dt)=>{
+  q.bind('ticketClip',[sx+.079,1.531,z+1.141],[.532,.278,.183,2.74],hand('小铜夹'),g=>{
+    if(g.change('clipPass')){g.audio.play('punch');note(g,'夹子轻轻合上了。');}
+  },(s,p)=>stage(s)===5&&!platform(s).clipped&&inside(s,p));
+  q.bind('dutySign',[sx,1.746,z+1.233],[.997,.502,.154,2.99],click('翻转木牌'),g=>{
+    flip=g.time;
+    if(g.change('servePass')){
+      given=g.time;g.audio.play('crossing');
+      gameLine(g,'窗前的旅客','谢谢。刚才我翻动木牌时，好像也听到了这声轻响。',5.113);
+    }else{
+      g.audio.play('punch');
+      gameLine(g,'窗前的旅客','木牌一动，窗外的手就伸向了垂下的流苏。');
+    }
+  },(s,p)=>stage(s)>=3&&stage(s)<=5&&inside(s,p));
+  q.resets.push(s=>{flip=-50;doorBlock.disabled=stage(s)>=2;waitSince=null;waited=false;reveal=impact=rip=given=-40;});
+  q.frames.push(({state:s,pilot,time:t,ui,audio},dt)=>{
     const i=stage(s);
     if(i===1&&!waited&&pilot.pos.distanceTo(away.position)<2.99){
       waitSince??=t;
@@ -148,10 +189,17 @@ export function ticketOffice(q,{stamp,lamp}){
     }
     doorBlock.disabled=i>=2;
     door.rotation.y=damp(door.rotation.y,i>=2?0:PI/2,6,dt);
-    away.visible=i<3;cap.visible=i<3;
+    const angle=range(t-flip,0,.573)*(i>=6?1:1-range(t-flip,1.08,1.618));
+    away.position.set(i<3?x:sx,i<3?1.476:1.605,z+(i<3?1.63:1.267));
+    away.rotation.y=PI*angle;
+    tassel.rotation.z=.467*sin(angle*PI)+.064*sin(3*t);
+    pinned.visible=!!platform(s).clipped||t-given<.635;
+    gleam.visible=i===5&&!pinned.visible;gleam.material.opacity=.32+.299*sin(4*t);
+    if(t-given>=.635&&t-given-dt<.635)audio.play('punch');
+    cap.visible=i<3;
     seal.position.x=x+.743-.734*range(t-impact,0,.28)*(1-range(t-impact,.41,.793));
     seal.position.y=1.115+.162*Math.abs(sin((t-impact)*PI/.392))*(1-range(t-impact,.68,.78));
-    blank.visible=i<6||t-given<.666;ink.visible=i>=4&&t-impact>.224;
+    blank.visible=i<6&&!platform(s).clipped;ink.visible=i>=4&&t-impact>.224;
     blank.position.z=z+.999+.691*range(t-given,0,.632)*(i>=6);
     blank.position.y=1.122+.12*range(t-given,0,.633)*(i>=6);
     tear.visible=i<5||t-rip<.677;tear.position.x=.33+.416*range(t-rip,0,.66)*(i>=5);
@@ -160,7 +208,8 @@ export function ticketOffice(q,{stamp,lamp}){
     if(past.root.visible){
       const f=range(t-reveal,.263,1.923)*(i>=6?1-range(t-given,.77,1.69):1);
       past.root.position.set(x,.015,z+2.328+1.678*(1-f));past.root.scale.setScalar(f);
-      past.pose(t,{wave:i===3?.866:0,reach:i>=5?1:0,step:(1-f)*sin(t*9.2),ticket:i>=6});
+      past.pose(t,{wave:i===3?.866:0,reach:angle,step:(1-f)*sin(t*9.2),ticket:i>=6&&t-given>.626});
+      past.arms[0].rotation.z=.851*angle;
     }
   });
 }

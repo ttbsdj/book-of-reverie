@@ -52,7 +52,7 @@ export function note(g,text,ttl=2.6){
   g.ui.feedback(text,g.time,ttl);
 }
 export function askKey(g,key,what){
-  note(g,'用'+(key==='E'?' E 键':'鼠标左键')+what,1.8);
+  note(g,what+'　·　'+(key==='E'?'按 E':'按鼠标左键'),1.8);
   return true;
 }
 export function guidepost(w,id,text,x,y,z,yaw=0,width=1.4,h=.39){

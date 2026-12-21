@@ -175,6 +175,7 @@ class Game {
         if(e.code==='Space')this.opening.advance(this.time,true);
         else if(e.code==='Enter')this.opening.advance(this.time);
       }else if(this.phase==='play'){
+        if(this.w.quest?.key?.(this,e)){e.preventDefault();return;}
         if(e.code==='KeyE')useTarget(this,'E');
         else if(e.code==='KeyH'&&this.w.quest?.hint)this.w.quest.hint(this);
         else if(e.code==='KeyH'&&this.state.area==='forest'&&this.state.shards!==31){

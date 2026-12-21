@@ -6,6 +6,7 @@ export class Quest {
   constructor(world){
     this.w=world;
     this.controls=new Map();
+    this.names=Object.create(null);
     this.frames=[];this.resets=[];this.exits=[];
   }
   on(id,prompt,use,allowed){
@@ -20,7 +21,11 @@ export class Quest {
   }
   action(id,s){
     const f=this.controls.get(id)?.prompt;
-    return typeof f==='function'?f(s):f;
+    const pair=typeof f==='function'?f(s):f;
+    const name=this.names[id];
+    if(!name||!pair)return pair;
+    const text=typeof name==='function'?name(s):name;
+    return text?[pair[0],text]:pair;
   }
   use(g,id,button){
     const target=this.controls.get(id);
