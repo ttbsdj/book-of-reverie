@@ -4,7 +4,7 @@ import {fresh,step,restore} from '../src/story.js';
 import {chapterStart,visitedAreas} from '../src/chapters.js';
 import {sale,enterRail} from './routes.mjs';
 
-const route=['room','garden','forest','house','station','tunnel','ocean'];
+const route=['room','garden','forest','house','station','tunnel','ocean','harbour','theatre','snow','press','dawn'];
 
 test('each revisited segment has a valid independent starting state',()=>{
   for(const [i,area] of route.entries()){

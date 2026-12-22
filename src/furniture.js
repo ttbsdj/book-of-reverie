@@ -198,7 +198,8 @@ function teaTable(world) {
       bar(runner,'maple',[x,.494,edge*k],[x,.413-.036*R(),edge*k+.02*k],.005);
     }
   }
-  plate(g,DISH[0]-2.256,DISH[1],DISH[2]-.286);
+  if(world.epilogue)world.dish=plate(world.scene,...DISH);
+  else plate(g,DISH[0]-2.256,DISH[1],DISH[2]-.286);
   mug(g,.363,.86,.228,.935);
   vase(g,.361,.86,-.25,.715,'teal',true);
   world.item('plate',DISH[0],.927,DISH[2],.696,.24,.681,2.154);

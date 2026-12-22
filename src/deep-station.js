@@ -228,14 +228,15 @@ function arrival(g){
         '<div class="pierced"><span>✦ 浮光</span><span>✦ 远帆</span><span>✦ 归港</span><span>✦ 回声</span></div>'+
         (g.state.platform?.quietTicket?'<span class="ticket-stamp quiet">静步纪念</span>':'<span class="ticket-stamp">已检<br>潮汐号</span>')+'</div>'+
         '<h2>第 三 关　·　完</h2><p>黑猫把一张车票推到你面前，尾巴恰好遮住了站名。<br>魔法书翻到空白的下一页，第一次没有开口。</p>'+
-        '<p class="next-page">第四关待续　·　可以留在车上，或回王庭继续探索</p>'+
-        '<footer><button id="stayHere">留在车上</button><button id="returnSea">返回王庭</button><button id="leaveSea">主菜单</button></footer></div>';
+        '<p class="next-page">车票背面有一行铅笔字。去终点之前，陪我走一遍爸爸那天走过的路。</p>'+
+        '<footer><button id="toHarbour">前往晴雨长街</button><button id="stayHere">留在车上</button><button id="returnSea">返回王庭</button><button id="leaveSea">主菜单</button></footer></div>';
       document.body.append(root);
-      const stay=root.querySelector('#stayHere');
+      const stay=root.querySelector('#stayHere'),go=root.querySelector('#toHarbour');
+      go.onclick=()=>{g.closeActivity();g.transfer('toHarbour');};
       stay.onclick=()=>g.closeActivity();
       root.querySelector('#returnSea').onclick=()=>{g.closeActivity();g.transfer(route('depth','court'));};
       root.querySelector('#leaveSea').onclick=()=>g.action('menu');
-      stay.focus({preventScroll:true});
+      go.focus({preventScroll:true});
     },
     destroy(){root?.remove();}
   };

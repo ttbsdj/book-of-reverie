@@ -25,6 +25,8 @@ export class Opening {
     this.t=0;this.i=-1;this.since=0;this.endAt=Infinity;
     this.gaze=0;this.toApple=0;this.arrived=false;this.stand=null;
     this.book=room.book;
+    this.paper=document.getElementById('prologue');
+    this.paper.hidden=false;this.prelude=0;
     this.book.root.visible=false;
     this.ui.eye(0);
     this.ui.speak(null);
@@ -32,6 +34,7 @@ export class Opening {
   }
   advance(time,skip=false) {
     if(skip){this.finish();return;}
+    if(!this.paper.hidden){this.paper.hidden=true;this.sound.play('page');return;}
     if(this.i<0 || this.t<this.since+.29 || this.stand)return;
     if(this.i===0 && this.t<7.96){this.t=7.96;this.arrived=true;this.sound.play('page');}
     this.say(this.i+1,time);
@@ -50,10 +53,20 @@ export class Opening {
     if(i===3 || i===5){this.book.turn(time);this.sound.play('page');}
   }
   finish(){
+    this.paper.hidden=true;
     spawnPose(this.cam);bookRest(this.room);this.ui.eye(1);this.ui.speak(null);
     this.done();
   }
   tick(dt,time) {
+    if(!this.paper.hidden){
+      this.prelude+=dt;
+      const t=this.prelude;
+      this.paper.style.opacity=String(1-range(t,9.74,10.55));
+      this.paper.style.setProperty('--pencil',1-range(t,.97,2.42));
+      this.paper.style.setProperty('--question',range(t,2.19,3.12));
+      if(t<10.55)return {};
+      this.paper.hidden=true;this.sound.play('page');
+    }
     const before=this.t;
     this.t+=dt;
     const t=this.t,cam=this.cam,book=this.book.root,fx={};

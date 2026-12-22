@@ -192,7 +192,7 @@ function platePattern(c,w,h){
 export async function loadArt(files){
   const loader=new T.TextureLoader();
   await Promise.all(Object.entries(files).map(async ([id,src])=>{
-    const t=await loader.loadAsync(src);register(id,t,['bark','moss','soil'].includes(id));
+    const t=await loader.loadAsync(src);register(id,t,['bark','moss','soil','pave','velvet','plaster','wainscot','bronze','timber'].includes(id));
     if(['canopy','fern','blooms'].includes(id))t.anisotropy=2;
   }));
   surface('wood',768,384,woodGrain);

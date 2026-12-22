@@ -72,12 +72,12 @@ export function luggage(q){
   },s=>stage(s)<11);
   q.bind('locker',[-16.796,1.009,4.911],[1.019,1.877,.436,2.82],s=>stage(s)===9?hand('寄存手里的魔法书'):click('查看免费寄存柜'),g=>{
     if(g.change('storeBook')){
-      jam=g.time;g.audio.play('place');gameLine(g,'魔法书','我是一本有尊严的魔法……',2.72);
+      jam=g.time;g.audio.play('place');gameLine(g,'魔法书','我是一本有尊严的魔法……小满，你到那边，一定会来取我的吧？',5.54);
     }else gameLine(g,'行李寄存柜',stage(g.state)===10?'里面传来书页扑腾的声音。':'可免费寄存一件随身物品。请在闸机另一侧领取。');
   });
   q.bind('conveyor',[-13.414,1.087,3.696],[1.42,1.61,1.238,2.651],hand('取回被托运的书'),g=>{
     if(g.change('returnBook')){
-      g.audio.play('punch');gameLine(g,'魔法书','再也不要让我坐那条传送带了！咦？我的书页怎么没声音了？',6);
+      g.audio.play('punch');gameLine(g,'魔法书','你真的回来了。……我才没有害怕呢！咦？我的书页怎么没声音了？',6);
     }
   },(s,p)=>stage(s)===11&&p.pos.x> -14.925);
   const update=(s,dt,t)=>{

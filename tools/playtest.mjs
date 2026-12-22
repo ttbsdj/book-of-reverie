@@ -79,6 +79,10 @@ try{
   await btn('#settings [data-do=back]');await btn('[data-do="controls"]:visible');await key('Escape');
   await btn('#play');await run(.89);
   assert.equal((await status()).phase,'intro');
+  assert.ok(await page.locator('#prologue').isVisible());
+  await run(3.2);await shot('01b-proof');
+  await key('Enter');await run(.89);
+  assert.ok(!await page.locator('#prologue').isVisible());
   await press('w',.47);await key('e');assert.equal((await status()).state.apple,'desk');
   await run(3.87);await shot('02-awake');await run(4.4);await shot('03-codex');
   assert.equal(await page.textContent('#who'),'魔法书');

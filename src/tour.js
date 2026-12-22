@@ -1,11 +1,12 @@
 import {chapterStart,visitedAreas} from './chapters.js';
 import {route,shrines} from './sea-progress.js';
 import {step} from './story.js';
+import {lateAreas} from './folio-progress.js';
 
 // Local review build only. The shipping chapter menu never reads these
 // checkpoints. Build each entry from gameplay operations, not a second save format.
 export function tourAreas(){
-  return [...visitedAreas(null,'ocean'),...[...shrines,'palace','depth'].map(x=>'sea-'+x)];
+  return [...visitedAreas(null,'ocean'),...[...shrines,'palace','depth'].map(x=>'sea-'+x),...lateAreas];
 }
 export function tourStart(area){
   if(!area.startsWith('sea-'))return chapterStart(area);

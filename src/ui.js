@@ -73,11 +73,12 @@ export class Interface {
   }
   screen(phase,save) {
     this.phase=phase;document.body.dataset.phase=phase;
+    hide('prologue');
     for(const [id,p] of [['load','loading'],['title','title'],['intro','intro'],['hud','play'],['transfer','transfer'],['springScene','spring']])hide(id,p!==phase);
     hide('quick',phase!=='title');
     this.clear();
     if(phase==='title'){
-      put('playCaption',save?'继续旅程':'开始游戏');
+      put('playCaption',save?.area==='dawn'&&save.leaf.finished?'重温尾声':save?'继续旅程':'开始游戏');
       hide('new',!save);
       put('saveLabel',save?'上次停留　'+(save.area==='ocean'?districts[sea(save).zone]:AREAS[save.area].name):'序章　晨光卧室');
     }
@@ -97,8 +98,13 @@ export class Interface {
     }else if(leaving&&!panel)$('selectChapter').focus({preventScroll:true});
   }
   chapters(visited,save){
-    put('chapterNote',__TOUR_PREVIEW__?'全关卡试玩　·　选关不存档。下方的海底地点含剧情揭示。':visited.length?'从所选地点的开头重玩。重玩不存档，也不会解锁新地点。':'还没有留下足迹。开始游戏后，来过的地方会记录在这里。');
+    put('chapterNote',__TOUR_PREVIEW__?'全关卡试玩　·　选关不存档。后面的地点含剧情揭示。':visited.length?'从所选地点的开头重玩。重玩不存档，也不会解锁新地点。':'还没有留下足迹。开始游戏后，来过的地方会记录在这里。');
     const art={
+      harbour:'M18 3V6M3 19C3 1 33 1 33 19Q26 14 23 19Q18 14 13 19Q8 14 3 19ZM18 17V29Q18 36 12 31',
+      theatre:'M4 31V5H32V31H26L29 21Q20 15 18 5Q16 15 7 21L10 31ZM7 21H4M32 21H29M13 27L18 20L23 27L18 32Z',
+      snow:'M18 2V34M4 10L32 26M4 26L32 10M13 6L18 11L23 6M13 30L18 25L23 30M5 16L11 14L10 8M25 28L25 22L31 20',
+      press:'M6 23H3V12H33V23H30M9 15V4H27V15M8 19H28V32H8ZM13 23H23M13 27H20',
+      dawn:'M3 24H33M8 24Q18 3 28 24M18 4V10M6 10L10 14M30 10L26 14M6 29H30M14 33H22',
       room:'M18 10Q12 7 8 12C3 21 12 31 15 30L18 29L21 30C25 31 33 21 28 12Q25 7 18 10ZM18 12Q18 5 13 4M19 8Q20 2 27 3Q26 8 19 8ZM12 14Q10 15 10 18',
       garden:'M18 2V7M7 20C10 18 7 7 18 7S26 18 29 20ZM8 16H28M15 21Q18 26 21 21M18 24V26L21 29L18 34L15 29L18 26M3 12L5 14M33 12L31 14',
       forest:'M18 3L26 14L23 15L30 24L18 33L6 24L13 15L10 14ZM18 3V33M13 15L18 19L23 15M6 24L18 27L30 24',
@@ -149,7 +155,7 @@ export class Interface {
   }
   goal(s){
     const a=AREAS[s.area];put('areaNum',a.number);put('areaName',s.area==='ocean'?districts[sea(s).zone]:a.name);
-    hide('senseTip',!['station','ocean'].includes(s.area)&&(s.area!=='forest'||!s.feather||s.shards===31));
+    hide('senseTip',!s.leaf&&!['station','ocean'].includes(s.area)&&(s.area!=='forest'||!s.feather||s.shards===31));
     $('senseTip').lastChild.textContent='分层提示';
     hide('timeGauge',s.area!=='tunnel');
     hide('seaKit',s.area!=='ocean');

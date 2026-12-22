@@ -4,6 +4,7 @@ tmp/
 *.log
 /dist/
 /preview/
+/output/
 /index.html
 .env
 .env.*

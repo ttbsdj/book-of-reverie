@@ -1,6 +1,7 @@
 import {groveStep,validGrove} from './grove-progress.js';
 import {platformGoal,platformStep,validPlatform} from './platform-progress.js';
 import {sea,seaStep,seaGoal,validSea} from './sea-progress.js';
+import {paperAreas,lateAreas,validLeaf,leafStep,enterPage} from './folio-progress.js';
 import {correct,countMemories,vaultCode,paired,proofStep,validProof} from './dossiers.js';
 // Give ordinary objects a matching impression, never a quest flag. The
 // player is free to enter the garden without examining any of them.
@@ -73,7 +74,8 @@ export const AREAS = {
     name:'沉星王庭',number:'03',chapter:'第 三 关',
     complete:s=>sea(s).finished,
     goal:seaGoal
-  }
+  },
+  ...paperAreas
 };
 
 export const crystals=['晨露','暮霞','新叶','流萤','月影'];
@@ -117,7 +119,8 @@ export function restore(raw) {
     if(bloom!=='wild'&&!s.ended)return null;
     if((s.area==='station'||ticket)&&!passageOpen({complete,bloom}))return null;
     const {rift,blessed,memories,vault,depth}={...beyond,...s};
-    const deep=s.area==='tunnel'||s.area==='ocean';
+    const late=lateAreas.includes(s.area);
+    const deep=late||s.area==='tunnel'||s.area==='ocean';
     if([rift,blessed,vault].some(x=>typeof x!=='boolean')||!Number.isInteger(memories)||memories<0||memories>63)return null;
     if(!Number.isFinite(depth)||depth<0||depth>72)return null;
     if((rift&&!ticket)||(deep&&!rift)||(blessed&&!deep)||((memories||depth)&&!blessed))return null;
@@ -126,12 +129,15 @@ export function restore(raw) {
     if(s.proof!==undefined){if(!validProof(s,s.proof))return null;extra.proof={...s.proof};}
     if(s.grove!==undefined){if(!validGrove(s))return null;extra.grove={...s.grove};}
     if(s.platform!==undefined){if(!validPlatform(s))return null;extra.platform={...s.platform};}
-    if(s.sea!==undefined){if(!validSea(s))return null;extra.sea={...s.sea};}
+    if(!validLeaf(s))return null;
+    if(late)extra.leaf={...s.leaf};
+    if(s.sea!==undefined){if(!validSea(late?{...s,area:'ocean'}:s))return null;extra.sea={...s.sea};}
     return { ...extra,area: s.area, apple: s.apple, door: s.door, heard:s.heard, bells: s.bells, ended: s.ended,feather,unsealed,shards,key,unlocked,complete,bloom,ticket,rift,blessed,memories,vault,depth };
   } catch { return null; }
 }
 
 export function step(s, action) {
+  if(lateAreas.includes(s.area))return leafStep(s,action);
   if (s.area === 'room') {
     if (action==='offer' && s.bloom==='held') return {...s,bloom:'placed'};
     if (action==='passage' && passageOpen(s)) return {...s,area:'station'};
@@ -189,6 +195,7 @@ export function step(s, action) {
     if(action==='cross'&&s.vault)return {...s,area:'ocean',depth:72};
   }
   if(s.area==='ocean'){
+    if(action==='toHarbour'&&sea(s).zone==='depth'&&sea(s).finished)return enterPage(s,'harbour');
     if(action==='backtime'&&sea(s).zone==='court')return {...s,area:'tunnel',depth:72};
     return seaStep(s,action);
   }
@@ -197,12 +204,12 @@ export function step(s, action) {
 
 export const lines = [
   // speaker, line, seconds. Read at leisure or advance with a click.
-  ['我', '……天亮了？我的房间里，怎么会有星星？', 4.1],
+  ['林小满', '……我怎么又睡在九岁那张床上了？老房子早就沉在海底了呀。', 4.1],
   ['魔法书', '早安。你总算醒了，我都快把自己翻完了。', 4.4],
-  ['我', '一本会说话的书？等等，门上那是什么？', 4.0],
-  ['魔法书', '一道封印。你被困在梦里了，这间卧室只是序章的开始。', 5.2],
-  ['魔法书', '解开这里所有的谜，门才会打开。每扇门后，都有一片新的梦境。', 6.2],
-  ['我', '那我该从哪里开始？', 2.8],
+  ['林小满', '爸爸替我缝的那本书？你什么时候学会说话了？', 4.0],
+  ['魔法书', '你给我讲了三年零四个月。现在轮到我了。你被困在自己的书里啦。', 5.2],
+  ['林小满', '明早就要交稿。我想找回那张原画。十八年前守灯的那一晚，我到底说了什么？', 6.2],
+  ['魔法书', '解开画里的谜，门就会打开。', 2.8],
   ['魔法书', '从早餐开始吧。拿起窗边的苹果，把它放进圆桌上的盘子里。', 5.8]
 ];
 

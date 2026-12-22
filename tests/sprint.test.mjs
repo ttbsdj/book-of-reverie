@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {Object3D,PerspectiveCamera} from 'three';
 import {Pilot} from '../src/explore.js';
 import {RADIUS} from '../src/motion.js';
-import {AREAS,fresh} from '../src/story.js';
+import {AREAS} from '../src/story.js';
+import {chapterStart} from '../src/chapters.js';
 
 function walker(area){
   const cam=new PerspectiveCamera(),pilot=new Pilot(cam);
@@ -12,7 +13,7 @@ function walker(area){
     apple:new Object3D(),book:{root:new Object3D(),tick(){}}
   };
   const game={
-    w,cam,time:0,state:{...fresh(),area},opts:{motion:false,guides:false},
+    w,cam,time:0,state:chapterStart(area),opts:{motion:false,guides:false},
     ui:{prompt(){},mark(){},tick(){}},audio:{water(){},play(){}}
   };
   pilot.spawn(w);

@@ -135,8 +135,7 @@ export function useTarget(g,button) {
     }else if(id==='plate'&&s.apple==='held'){
       if(g.change('place')){
         w.flight={start:time,from:w.apple.position.clone(),toHand:false};
-        ui.feedback('苹果已归位，房门的封印解开了',time,3.06);
-        ui.inspectUntil=0;
+        ui.describe('左页写着「小满吃过早饭了」','等等，我只是把苹果放下了。红字底下还有一行铅笔印。「我在等人。」',time,7.62);
       }
     }else if(id==='plate'&&s.apple==='desk')ui.feedback('先去窗边拿苹果',time);
     else ui.feedback('用鼠标左键'+targetAction(id,s,w)[1],time,1.78);
@@ -174,7 +173,7 @@ export function useTarget(g,button) {
     case 'apple':describe('红苹果','一颗刚洗过的苹果。对准它，按 E 拾取。');audio.play('ui');break;
     case 'plate':
       if(s.apple==='held')ui.feedback('按 E 把苹果放进盘子',time);
-      else if(s.apple==='plated')describe('早餐','盘子和门上的星星都亮了起来。');
+      else if(s.apple==='plated')describe('早餐','苹果还是完整的。每天早上，我们一人吃一半。');
       else describe('白瓷盘','盘子中央的星纹，正好能托住一颗苹果。');
       audio.play('ui');break;
     case 'door':
@@ -209,7 +208,7 @@ export function useTarget(g,button) {
     }
     case 'return':g.transfer('return');break;
     case 'fountain':
-      describe('许愿泉',s.bells===7?'水面上，倒映出一片从未见过的星空。':'一片花瓣落在水面，没惊起半点涟漪。');audio.play('ui');break;
+      describe('许愿泉',s.bells===7?'爸爸是守灯人。我小时候最盼着灯塔熄灭。再过一会儿，门上就会响两下。':'一片花瓣落在水面，没惊起半点涟漪。');audio.play('ui');break;
     default:
       if(id.startsWith('bell')){
         const k=Number(id[4]);audio.play('chime',k);
@@ -421,8 +420,9 @@ export class Pilot {
   }
   guide(g) {
     const {cam,w,state:s,ui}=g;
+    if(!g.opts.guides||w.flight){ui.mark(cam,null);return;}
     let id=AREAS[s.area].goal(s)[0];
-    if(!id||!g.opts.guides || w.flight) {ui.mark(cam,null);return;}
+    if(!id){ui.mark(cam,null);return;}
     if(id==='memories'){
       const missing=w.items.filter(o=>o.id.startsWith('memory')&&!(s.memories&(1<<Number(o.id[6]))));
       missing.sort((a,b)=>Math.abs(a.pos.y-cam.position.y)-Math.abs(b.pos.y-cam.position.y));

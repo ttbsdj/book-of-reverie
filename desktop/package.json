@@ -1,7 +1,7 @@
 {
   "name": "book-of-reverie",
   "productName": "梦隙之书",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "梦隙之书 · 第一人称解谜冒险",
   "main": "main.cjs",
   "private": true

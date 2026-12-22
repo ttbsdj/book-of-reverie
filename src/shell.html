@@ -91,6 +91,31 @@
 </dialog>
 <section id="intro" class="stage ingame" hidden>
   <div id="eyes"></div>
+  <div id="prologue" hidden>
+    <div class="night-proof">
+      <div class="manuscript"><div class="manuscript-head"><span>星汐港海事馆</span><span>明早八点交稿</span></div>
+        <svg class="tower-ink" viewBox="0 0 620 194" aria-hidden="true">
+          <defs><linearGradient id="duskInk" x2="0" y2="1"><stop stop-color="#183747"/><stop offset="1" stop-color="#549b9b"/></linearGradient></defs>
+          <path fill="url(#duskInk)" d="M0 5L600 0L616 177L6 185Z"/>
+          <path fill="#fadc89" d="M148 51L613 19V98Z" opacity=".7"/>
+          <path fill="#264351" d="M0 99L36 107L73 91L132 142L181 143L233 171L0 187Z"/>
+          <path fill="#ffecba" d="M108 144L122 57L158 57L164 141Z"/>
+          <path stroke="#ab4a38" d="M114 118L163 117M119 86H160" stroke-width="17"/>
+          <path d="M108 40L140 19L169 40Z" fill="#d15d3c"/>
+          <path d="M120 41H160V58H120Z" fill="#ffe9af" stroke="#163542" stroke-width="4"/>
+          <path fill="#efb42e" d="M179 133L186 104L178 110L173 105L184 95Q187 71 200 84Q206 89 201 96L217 86L219 92L203 107L211 133Z"/>
+          <path d="M189 132L188 145M202 132L202 145" stroke="#162943" stroke-width="6"/>
+          <path fill="#153e50" d="M0 170Q41 147 89 162T180 161T270 162T365 161T455 161T547 162T619 162L620 194L4 189Z"/>
+          <path d="M406 148H493L476 164H422ZM444 141V86L476 139Z" fill="#1f3458" stroke="#ffe5af" stroke-width="2" stroke-dasharray="4 3"/>
+          <g stroke="#d8efe3" opacity=".49"><path d="M53 24L16 79M83 40L46 95M238 14L213 55M264 39L222 99M292 11L258 58M356 114L323 161M465 20L432 74M582 90L539 158M563 8L535 57M376 12L358 39M338 33L316 64M523 111L499 147M400 67L370 116"/></g>
+        </svg>
+        <div class="ink-sentence">「爸爸，你去吧。<span>我不怕<svg viewBox="0 0 151 76" aria-hidden="true"><path id="pencilMark" pathLength="1" d="M98 10C33 -2 1 19 6 40C12 87 138 80 146 41C151 14 113 1 70 9C42 11 24 14 17 24"/></svg></span>。」</div>
+        <div class="manuscript-author">《灯亮的那一夜》　画　林小满</div>
+      </div>
+      <div class="father-question">「小满，这句是你说过的，<br>还是我那时候特别想听的？」</div>
+      <small>交稿前夜　·　左键继续</small>
+    </div>
+  </div>
   <div class="bars"></div>
   <div class="movie-skip"><kbd>空格</kbd>跳过开场</div>
   <div class="dialogue" id="dialogue" hidden>
@@ -128,6 +153,7 @@
     <span><svg class="ico"><use href="#mouse"/></svg><b id="lookHelp">移动鼠标环顾</b></span>
     <span><kbd>左键</kbd>交互</span>
     <span><kbd>E</kbd>拾取 / 放下</span>
+    <span><kbd>J</kbd>手记</span>
     <span id="senseTip" hidden><kbd>H</kbd>感应水晶</span>
   </div>
   <div id="arrive" hidden><div class="chapter"></div><h2></h2><span class="flourish"></span></div>
@@ -182,6 +208,7 @@
         <div><dt>拾取或放下物品</dt><dd><kbd>E</kbd></dd></div>
         <div><dt>海底上浮 / 下潜</dt><dd><kbd>空格</kbd> / <kbd>Ctrl</kbd> 或 <kbd>C</kbd></dd></div>
         <div><dt>引路羽或随身提示</dt><dd><kbd>H</kbd></dd></div>
+        <div><dt>林小满的手记</dt><dd><kbd>J</kbd> ／ 左右键翻页</dd></div>
         <div><dt>跳过演出</dt><dd><kbd>空格</kbd></dd></div>
         <div><dt>切换全屏</dt><dd><kbd>F11</kbd> ／ <kbd>Alt</kbd> + <kbd>Enter</kbd></dd></div>
         <div><dt>暂停</dt><dd><kbd>Esc</kbd></dd></div>
@@ -208,7 +235,7 @@
     </div>
     <div id="chapter" class="sheet" hidden>
       <div class="chapter">序 章 完</div><h2>林间来信</h2>
-      <p class="brief">三枚风铃一齐唱响，书页上浮出一片森林。<br>「去找散落在林间的五颗水晶吧。<br>只有把它们拼成钥匙，才能走进深处的树屋。」</p>
+      <p class="brief">水幕里的塔灯熄了。小女孩欢呼着跳下床。<br>「灭啦！爸爸下班啦！」<br>守灯人提着旧画夹走进森林。原稿在树屋里。<br>集齐五颗水晶，才能拼成树屋的钥匙。</p>
       <div class="stack"><button class="primary" data-do="woods"><span class="inside">进入第一关</span></button><button data-do="resume">留在花庭</button></div>
     </div>
     <div id="ending" class="sheet" hidden>

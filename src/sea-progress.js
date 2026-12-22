@@ -20,6 +20,11 @@ const initial=Object.freeze({
 });
 // Existing lights stay lit on upgrade. Persist the old, short form
 // verbatim until the first action touches it.
+export function finishedSea(){
+  return {...initial,zone:'depth',shell:true,seals:15,jellies:7,raised:true,ink:4,story:15,bookmark:true,tale:true,
+    diary:true,free:true,flooded:true,plate:true,rope:true,hatch:true,drift:true,pearl:3,echoPair:true,mime:2,
+    warned:true,linked:true,wiped:true,called:true,rang:true,finished:true};
+}
 export function sea(s){
   const a=s.sea;
   if(!a)return initial;
@@ -146,7 +151,7 @@ export function seaGoal(s){
     if(a.seals===15)return ['to_palace',a.rang?'前往深海车站':'进入王宫正殿'];
     return ['shrines','点亮王庭的四盏灯　'+countLights(a)+' / 4'];
   }
-  if(a.zone==='depth')return a.finished?[null,'自由探索　·　潮汐号已靠岸']:['nextDoor','登上深海车站的末班车'];
+  if(a.zone==='depth')return a.finished?['compartment','查看车票，前往晴雨长街']:['nextDoor','登上深海车站的末班车'];
   if(a.zone==='palace')return a.rang?['to_depth','穿过敞开的宫门']:
     a.warned&&!a.called?['skyWindow','让站台上的旅客看见你']:['greatBell','听听大钟里的回声'];
   if(cleared(a))return ['to_court',sigils[shrines.indexOf(a.zone)]+'之灯已亮　·　返回王庭'];

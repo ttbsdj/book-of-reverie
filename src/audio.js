@@ -56,10 +56,10 @@ export class Soundscape {
     if(!this.ctx)return;
     const t=this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,t,.042);
-    this.bgm.gain.setTargetAtTime(this.music&&!this.lost?1:0,t,.16);
-    const wind=this.forest ? .106 : this.tunnel ? .163 : this.garden ? .057 : .017;
+    this.bgm.gain.setTargetAtTime(this.music&&!this.lost?(this.hush?.063:1):0,t,.16);
+    const wind=this.forest ? .106 : this.tunnel ? .163 : this.garden ? .057 : this.rain?.225:this.page==='snow'?.123:this.page==='theatre'?.068:.017;
     this.wind.gain.setTargetAtTime(wind,t,.55);
-    this.surf.gain.setTargetAtTime(this.station?(this.lost?0:1):this.ocean ? .38 : 0,t,.31);
+    this.surf.gain.setTargetAtTime(this.station?(this.lost?0:1):this.ocean ? .38 : this.page==='harbour'?(this.rain?1.41:.765):0,t,.31);
     if(!this.garden||!this.music||this.muted||!this.volume){
       this.stopSpring();
       this.fountain.gain.cancelScheduledValues(t);
@@ -181,7 +181,9 @@ export class Soundscape {
     const t=c.currentTime;
     if(t<this.springEnd)return;
     if(t-this.lastBar>7.16){
-      const chords=this.tunnel?[[45,52,60,64,71],[41,48,57,64,67],[48,55,59,62,67],[43,50,57,60,62]]:
+      const chords=this.page==='theatre'||this.page==='snow'?[[43,50,57,62,69],[40,47,55,59,66],[45,52,60,67,71],[38,45,54,57,64]]:
+        this.page==='press'||this.page==='dawn'?[[41,48,57,64,67],[48,55,59,62,69],[45,52,60,64,67],[43,50,57,60,62]]:
+        this.tunnel?[[45,52,60,64,71],[41,48,57,64,67],[48,55,59,62,67],[43,50,57,60,62]]:
         this.ocean?[[41,48,57,60,67],[43,50,58,62,65],[38,45,53,57,64],[48,55,62,65,69]]:
         [[50,57,61,64,69],[47,54,57,62,66],[43,50,57,59,66],[45,52,57,59,64]];
       const chord=chords[this.bar%4],lift=this.garden?5:this.station?-2:0;
@@ -203,7 +205,10 @@ export class Soundscape {
     }else if(this.ocean&&t>this.bird){
       this.bird=t+1.56+Math.random()*3;
       for(let i=0;i<4;i++)this.tone(290+Math.random()*460,i*.081,.21,.018,'sine',.023,1.45,true);
-    }else if(!this.station&&t>this.bird) {
+    }else if(this.rain&&t>this.bird){
+      this.bird=t+.65+Math.random()*.7;
+      for(let i=0;i<4;i++)this.tone(590+Math.random()*470,.094*i,.062,.012,'sine',.002,.6,true);
+    }else if(!this.station&&!['theatre','snow','press'].includes(this.page)&&t>this.bird) {
       this.bird=t+(this.forest?1.6+Math.random()*4:5.16+Math.random()*14);
       for(let i=0;i<3;i++)this.tone(1560+Math.random()*480,.163*i,.175,.019,'sine',.05,1.37,true);
     }

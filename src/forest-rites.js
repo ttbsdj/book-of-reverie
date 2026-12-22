@@ -176,8 +176,9 @@ export class ForestRites {
     const input=this.el.querySelector('#gateAnswer'),g=this.g;
     if(!input)return;
     if(g.change({type:'unlock',answer:input.value})){
-      g.audio.play('door');g.ui.feedback('答对了！树屋的门开了。',g.time,2.6);
-      this.leave();return;
+      g.audio.play('door');this.leave();
+      g.ui.describe('我差点说了七','数完最后一朵，爸爸就得去值班。小时候我总装作数乱了。他只好牵着我，从林口再走一遍。',g.time,8.62);
+      return;
     }
     g.audio.play('lock');
     this.explain(input.value.trim()?'树心锁轻轻摇头。再数一遍吧，只算红色的蘑菇。':'请先告诉我，你看到了几朵？');

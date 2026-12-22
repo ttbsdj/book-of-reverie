@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const short=process.argv.includes('--check');
-const width=short?960:1600,height=short?540:900,fps=short?2:30,seconds=66;
+const width=short?960:1600,height=short?540:900,fps=short?2:30,seconds=77;
 const sampleRate=48000,frameCount=seconds*fps;
 const folder=short?'tmp/check':'preview';
 await mkdir(folder,{recursive:true});

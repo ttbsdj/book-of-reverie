@@ -1,8 +1,10 @@
 import { fresh, forestTrial } from './story.js';
+import { enterPage,lateAreas } from './folio-progress.js';
+import { finishedSea } from './sea-progress.js';
 
 // The main route is linear, even though players can revisit earlier areas.
 // Remember only the furthest arrival, separately from the replaceable save.
-const route=['room','garden','forest','house','station','tunnel','ocean'];
+const route=['room','garden','forest','house','station','tunnel','ocean',...lateAreas];
 
 export function visitedAreas(save,history){
   let last=route.indexOf(history);
@@ -29,5 +31,6 @@ export function chapterStart(area){
   const tunnel={...station,area:'tunnel',ticket:true,rift:true};
   if(area==='tunnel')return tunnel;
   if(area==='ocean')return {...tunnel,area,blessed:true,memories:63,vault:true,depth:72};
+  if(lateAreas.includes(area))return enterPage({...tunnel,blessed:true,memories:63,vault:true,depth:72,sea:finishedSea()},area);
   return null;
 }

@@ -10,8 +10,9 @@ import { clamp, mix, range } from './motion.js';
 export const onDesk=V(...APPLE);
 export const onPlate=V(...DISH).add(V(0,.125,0));
 export const shelfBook=V(...BOOK_AT);
-export function makeRoom() {
+export function makeRoom(epilogue=false) {
   const w=zone('room',[X,Z]);
+  w.epilogue=epilogue;
   lighting(w);
   roomShell(w);
   furnish(w);

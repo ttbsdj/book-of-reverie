@@ -8,6 +8,11 @@ import { makeForest, makeTreeRoom } from './forest.js';
 import { makeStation } from './tide-station.js';
 import { makeTunnel } from './time-tunnel.js';
 import { makeAtlantis } from './atlantis.js';
+import { makeHarbour } from './harbour.js';
+import { makeTheatre } from './theatre.js';
+import { makePress } from './press.js';
+import { makeDawn } from './dawn.js';
+import { journal } from './handbook.js';
 import { sea,districts } from './sea-progress.js';
 import { TideEvents } from './tide-events.js';
 import { Archive } from './archive.js';
@@ -175,6 +180,7 @@ class Game {
         if(e.code==='Space')this.opening.advance(this.time,true);
         else if(e.code==='Enter')this.opening.advance(this.time);
       }else if(this.phase==='play'){
+        if(e.code==='KeyJ'){e.preventDefault();journal(this);return;}
         if(this.w.quest?.key?.(this,e)){e.preventDefault();return;}
         if(e.code==='KeyE')useTarget(this,'E');
         else if(e.code==='KeyH'&&this.w.quest?.hint)this.w.quest.hint(this);
@@ -319,6 +325,11 @@ class Game {
     if(name==='house'&&!this.house)this.house=makeTreeRoom();
     if(name==='station'&&!this.station)this.station=makeStation();
     if(name==='tunnel'&&!this.tunnel)this.tunnel=makeTunnel();
+    if(name==='harbour'&&!this.harbour)this.harbour=makeHarbour();
+    if(name==='theatre'&&!this.theatre)this.theatre=makeTheatre();
+    if(name==='snow'&&!this.snow)this.snow=makeTheatre(true);
+    if(name==='press'&&!this.press)this.press=makePress();
+    if(name==='dawn'&&!this.dawn)this.dawn=makeDawn();
     if(name==='ocean'){
       this.seas??={};
       const district=sea(s).zone;
@@ -330,6 +341,9 @@ class Game {
     this.w.quest?.reset?.(s);
     this.display.shadows();
     this.audio.garden=name==='garden';this.audio.forest=name==='forest';
+    this.audio.page=name;
+    this.audio.rain=name==='harbour'&&s.leaf.rain;
+    this.audio.hush=name==='snow'&&s.leaf.quiet;
     this.audio.station=name==='station';this.audio.tunnel=name==='tunnel';this.audio.ocean=name==='ocean';this.audio.set();
     if(name!=='station'&&this.audio.lost){this.audio.lost=null;this.audio.set();}
     this.w.flight=null;
@@ -390,8 +404,9 @@ class Game {
   enterWorld(viaDoor=false,tips=false) {
     this.phase='play';this.pilot.spawn(this.w,viaDoor,this.arrival,this.state);this.arrival=null;
     if(this.w.name==='tunnel'&&!this.state.blessed){this.events.start('fall');return;}
-    this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor&&(!this.state.complete||['station','ocean'].includes(this.state.area)));
+    this.ui.enter(this.state,this.time,tips||this.keyboardLook,viaDoor&&(!this.state.complete||!!this.state.leaf||['station','ocean'].includes(this.state.area)));
     this.pilot.tick(this,.00001);
+    this.w.quest?.arrive?.(this,viaDoor);
     this.fx={};
     if(this.mouse.failed)this.requireMouse();
   }
