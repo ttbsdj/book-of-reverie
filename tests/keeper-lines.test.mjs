@@ -15,7 +15,7 @@ test('the owl notices scenery but never tells the player how to reach the next c
   const advance=(...actions)=>{s=actions.reduce(step,s);};
   advance(...crystalsInOrder);
   assert.deepEqual(ids(),['forge']);
-  advance('forge');
+  advance({type:'forge',order:[1,2,3,4,5]});
   assert.deepEqual(ids(),['key']);
   advance({type:'unlock',answer:'八'});
   assert.deepEqual(ids(),['unlocked']);

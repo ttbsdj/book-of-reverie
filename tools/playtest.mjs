@@ -88,7 +88,10 @@ try{
   assert.equal(await page.textContent('#who'),'魔法书');
   const line=await page.textContent('#words');await click();await run(.48);assert.notEqual(await page.textContent('#words'),line);
   await run(2.45);await shot('04-turn');await run(16.97);await shot('05-hint');
-  await run(9.53);assert.equal((await status()).phase,'play');await shot('06-entry');
+  // Let the rest of the conversation and the stand-up animation run naturally.
+  assert.match(await page.textContent('#words'),/原稿|保密/);
+  for(let i=0;i<17&&(await status()).phase==='intro';i++)await run(1);
+  assert.equal((await status()).phase,'play');await shot('06-entry');
   const initial=await status();assert.ok(initial.locked && !initial.keyboardLook);
   if(initial.locked){
     await page.mouse.move(552,477);await run(.091);

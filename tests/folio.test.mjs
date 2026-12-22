@@ -5,6 +5,7 @@ import {chapterStart,visitedAreas} from '../src/chapters.js';
 import {tourAreas,tourStart} from '../src/tour.js';
 import {inRain,speaker,lateAreas,fitsShadow} from '../src/folio-progress.js';
 import {entries} from '../src/handbook.js';
+import {trace,ink,sign} from './routes.mjs';
 
 const stored=s=>restore(JSON.stringify(s));
 const goodCopy={type:'trim',prop:'girl',spin:0,x:62,scale:34};
@@ -41,10 +42,10 @@ test('the last 0.1.7 compartment is a playable checkpoint, not a chapter unlock'
 
 test('no reachable state can strand the player in any of the five new locations',()=>{
   const actions={
-    harbour:['hangPrint','yellow','ringWeather','left','right','lock','rollCart','trace','birdFlight'],
+    harbour:['hangPrint','yellow','ringWeather','left','right','lock','rollCart',trace,'birdFlight'],
     theatre:['meetGirl','program',goodCopy,'liftGirl','audience','hem',goodDoor,'throughCut'],
-    snow:[pivot(0),pivot(1),pivot(2),'listenRow','blockLight','redInk','printHall'],
-    press:['lookProof','not',unquote(1),unquote(2),'connect','confidence','sign','offerPen','turnSign','keepView','secondWindow','morning'],
+    snow:[pivot(0),pivot(1),pivot(2),'listenRow','blockLight',ink,'printHall'],
+    press:['lookProof','not',unquote(1),unquote(2),'connect','confidence',sign,'offerPen','turnSign','keepView','secondWindow','morning'],
     dawn:['slice','eighth']
   };
   for(const area of lateAreas){
@@ -79,7 +80,8 @@ test('shade is sampled before the cart vanishes, and the half-bridge cannot fini
   const both=run(start,'ringWeather','yellow','lock','ringWeather','rollCart','yellow','left','ringWeather');
   assert.ok(inRain(both.leaf));assert.equal(both.leaf.cart,false);
   blocked(both,'trace','birdFlight');
-  const complete=run(both,'yellow','trace');
+  blocked(both,trace);blocked(run(both,'yellow'),'trace',{...trace,path:[0,2,8]});
+  const complete=run(both,'yellow',trace);
   blocked(complete,'ringWeather','left');
   assert.equal(run(complete,'birdFlight').area,'theatre');
   corrupt(complete,{right:false});corrupt(start,{umbrella:'wall'});corrupt(start,{cart:true});
@@ -110,7 +112,8 @@ test('all eight directions and all six permutations work, feedback alone is not 
     face(1);blocked(s,'listenRow');face(7);
     s=run(s,'listenRow');blocked(s,pivot(1),'redInk','printHall');
     corrupt(s,{rows:6});corrupt(s,{records:3});
-    assert.equal(run(s,'blockLight','redInk','printHall').area,'press');
+    blocked(s,ink);blocked(run(s,'blockLight'),'redInk',{...ink,edits:[0,1,2]});
+    assert.equal(run(s,'blockLight',ink,'printHall').area,'press');
   }
 });
 
@@ -120,7 +123,9 @@ test('editing one word cannot invent a confession, and either quote can be conne
     blocked(s,'connect','sign','confidence','morning');
     const partial=run(s,unquote(bit),'connect');
     blocked(partial,unquote(bit),'confidence','turnSign','sign','not');
-    const story=run(partial,unquote(3-bit),'connect','confidence','sign');
+    const called=run(partial,unquote(3-bit),'connect','confidence');
+    blocked(called,'sign',{...sign,bins:sign.bins.map(()=>'print')});
+    const story=run(called,sign);
     blocked(story,'keepView','turnSign','secondWindow','morning');
     corrupt(story,{quotes:1});corrupt(partial,{authors:true});
     const train=run(story,'offerPen','turnSign','keepView','secondWindow','morning');

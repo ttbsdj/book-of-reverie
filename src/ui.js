@@ -2,6 +2,7 @@ import { AREAS,colors } from './story.js';
 import { sea,districts,sigils } from './sea-progress.js';
 import { clamp } from './motion.js';
 import {depths,plates,knownDigits} from './dossiers.js';
+import {thread} from './thread.js';
 
 export const $ = id=>document.getElementById(id);
 const hide=(id,b=true)=>{$(id).hidden=b;};
@@ -169,7 +170,7 @@ export class Interface {
       $('depthMarks').innerHTML=depths.map((d,i)=>'<i class="'+(marks[i]==='·'?'':'lit')+'" style="top:'+d/72*100+'%">'+plates[i]+'</i>').join('');
       this.depth(s.depth,false);
     }
-    put('goal',a.goal(s)[1]);reveal($('quest'));
+    put('goal',a.goal(s)[1]);put('question',thread(s)[0]);reveal($('quest'));
     const rack=$('shards');rack.hidden=s.area!=='forest'||s.complete;
     if(!rack.hidden){
       rack.replaceChildren(...colors.map((color,i)=>{

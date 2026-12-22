@@ -18,6 +18,9 @@ async function exercise(desktop){
     network.push(route.request().url().split('?')[0]);return route.abort();
   });
   const p=await context.newPage();p.setDefaultTimeout(7000);
+  // Allow the embedded scene art to load on a busy machine. UI actions
+  // retain their separate short time limit.
+  p.setDefaultNavigationTimeout(90000);
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(isDesktop=>{
     const log=window.testUpdates={open:[],calls:[],pending:[]};

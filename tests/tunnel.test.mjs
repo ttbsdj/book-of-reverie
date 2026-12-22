@@ -92,7 +92,8 @@ test('solution order never changes the six stamped positions or the route back f
       assert.equal(countMemories(state),n+1);
     }
     assert.equal(state.memories,63);
-    assert.equal(knownDigits(state).join(''),vaultCode);
+    assert.equal(knownDigits(state).join(''),'425769');
+    reject({...state,depth:72},dial('425769'));
     assert.equal(AREAS.tunnel.goal(state)[0],'vault');
     reject({...state,depth:12},dial(vaultCode),'cross');
     const bottom=roundtrip({...state,depth:72});

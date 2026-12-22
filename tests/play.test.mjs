@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {AREAS, fresh, restore, step, lines, bookClue, isMushroomAnswer} from '../src/story.js';
 import {RADIUS, move, walkVector} from '../src/motion.js';
-import {unlocks} from './routes.mjs';
+import {unlocks,forge} from './routes.mjs';
 const run=(...actions)=>actions.reduce(step,fresh());
 const cross=['take','place','open','enter'];
 const tune=['bell0','bell2','bell1'];
@@ -22,7 +22,7 @@ test('the prologue, the five crystals, the key and the treehouse have independen
     assert.equal(step(s,{type:'unlock',answer:'8'}),s);
     assert.equal(step(s,'inside'),s);
     if(remaining.length){
-      assert.equal(step(s,'forge'),s);
+      assert.equal(step(s,'forge'),s);assert.equal(step(s,forge),s);
       for(const i of remaining){
         assert.equal(step(s,'seal'+i),s);
         if(!(s.unsealed&(1<<i)))assert.equal(step(s,'gem'+i),s);
@@ -42,7 +42,8 @@ test('the prologue, the five crystals, the key and the treehouse have independen
     }
     permutations++;
     assert.equal(s.shards,31);
-    const key=step(s,'forge');
+    assert.equal(step(s,'forge'),s);
+    const key=step(s,forge);
     assert.equal(key.key,true);
     assert.equal(step(key,'inside'),key);
     assert.equal(step(key,'unlock'),key);

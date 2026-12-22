@@ -24,7 +24,7 @@ test('the tree house only opens with the assembled key and the observed number o
   const forest={...forestTrial(),feather:true,shards:31,unsealed:31};
   const answer={type:'unlock',answer:String(RED_MUSHROOMS.length)};
   assert.equal(step(forest,answer),forest);
-  const keyed=step(forest,'forge');
+  const keyed=step(forest,{type:'forge',order:[1,2,3,4,5]});
   for(const wrong of ['unlock',{type:'unlock'},{type:'unlock',answer:'7'},{type:'unlock',answer:'8九'}]){
     assert.equal(step(keyed,wrong),keyed);
     assert.equal(step(keyed,'inside'),keyed);

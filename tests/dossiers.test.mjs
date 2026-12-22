@@ -7,7 +7,8 @@ test('old punched tickets remain legible in their original slots',()=>{
   assert.equal(cases.length,6);
   assert.equal(plates.length,cases.length);
   assert.deepEqual(depths,[8,18,28,38,48,58]);
-  assert.equal(vaultCode,'425769');
+  assert.equal(knownDigits({memories:63}).join(''),'425769');
+  assert.equal(vaultCode,'745629');
   assert.equal(knownDigits({memories:21}).join(''),'4·5·6·');
 });
 

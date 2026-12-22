@@ -274,3 +274,27 @@ test('only confirmed, verified setup is opened; game quits after successful hand
   await new Promise(resolve=>setTimeout(resolve,375));
   assert.equal(d.seen.quits,1);
 });
+
+test('long transfers are allowed while data arrives, a stalled stream is cleaned up',async t=>{
+  const dir=await scratch(t);
+  const delay=n=>new Promise(resolve=>setTimeout(resolve,n));
+  const response=stream=>({ok:true,status:200,body:stream});
+  async function* trickle(){
+    for(let i=0;i<bytes.length;i+=3){await delay(32);yield bytes.subarray(i,i+3);}
+  }
+  const path=await download(asset,null,dir,undefined,undefined,async()=>response(trickle()),175);
+  assert.deepEqual(await readFile(path),bytes);
+  const before=await readdir(dir);
+  await assert.rejects(download(asset,null,dir,undefined,undefined,async(url,{signal})=>{
+    async function* stalled(){
+      yield bytes.subarray(0,1);
+      await new Promise((resolve,reject)=>{
+        signal.throwIfAborted();
+        const timer=setTimeout(resolve,700);
+        signal.addEventListener('abort',()=>{clearTimeout(timer);reject(signal.reason);},{once:true});
+      });
+    }
+    return response(stalled());
+  },85),failure('idle'));
+  assert.deepEqual(await readdir(dir),before);
+});

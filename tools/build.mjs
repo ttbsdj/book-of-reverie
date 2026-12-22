@@ -31,7 +31,7 @@ const {outputFiles}=await build({
   define:{ __TEST__:dev?'true':'false', __STATION_PREVIEW__:String(preview), __TOUR_PREVIEW__:String(tour), __GAME_VERSION__:JSON.stringify(gameVersion) }
 });
 const js=outputFiles[0].text;
-const css=lab?'body{margin:0;background:#161628}canvas{display:block}':(await Promise.all(['style','folio'].map(name=>readFile('src/'+name+'.css','utf8')))).join('\n');
+const css=lab?'body{margin:0;background:#161628}canvas{display:block}':(await Promise.all(['style','folio','evidence'].map(name=>readFile('src/'+name+'.css','utf8')))).join('\n');
 const html=lab?'<!doctype html><meta charset="utf-8"><style>/*style*/</style><body><!--game--></body>':await readFile('src/shell.html','utf8');
 const license=await readFile('node_modules/three/LICENSE','utf8');
 const code='<script>\n/* Three.js\n'+license+'*/\nconst GAME_ART='+JSON.stringify(assets)+';\n'+js.replaceAll('</script','<\\/script')+'\n</script>';

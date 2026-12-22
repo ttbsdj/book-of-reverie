@@ -1,3 +1,5 @@
+import {pathError,recordError,pageError,testimony} from './reconstruction.js';
+
 // Each new page owns a small, serializable puzzle state. The previous sea ticket
 // is retained, including old saves already aboard the last train.
 export const lateAreas=['harbour','theatre','snow','press','dawn'];
@@ -15,9 +17,9 @@ const integer=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 export const crossing=a=>a.left&&a.right;
 export const inRain=a=>crossing(a)&&a.rain;
 export const versions=[
-  ['前排 · 学校义演节目单','「她不怕。」'],
-  ['中排 · 当地的晚报','「守灯人的女儿没有哭。」'],
-  ['后排 · 采访原稿','「我走的时候，没见她哭。」']
+  ['前排 · 学校义演节目单','「'+testimony[0][1]+'」'],
+  ['中排 · 当地的晚报','「'+testimony[1][1]+'」'],
+  ['后排 · 采访原稿','「'+testimony[2][1]+'」']
 ];
 // Bit 0 is the front row. Moving away from the stage, the first turned
 // row breaks the chain. Only the last uninterrupted bird reads its own paper.
@@ -74,7 +76,7 @@ export function leafStep(s,op){
     if(['lock','left','right'].includes(op)&&(a.umbrella==='hand'||op===a.umbrella))
       return patch({umbrella:op===a.umbrella?'hand':op});
     if(op==='rollCart'&&!a.rain&&a.lock)return patch({cart:!a.cart});
-    if(op==='trace'&&inRain(a)&&a.umbrella==='hand')return patch({map:true});
+    if(op?.type==='trace'&&inRain(a)&&a.umbrella==='hand'&&!pathError(op.path))return patch({map:true});
   }
   if(s.area==='theatre'){
     if(op==='meetGirl'&&!a.wish)return patch({wish:true});
@@ -96,7 +98,7 @@ export function leafStep(s,op){
       if(a.rows===7&&a.records===7)return patch({quiet:true});
     }
     if(op==='blockLight'&&a.quiet&&!a.screen)return patch({screen:true});
-    if(op==='redInk'&&a.screen&&!a.lit)return patch({lit:true});
+    if(op?.type==='redInk'&&a.screen&&!a.lit&&!recordError(op.order,op.edits))return patch({lit:true});
     if(op==='printHall'&&a.lit)return enterPage(s,'press');
   }
   if(s.area==='press'){
@@ -106,7 +108,7 @@ export function leafStep(s,op){
     if(op?.type==='unquote'&&(op.bit===1||op.bit===2)&&!(a.picked&op.bit))return patch({picked:a.picked|op.bit});
     if(op==='connect'&&a.picked!==a.quotes)return patch({quotes:a.picked});
     if(op==='confidence'&&a.quotes===3&&!a.heard)return patch({heard:true});
-    if(op==='sign'&&a.heard&&!a.signed)return patch({signed:true});
+    if(op?.type==='sign'&&a.heard&&!a.signed&&!pageError(op.bins))return patch({signed:true});
     if(op==='offerPen'&&a.signed&&!a.pen)return patch({pen:true});
     if(op==='turnSign'&&a.pen&&!a.authors)return patch({authors:true});
     if(op==='keepView'&&a.authors&&!a.bookmark)return patch({bookmark:true});
@@ -124,35 +126,35 @@ export function nextGoal(s){
   if(s.area==='harbour'){
     if(a.map)return ['foldedBird','跟随节目单折成的鸟'];
     if(inRain(a))return a.umbrella==='hand'?['bench','去候车长椅，看看当年的路']:['yellow','带上黄伞去车站'];
-    if(a.umbrella==='hook')return ['yellow','去雨夜的车站　·　带上伞'];
-    if(a.rain)return a.umbrella==='lock'&&a.lock?['weather','回到晴天的集市']:['hitch','雨夜里，街上留下了什么？'];
-    if(!a.lock)return ['weather','听一听换页的钟声'];
-    if(!a.cart)return ['fruit','想办法让两片桥面都留下'];
+    if(a.umbrella==='hook')return ['yellow','在雨夜走到对岸的长椅'];
+    if(a.rain)return a.umbrella==='lock'&&a.lock?['weather','想办法保住空着的锁扣']:['hitch','怎样让桥在雨夜也能通行？'];
+    if(!a.lock)return ['weather','找出晴天和雨夜的不同'];
+    if(!a.cart)return ['fruit','让两边桥轮都保持落下'];
     return ['weather','让晴天的桥留在雨里'];
   }
   if(s.area==='theatre'){
     if(!a.wish)return ['paperGirl','听听黄雨衣女孩的愿望'];
-    if(!a.paper)return ['frontSeat','找一张没印过字的纸'];
-    if(!a.copy)return ['spot','让女孩有一个替身'];
+    if(!a.paper)return ['frontSeat','找材料替她站上舞台'];
+    if(!a.copy)return ['spot','怎样才能让舞台认错人？'];
     if(a.girl==='stage')return ['paperGirl','接她下台'];
     if(a.girl==='hand')return ['frontSeat','给她找一把空椅子'];
     if(!a.seam)return ['sideSeam','是谁在替她说话？'];
-    if(!a.cut)return ['spot','让灯替你剪出一扇门'];
+    if(!a.cut)return ['spot','让侧幕露出一条路'];
     return ['sideSeam','去看大幕背面'];
   }
   if(s.area==='snow'){
     if(!a.quiet)return a.records!==7?['receiver','听到三份原话　'+[1,2,4].filter(v=>a.records&v).length+' / 3']:['receiver','让所有声音都去雪地'];
     if(!a.screen)return ['lens','接住提词灯里残留的光'];
-    if(!a.lit)return ['written','看看纸门的另一面'];
+    if(!a.lit)return ['written','在纸门背面核对四份稿子'];
     return ['printerGate','回到未署名的站台'];
   }
   if(s.area==='press'){
     if(!a.proof)return ['typecase','印给全城的那句话'];
     if(a.picked!==3)return ['typecase','给她一条私下说话的路'];
     if(a.quotes!==3||!a.heard)return ['phone','听听她自己愿意说什么'];
-    if(!a.signed)return ['signature','在新画稿上签名'];
+    if(!a.signed)return ['signature','替小满整理最后一页'];
     if(!a.pen)return ['pen','两名乘客，一张票'];
-    if(!a.authors)return ['signboard','把笔递到窗外'];
+    if(!a.authors)return ['signboard','让第二位作者也签上名'];
     if(!a.bookmark)return ['seatWord','谁坐靠窗的位子？'];
     if(!a.window)return ['blankWall','再开一扇窗'];
     return ['blankWall','回到早晨'];

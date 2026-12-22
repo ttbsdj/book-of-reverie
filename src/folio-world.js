@@ -4,21 +4,27 @@ import {Quest} from './quest.js';
 import {nextGoal} from './folio-progress.js';
 import {gameLine} from './scenery.js';
 import {seeded} from './motion.js';
+import {district} from './clues.js';
 
 export function chapter(w,labels,opening,hints){
   const q=w.quest=new Quest(w);
   q.speed=3.17;
   q.label=id=>labels[id]||'手记';
+  // Mark people and exits at a distance. Keep the exact working parts
+  // unmarked until the player deliberately asks for the last clue.
+  const landmarks=new Set(['bench','foldedBird','paperGirl','receiver','printerGate','typecase','drawing','plate']);
+  q.guide=(id,g)=>landmarks.has(id)?district(g,id,4.8):'';
   let level=0,last='',target=null,until=-1;
   q.hint=g=>{
     const a=g.state.leaf,[id]=nextGoal(g.state);
     const key=id+JSON.stringify(a);
-    if(last!==key){level=0;last=key;}
+    if(last!==key||g.time>until+24||level>=3){level=0;last=key;}
     const [where,...lines]=hints(a,id);
+    if(level>=lines.length)level=0;
     const n=Math.min(level++,lines.length-1);
-    target=where;until=g.time+9;
+    target=n===lines.length-1?where:null;until=g.time+10;
     g.audio.play('page');
-    gameLine(g,'页边铅笔字　'+(n+1)+' / '+lines.length,lines[n],8);
+    gameLine(g,'页边铅笔字　'+(n+1)+' / '+lines.length+(target?'':'　·　再按 H 多看一条'),lines[n],8);
   };
   q.reveal=g=>g.time<until&&last===nextGoal(g.state)[0]+JSON.stringify(g.state.leaf)?target:null;
   q.resets.push(()=>{last='';until=-1;});
@@ -142,12 +148,22 @@ export function sheet(g,title,content,bind,kind=''){
     destroy(){controls?.dispose?.();root?.remove();}
   });
 }
-export function lines(g,caption,script,after,end='合上这一页'){
+export function lines(g,caption,script,after,end='合上这一页',illustration){
   let i=0;
   sheet(g,caption,'<div class="leaf-lines"><h2></h2><p aria-live="polite"></p><footer><i></i><button class="golden" id="nextLine"></button></footer></div>',find=>{
     const btn=find('#nextLine');
+    let art;
+    if(illustration){
+      art=document.createElement('img');
+      art.alt='小满的绘本';art.className='reunion-drawing';
+      find('.leaf-lines').prepend(art);
+    }
     function show(){
       const [who,content]=script[i];
+      if(art){
+        const src=illustration(i);
+        if(art.getAttribute('src')!==src)art.src=src;
+      }
       find('h2').textContent=who;find('p').textContent=content;
       find('i').textContent=script.map((_,n)=>n===i?'◆':'◇').join('　');
       btn.textContent=i===script.length-1?end:'下一句　›';
@@ -158,5 +174,5 @@ export function lines(g,caption,script,after,end='合上这一页'){
     }
     btn.onclick=next;show();
     return {key(e){if(['Enter','Space','KeyE','ArrowRight'].includes(e.code)&&!e.repeat){e.preventDefault();next();}}};
-  },'folio-dialogue');
+  },illustration?'folio-dialogue story-still':'folio-dialogue');
 }

@@ -55,11 +55,28 @@ async function getAsset(a,token,signal,request){
   status(r);if(r.status!==200||!r.body)throw error('network');
   return r;
 }
-async function download(a,token,dir,progress=()=>{},signal=AbortSignal.timeout(600000),request=fetch){
+async function download(a,token,dir,progress=()=>{},parent,request=fetch,idleMs=120000){
   if(!Number.isSafeInteger(a.id)||a.id<=0||a.name!==names(a.version).setup||
     !Number.isSafeInteger(a.size)||a.size<=0||a.size>maxSize||!/^[0-9a-f]{64}$/.test(a.sha256))throw error('format');
   parseVersion(a.version);
-  const res=await getAsset(a,token,signal,request);
+  // The update may take much longer than ten minutes on a slow connection.
+  // Bound a stalled response while preserving cancellation and verification.
+  const idle=new AbortController();
+  const signal=parent?AbortSignal.any([parent,idle.signal]):idle.signal;
+  const timer=setTimeout(()=>idle.abort(error('idle')),idleMs);
+  timer.unref();
+  try{
+    signal.throwIfAborted();
+    const res=await getAsset(a,token,signal,request);
+    return await saveVerified(res,a,dir,progress,signal,timer);
+  }catch(e){
+    if(idle.signal.aborted)throw idle.signal.reason;
+    throw e;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+async function saveVerified(res,a,dir,progress,signal,timer){
   const folder=await fs.mkdtemp(join(dir,'ReverieUpdate-'));
   const file=join(folder,a.name),partial=file+'.part';
   const hash=createHash('sha256');
@@ -68,6 +85,7 @@ async function download(a,token,dir,progress=()=>{},signal=AbortSignal.timeout(6
     handle=await fs.open(partial,'wx',0o600);
     for await(const data of res.body){
       signal.throwIfAborted();n+=data.length;
+      if(data.length)timer.refresh();
       if(n>a.size)throw error('checksum');
       if(magic.length<2)magic+=Buffer.from(data.subarray(0,2-magic.length)).toString('latin1');
       hash.update(data);await handle.writeFile(data);
@@ -92,6 +110,7 @@ const reasons={
   format:'发布文件不完整或缺少校验信息，请在发布页查看。',
   noRelease:'暂时没有正式发布的版本。',
   checksum:'安装包未通过完整性校验，下载已丢弃。',
+  idle:'两分钟没有收到新的数据。请重试，或打开发布页直接下载安装包。',
   network:'暂时无法连接 GitHub，请检查网络后重试。',
   open:'无法打开安装向导，请前往发布页下载。',
   expired:'版本信息已过期，请重新检查更新。',
@@ -108,16 +127,17 @@ function register({app,ipcMain,shell},game,isLocal){
     if(!local(e)||!['check','install'].includes(task)||busy)return {state:'cancelled'};
     const current=busy=new AbortController();
     let pendingFile;
-    const signal=AbortSignal.any([current.signal,AbortSignal.timeout(task==='check'?45000:600000)]);
+    const signal=current.signal;
+    const query=AbortSignal.any([signal,AbortSignal.timeout(45000)]);
     try{
       if(task==='check'){
         offer=null;
-        const result=await check(null,version,fetch,signal);
+        const result=await check(null,version,fetch,query);
         if(result.state==='available')offer=result;
         return {state:result.state,version:result.version,size:result.size,portable};
       }
       if(!offer)throw error('expired');
-      const asset=await check(null,version,fetch,signal);
+      const asset=await check(null,version,fetch,query);
       if(asset.state!=='available'||offer.id!==asset.id||asset.sha256!==offer.sha256||asset.version!==offer.version)
         throw error('expired');
       pendingFile=await download(asset,null,app.getPath('temp'),n=>{

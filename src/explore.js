@@ -7,6 +7,7 @@ import { onDesk, onPlate } from './room.js';
 import { bookRest, spawnPose } from './opening.js';
 import { makeBloom } from './moon-flower.js';
 import { plates,depths } from './dossiers.js';
+import {crystalFrame} from './worktable.js';
 
 const click='左键';
 const observations={
@@ -119,10 +120,7 @@ export function useTarget(g,button) {
     if(s.key){describe('星台','钥匙已拼合。五色星光指向古树上的门。');return;}
     if(s.shards!==31){describe('五芒星台','还缺 '+(5-countShards(s))+' 颗水晶。按 H 可感应最近的水晶。');return;}
     if(button!=='E'){ui.feedback('对准星台按 E，拼合五颗水晶',time);return;}
-    if(g.change('forge')){
-      w.craft(time);audio.play('forge');ui.inspectUntil=0;
-      ui.feedback('五色星光汇聚成了水晶钥匙',time,3.1);
-    }
+    crystalFrame(g);
     return;
   }
   if(button==='E'){

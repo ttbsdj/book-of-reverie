@@ -4,6 +4,7 @@ import {inscription} from './scenery.js';
 import {bird,brassWheel} from './folio-world.js';
 import {workshop,inlay} from './artisan.js';
 import {geraniums} from './quayside.js';
+import {waitingChild} from './rain-child.js';
 import {seeded} from './motion.js';
 
 export const umbrellaPins={hook:[-1.947,.939,10.03],left:[-2.082,1.93,3.451],right:[2.082,1.93,3.451],lock:[3.25,1.85,9.624]};
@@ -225,20 +226,14 @@ export function waitingBench(w){
     for(const s of [-1,1])ball(p,'gold',s*1.219,.737+i*.132,-.138,.023,.023,.01,6);
   }
   shade(p,0,.015,0,4.149,2.52);
-  inscription(p,'末 班 车　·　候 车 处',0,1.58,-.238,2.391,.316);
+  for(const s of [-1,1])bar(p,'marine',[s*1.08,1.243,-.283],[s*1.08,1.942,-.283],.025);
+  box(p,'walnut',0,1.824,-.273,2.469,.369,.061,.025);
+  inscription(p,'末 班 车　·　候 车 处',0,1.824,-.238,2.391,.316);
   w.solid(-.217,-7.668,2.754,.779);
-  const boots=group(w.scene,-.217,0,-7.668),photo=group(w.scene,-.217,0,-7.668),letter=group(w.scene,-.217,0,-7.668);
-  for(const s of [-1,1]){
-    const foot=group(boots,s*.126,.519,.339);
-    cyl(foot,'#1b6085',0,-.089,0,.067,.244,.069,12);
-    cyl(foot,'#f3b91f',0,-.244,0,.099,.235,.082,12);
-    cyl(foot,'#e48120',0,-.138,0,.109,.046,.112,12);
-    ball(foot,'#ffbe2c',0,-.341,.058,.091,.089,.166);
-    ball(foot,'#9f522d',0,-.394,.061,.098,.038,.168);
-  }
-  ball(boots,'#f9ab1a',0,.64,.137,.325,.166,.267);
+  const child=waitingChild(w.scene,-.217,-7.668);
+  const photo=group(w.scene,-.217,0,-7.668),letter=group(w.scene,-.217,0,-7.668);
   box(photo,'sheet',.135,.61,.145,.576,.022,.362).rotation.y=.166;
   box(photo,'teal',.135,.626,.145,.493,.007,.287).rotation.y=.166;
-  bird(letter,.151,.712,.172,1.23,.853);glow(letter,.182,.849,.257,1.529,'#ffdc74',.46);
-  return {boots,letter,photo};
+  bird(letter,.727,.658,.157,1.18,.853);glow(letter,.727,.849,.257,1.34,'#ffdc74',.46);
+  return {child,letter,photo};
 }

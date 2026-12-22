@@ -1,5 +1,6 @@
+import {finalLayout} from './editing-desk.js';
 import {workshop} from './artisan.js';
-import {zone,batch,group,box} from './geometry.js';
+import {zone,batch,group,box,tex} from './geometry.js';
 import {hand,click} from './quest.js';
 import {gameLine,note,inscription} from './scenery.js';
 import {sheet,lines,chapter} from './folio-world.js';
@@ -9,7 +10,7 @@ import {printingPress,telephone,counter,trainCar} from './press-props.js';
 const inkHints={
   typecase:['校样的字，每一个都能拆吗？看看两边的铜线。','只改一个字，仍然是别人替她说的。取下排版盘左右两枚引号。'],
   phone:['听筒的两端缺了什么？手里的东西，左右正好一对。','把引号扣到听筒上，再拿起听筒。听她把自己的话说完。'],
-  signature:['版面已经清空。去印刷机后边看看新画稿。','小满愿意让大家看见帆，但她有一句话只想留给你。'],
+  signature:['印刷机后面还有一份没送出去的底稿。','小满愿意让大家看见帆，但她有一句话只想留给你。按她的约定分好六张纸条。'],
   pen:['画了小船的人，也应该有一张车票。','拿起新画稿旁边的红铅笔。'],
   signboard:['上一趟列车，你是怎么把票递到玻璃另一边的？','把笔夹到售票亭的值班牌上，转过去，让画小船的那个人也签上名。'],
   seatWord:['检票门开了。去车厢里看看小页替你留着的位子。','你还带着图书馆的薄荷书签。一个字也能留下一份影子。'],
@@ -19,7 +20,7 @@ const inkHints={
 function proofTray(g){
   g.change('lookProof');g.audio.play('page');
   sheet(g,'印刷厂　 /　交稿前的最后一张校样',`
-    <div class="proof-sheet"><div class="proof-label">旧港灯塔纪念馆　·　付印前校对</div>
+    <div class="proof-sheet"><div class="proof-label">星汐港海事馆　·　付印前校对</div>
       <div class="quote-row">
         <button id="quoteL" aria-label="左引号">「</button><span>爸爸，你去吧。我</span><button id="notBlock" aria-label="不字">不</button><span>怕。</span><button id="quoteR" aria-label="右引号">」</button>
       </div>
@@ -51,7 +52,7 @@ function proofTray(g){
 }
 
 const privateStory=[
-  ['魔法书','我答应过不让大人看。她愿不愿意说给你听，得问她。'],
+  ['魔法书','树屋里我说故事结束了，骗了你。那年她答应带我上车，我答应守住她写在右页的话。你长大了，我不敢擅自给你看。'],
   ['林小满　·　二十七岁','明天要给一屋子小孩讲故事，我有点怕。万一他们问我，为什么灯亮了，我还在等它灭呢？'],
   ['听筒里，铅笔停了下来','「你一个人听吗？」\n「嗯。」'],
   ['小满　·　九岁','那我知道为什么。灯还亮着，他就还得上班呀。'],
@@ -62,44 +63,21 @@ const privateStory=[
   ['小满','你能不能把我画成一条小船？'],
   ['魔法书','你想去哪儿？'],
   ['小满','我哪儿都不去。我要是条船，爸爸就会一直看着我了。'],
+  ['林小满　·　二十七岁','所以我画了那座海底王宫。所有的船都进了港，只有你的船，舍不得离开灯塔的光。'],
   ['林小满','那条船，能画在给大家看的书里吗？'],
   ['小满','能呀。帆要画得漂亮一点。\n它为什么一直绕着灯塔转，你别写哦。']
 ];
 
 function signProof(g){
-  sheet(g,'末页校样　 /　画给大家看的那一面',`
-  <div class="signature-proof"><svg viewBox="0 0 560 170" role="img" aria-label="缝着白线的蓝帆船驶过灯塔">
-  <defs><linearGradient id="morningInPort" x2="0" y2="1"><stop stop-color="#6eabae"/><stop offset="1" stop-color="#fff1bd"/></linearGradient></defs>
-  <rect width="560" height="170" fill="url(#morningInPort)"/><circle cx="141" cy="71" r="37" fill="#ffe4aa"/>
-  <path fill="#52646c" d="M0 145L103 115L124 71L142 92L184 144Z"/>
-  <path fill="#fff7dc" d="M77 111L85 42H100L109 108Z"/><path d="M80 80H105M81 56H103" stroke="#c64d37" stroke-width="9"/>
-  <path d="M76 44H110L93 23Z" fill="#8a4131"/>
-  <path fill="#397886" d="M0 121Q49 104 99 122T199 122T299 122T399 122T499 122T599 122V170H0Z"/>
-  <path d="M300 22V130" stroke="#59412e" stroke-width="5"/>
-  <path d="M306 27Q370 61 366 100L304 109Z" fill="#267899"/><path d="M312 40Q358 66 357 94L311 101Z" stroke="white" fill="none" stroke-width="2" stroke-dasharray="6 4"/>
-  <path d="M294 46L245 101L294 107Z" fill="#fff7cd"/><path d="M226 113H391L365 138H248Z" fill="#223f67"/>
-  <path d="M0 141Q33 133 66 141T132 141T198 141T264 141T330 141T396 141T462 141T528 141T594 141" stroke="#ffedc2" stroke-width="3.5" fill="none"/></svg>
-  <p>那晚，小满关上窗，擦亮火柴，把铜镜转向海面。最后一条船进了港。她在车站等爸爸。</p>
-  <span>画　＿＿＿＿　　＿＿＿＿</span></div>
-  <p id="privateChoice" aria-live="polite">右页还夹着一张便条。「小船为什么一直绕着灯塔转」</p>
-  <footer><button id="tell">连同便条一起印</button><button class="golden" id="signPage">收好便条，在画上签名</button></footer>`,find=>{
-    find('#tell').onclick=()=>{
-      find('#privateChoice').textContent='魔法书用书签轻轻拦住了便条。耳机的另一头，她问过你一句话。「你一个人听吗？」';
-      g.audio.play('page');
-    };
-    find('#signPage').onclick=()=>{
-      g.closeActivity();
-      if(g.change('sign')){
-        g.audio.play('punch');gameLine(g,'闸机响了　·　画　林小满','检测到两名乘客。有效车票一张。魔法书悄悄把自己折薄了一点。',7);
-      }
-    };
+  finalLayout(g,'<img class="book-print" alt="蓝帆船沿灯塔画出半个圆，帆上缝着白线。" src="'+tex.sailbook.image.src+'">',()=>{
+    gameLine(g,'闸机响了　·　画　林小满','检测到两名乘客。有效车票一张。魔法书悄悄把自己折薄了一点。',7);
   });
 }
 
 export function makePress(){
   const w=zone('press',[7.173,8.356]);
   const q=chapter(w,{typecase:'铅字盘',phone:'旧听筒',signature:'新画稿',pen:'校稿笔',signboard:'值班牌',seatWord:'靠窗席',blankWall:'另一把椅子'},
-    ['未署名的站台　·　单程 04','广播用我的声音一遍遍地念。「爸爸，你去吧。我不怕。」手里有支红铅笔。今年，我二十七岁。'],
+    ['交稿前夜　·　印刷厂','我得拦住这台机器。「我不怕」是我睡着前才添上的。九岁的我愿意怎样讲这一夜？'],
     (a,id)=>[id,...inkHints[id]]);
   printHall(w);
   const update=[printingPress(w),telephone(w),counter(w),trainCar(w)];
@@ -135,7 +113,7 @@ export function makePress(){
   q.bind('signboard',[-4.948,1.859,-.818],[2.318,1.971,.68,2.791],s=>s.leaf.pen&&!s.leaf.authors?hand('夹上笔，转动值班牌'):click('和魔法书说话'),g=>{
     const a=g.state.leaf;
     if(a.pen&&!a.authors){
-      lines(g,'第二位乘客',[['魔法书','我可以自己钻进行李柜。这回我知道怎么躺，才不会压到角了。'],['林小满','小船是你画的。这里还缺一个名字。'],['书签卷起了笔杆','林　小　页'],['小页','姓也能跟你用同一个吗？'],['小满','当然。都印出来了。现在改很贵的。']],()=>{
+      lines(g,'第二位乘客',[['魔法书','我可以自己钻进行李柜。这回我知道怎么躺，才不会压到角了。'],['林小满','我九岁时带上火车的朋友就是你。小船是你画的，作者栏也该有你的名字。'],['书签卷起了笔杆','林　小　页'],['小页','姓也能跟你用同一个吗？'],['小满','当然。都印出来了。现在改很贵的。']],()=>{
         if(g.change('turnSign')){g.audio.play('punch');g.display.shadows();note(g,'两张回程票并排打了孔　·　车门打开了',5);}
       },'一起上车');
     }else gameLine(g,a.authors?'林小页':'魔法书',a.authors?'你去看。我替你留了靠窗的位子。':a.signed?'「免费行李柜，好像在那边……」':'「她愿不愿意说给你听，得问她。」');

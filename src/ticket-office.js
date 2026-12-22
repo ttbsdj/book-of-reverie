@@ -5,6 +5,7 @@ import {click,hand} from './quest.js';
 import {platform} from './platform-progress.js';
 import {damp,range} from './motion.js';
 import {traveler} from './travelers.js';
+import {stampTicket} from './worktable.js';
 
 const teal='#175661',navy='#102b3f',warm=lit('#ffde93',1.43);
 const stage=s=>platform(s).stage;
@@ -140,7 +141,7 @@ export function ticketOffice(q,{stamp,lamp}){
     if(stage(g.state)===6||g.state.ticket){
       g.audio.play(g.change('ticket')?'punch':'page');
       const quiet=platform(g.state).quietTicket;
-      document.querySelector('#ticket .rail-detail').textContent=quiet?'静步纪念票　·　靠窗席':'单程客票　·　靠窗席';
+      document.querySelector('#ticket .rail-detail').textContent=quiet?'静步纪念票　·　靠窗席':'往返客票　·　靠窗席';
       document.querySelector('#ticket .pass-stub').classList.toggle('quiet',!!quiet);
       g.openModal('ticket');return;
     }
@@ -158,7 +159,7 @@ export function ticketOffice(q,{stamp,lamp}){
     }
   },(s,p)=>stage(s)===2&&inside(s,p));
   q.bind('stamp',[x+.765,1.291,z+1.071],[.494,.489,.443,2.42],click('在乘车券上盖章'),g=>{
-    if(g.change('stampPass')){impact=g.time;g.audio.play('punch');note(g,'票面印上了一枚潮汐纹章');}
+    stampTicket(g,()=>{impact=g.time;gameLine(g,'窗外的旅客','「我选了同行。」她拍了拍怀里的书。票的右侧，还连着要留给车站的那一联。',7);});
   },(s,p)=>stage(s)===3&&inside(s,p));
   q.bind('perforation',[x-.296,1.164,z+.99],[.653,.295,.533,2.593],hand('撕下票根'),g=>{
     if(g.change('tearPass')){rip=g.time;g.audio.play('page');note(g,'票根上的笔迹和我的一样。');}

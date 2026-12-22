@@ -1,6 +1,6 @@
 {
   "name": "book-of-reverie",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "梦隙之书 · 第一人称解谜原型",
   "private": true,
   "type": "module",

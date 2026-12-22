@@ -14,6 +14,12 @@ export function stationRoute({p,run,shot,locked}){
     await act('sideDoor',[-18.427,-3.73]);await run(.69);
     await act('cap',[-20.337,-3.896],'e');await run(2.18);await check(3);
     await reach('stamp',[-20.337,-3.896]);await shot('s02-me');await action('click');
+    for(const i of [0,1,3])await p.click('[data-hole="'+i+'"]');
+    await p.click('#passCheck');await check(3);
+    await p.click('#passTurn');await p.click('#passLight');await shot('s02-return');
+    for(const i of [3,2,11,10])await p.click('[data-hole="'+i+'"]');
+    await p.click('#passTurn');await shot('s02-both');
+    await p.click('#passCheck');await check(4);if(locked)await p.waitForFunction(()=>game.locked);
     await act('perforation',[-20.337,-3.896],'e');
     await act('serve',[-20.337,-3.896],'e');await check(5);
     assert.match(await p.innerText('#inspectText'),/玻璃/);

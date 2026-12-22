@@ -1,4 +1,4 @@
-import {cases,correct,interact,plates,knownDigits} from './dossiers.js';
+import {cases,correct,interact,plates,knownDigits,memories} from './dossiers.js';
 import {comparePictures} from './compare-pictures.js';
 import {picture,proofArt} from './memory-art.js';
 import {memoryGestures} from './memory-gestures.js';
@@ -146,6 +146,12 @@ export class Archive{
     if(k==='leave')return this.leave();
     if(k==='replay')return this.open(i,true);
     if(this.compare)return this.compare.action(k);
+    if(k==='hint'&&i===-1){
+      this.note(['碎片上的罗马数字只记住了它在隧道里的位置。回忆一下，最早亮起来的是什么？',
+        '先让船靠岸，再找带进车厢的小猫。皮箱、唱片袋和那封信，是一件接一件出现的。',
+        '灯室 → 长椅 → 皮箱 → 唱针 → 信封 → 车窗。按这个顺序点六张纸条。'][this.level++%3]);
+      g.audio.play('page');return;
+    }
     if(k==='hint'){
       const step=cases[i].steps[this.a.length];
       if(!step)return;
@@ -162,27 +168,33 @@ export class Archive{
       if(g.change({type:'dial',code:this.code})){
         this.leave();g.events.start('unlock');
       }else{
-        this.note(this.code.length<6?'请输入六位数字。':'顺序不符，请按碎片编号重新输入。',true);
+        this.note(this.code.length<6?'还没有把整晚的六段回忆串起来。':new Set(this.code).size<6?'同一幕出现了两次。每张画只发生一次。':'塔灯必须先亮，船才能进港。对照纸条上的前因后果再试试。',true);
         if(this.code.length===6){this.code='';this.digits(false);}
         g.audio.play('lock');
       }
     }
   }
   lock(){
-    this.g.audio.play('page');this.i=-1;this.code='';
+    this.g.audio.play('page');this.i=-1;this.code='';this.level=0;
     const ready=this.g.state.memories===63;
-    this.show('<article class="ac-small ac-lock">'+close+'<header>◆　潮汐号　·　终点　◆</header>'+
-      '<h2 id="archiveName">潮门密码锁</h2>'+discs(knownDigits(this.g.state))+
-      (ready?'<div id="dialRead" aria-label="密码输入"></div><div class="ac-pad">'+
+    this.show('<article class="ac-small ac-lock'+(ready?' ac-timeline':'')+'">'+close+'<header>◆　潮汐号　·　终点　◆</header>'+
+      '<h2 id="archiveName">'+(ready?'还原末班车开动前的那一晚':'潮门密码锁')+'</h2>'+
+      (ready?'<div class="ac-route"><div class="ac-strip ac-discs">'+memories.map(([name,text],i)=>
+        '<button data-pad="'+cases[i].digit+'" class="ac-slip"><small>'+name+'</small><span>'+text+'</span><b>'+cases[i].digit+'</b></button>').join('')+
+      '</div><section><div id="dialRead" aria-label="密码输入"></div><div class="ac-pad">'+
       '123456789'.split('').map(n=>'<button data-pad="'+n+'">'+n+'</button>').join('')+
       button('clear','清空')+'<button data-pad="0">0</button>'+button('erase','退格')+'</div>'+
-      '<div id="archiveNote" role="status"></div>'+button('unlock','开启潮门','ac-main'):
-      '<p>锁上的刻痕还有空缺。按住空格上升，找回剩下的记忆碎片。</p>'+button('leave','继续寻找','ac-main'))+'</article>');
+      button('hint','提示　H')+'　'+button('unlock','开启潮门','ac-main')+'</section></div><div id="archiveNote" role="status"></div>':
+      discs(knownDigits(this.g.state))+'<p>锁上的刻痕还有空缺。按住空格上升，找回剩下的记忆碎片。</p>'+button('leave','继续寻找','ac-main'))+'</article>');
     if(ready)this.digits();
   }
   digits(clear=true){
     this.el.querySelector('#dialRead').innerHTML=seq(6,i=>'<b>'+ (this.code[i]??'–')+'</b>');
-    if(clear)this.note('按碎片编号输入六位数字');
+    for(const b of this.el.querySelectorAll('.ac-slip')){
+      const at=this.code.indexOf(b.dataset.pad);
+      b.setAttribute('aria-pressed',String(at>=0));b.dataset.order=at<0?'':String(at+1);
+    }
+    if(clear)this.note('按故事发生的先后点选六张纸条，或输入对应的六位数字。退格可以撤销。');
   }
   number(s){
     if(this.el.querySelector('#dialRead')&&this.code.length<6){

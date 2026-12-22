@@ -226,10 +226,16 @@ try{
   await p.keyboard.type('000000');await act('unlock');
   await p.waitForSelector('#archiveNote.ac-error');
   assert.equal((await status()).vault,false);
-  for(const d of digits)await p.click('[data-pad="'+d+'"]');
+  for(const d of digits)await p.click('.ac-pad [data-pad="'+d+'"]');
+  await act('unlock');await p.waitForSelector('#archiveNote.ac-error');assert.equal((await status()).vault,false);
+  await p.keyboard.press('h');await p.keyboard.press('h');
+  for(const [n,i] of [3,0,2,4,1,5].entries())await p.click((n%2?'.ac-pad':'.ac-strip')+' [data-pad="'+digits[i]+'"]');
   await shot('08-dial');await act('unlock');
   assert.equal((await status()).vault,true);
   await run(2.12);await shot('09-unlock');await run(1.72);
+  await p.waitForSelector('#afterTrain');
+  assert.match(await p.textContent('.story-still h2'),/都平安/);await shot('09-reunion');
+  await p.click('#afterTrain');await run(.23);
   await key('KeyW',1.18);await run(2.4);
   assert.equal((await status()).area,'ocean');
   await shot('10-ocean');

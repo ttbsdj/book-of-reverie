@@ -187,7 +187,13 @@ try{
     assert.equal((await state()).shards,[17,19,27,31][idx]);
   }
   await reach('oak');await action('click');assert.equal((await state()).unlocked,false);
-  await reach('forge');await shot('04-forge');await action('e');await run(.827);await shot('05-fusion');
+  await reach('forge');await shot('04-forge');await action('e');
+  await p.click('#photoCheck');assert.equal((await state()).key,false);await shot('04-frame');
+  for(const i of [1,3])await p.click('[data-turn="'+i+'"]');
+  for(const i of [0,1,1,4,2,3,3,4])await p.click('[data-pane="'+i+'"]');
+  await p.click('#photoCheck');assert.ok((await state()).key);await shot('04-photo');
+  await p.click('#takeKey');if(locked)await p.waitForFunction(()=>game.locked);
+  await run(.827);await shot('05-fusion');
   await run(2.6);assert.equal((await state()).key,true);await shot('06-key');
   await reach('oak');await shot('07-door');await askGate();
   await action('click');await run(2.5);assert.equal((await state()).area,'house');

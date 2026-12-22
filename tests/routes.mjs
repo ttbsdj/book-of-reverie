@@ -1,4 +1,9 @@
-export const sale=['callClerk','openOffice','wearHat','stampPass','tearPass','clipPass','servePass','ticket'];
+export const forge={type:'forge',order:[1,2,3,4,5]};
+export const stamp={type:'stampPass',holes:[3,8,9]};
+export const trace={type:'trace',path:[0,1,4,6,8]};
+export const ink={type:'redInk',order:[2,1,0,3],edits:[2,1,0]};
+export const sign={type:'sign',bins:['print','return','keep','print','return','print']};
+export const sale=['callClerk','openOffice','wearHat',stamp,'tearPass','clipPass','servePass','ticket'];
 export const inspection=['countPair','catchBook','storeBook','validatePass','returnBook'];
 export const restoreVoice=i=>[{type:'bottle',i},{type:'giveSound',i}];
 export const startShift=[0,1,3,4,5,6].flatMap(restoreVoice);

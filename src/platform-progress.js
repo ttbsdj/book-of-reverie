@@ -1,4 +1,5 @@
 import {initialShift,stamped,validShift,perform} from './night-progress.js';
+import {ticketError} from './reconstruction.js';
 
 // Station state is small enough to validate in its entirety. A misplaced
 // sound is still a real object; picking another one never duplicates it.
@@ -25,7 +26,7 @@ export const hitched=p=>p.frame===dock;
 export const linked=p=>!!p.verb&&hitched(p);
 export const arrivalReady=p=>p.channel===3&&p.beam===2;
 export const isStill=p=>p.stage>=11&&p.stage<13;
-const advance=['callClerk','openOffice','wearHat','stampPass','tearPass',null,'ticket',
+const advance=['callClerk','openOffice','wearHat',null,'tearPass',null,'ticket',
   'countPair','catchBook','storeBook','validatePass','returnBook',null,'peel','openPlatform','waitTrain'];
 const index=n=>Number.isInteger(n)&&n>=0&&n<7;
 export function validPlatform(s){
@@ -48,6 +49,7 @@ export function platformStep(s,a){
   const p=platform(s),stage=p.stage;
   const update=(delta,stageNext=stage)=>({...s,platform:{...p,...delta,stage:stageNext},ticket:stageNext>=7,rift:stageNext===18});
   if(stage<advance.length&&a&&a===advance[stage])return update({},stage+1);
+  if(stage===3&&a?.type==='stampPass'&&!ticketError(a.holes))return update({},4);
   if(stage===5){
     if(a==='clipPass'&&!p.clipped)return update({clipped:true});
     if(a==='servePass'&&p.clipped)return update({clipped:false},6);
@@ -93,14 +95,14 @@ export function platformStep(s,a){
 const tasks=[
   ['ticket','去售票窗问问下一班车'],
   ['sideDoor','找到临时离岗的售票员'],
-  ['cap','查看售票亭里的制服'],
+  ['cap','设法临时顶班'],
   ['stamp','替窗前的旅客办一张票'],
   ['perforation','办妥乘车券'],
   ['serve','把票送到窗外'],
   ['ticket','回到售票窗前取票'],
   ['gate','在检票口出示乘车券'],
   ['runaway','找出第二位乘客'],
-  ['locker','想办法让一个人通过检票口'],
+  ['locker','一张票，怎样一起过闸？'],
   ['gate','再试一次检票'],
   ['conveyor','领回行李'],
   ['lost','寻找消失的声音'],

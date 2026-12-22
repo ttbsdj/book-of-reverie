@@ -74,6 +74,8 @@ async function depth(){
 async function harbour(){
   await run(9);await snap('04-arrive');
   await ready();await p.keyboard.press('j');await snap('04-journal',false);
+  assert.match(await p.innerText('.j-words'),/长椅/);
+  assert.doesNotMatch(await p.innerText('.j-words'),/外堤/);
   await p.click('#jFirst');assert.match(await p.innerText('.j-words'),/明早八点/);
   await p.keyboard.press('ArrowRight');assert.match(await p.innerText('.j-words'),/九岁/);
   await p.keyboard.press('j');await ready();
@@ -98,8 +100,17 @@ async function harbour(){
   assert.equal((await leaf()).left,true);
   await reload('harbour');
   await use('yellow');
+  await ready();await walk('bench',[-.22,-5.55]);await snap('04-waiting');
+  assert.ok(await p.evaluate(()=>game.w.scene.getObjectByName('小满 · 九岁').visible));
   await use('bench');
   await p.click('#mapOne');await run(3);
+  assert.equal((await leaf()).map,false);
+  for(const i of [2,8])await p.click('[data-stop="'+i+'"]');
+  await p.click('#checkWalk');assert.equal((await leaf()).map,false);
+  await snap('04-wrong-bridge',false);await close();await use('bench');
+  await p.click('#clearWalk');
+  for(const i of [1,4,6,8])await p.click('[data-stop="'+i+'"]');
+  await p.click('#checkWalk');await run(2);
   assert.equal((await leaf()).map,true);
   await snap('04-map',false);
   await close();await reload('harbour');
@@ -113,6 +124,8 @@ async function theatre(){
   assert.ok((await leaf()).wish);
   await use('frontSeat');assert.ok((await leaf()).paper);
   await click('spot');await p.click('#cut');assert.ok(!(await leaf()).copy);
+  await p.click('#assist');await p.click('#assist');await p.click('#cut');
+  assert.ok(!(await leaf()).copy);
   const adjust=async(selector,value)=>p.locator(selector).evaluate((el,value)=>{
     el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));
   },value);
@@ -147,7 +160,12 @@ async function snow(){
   await use('row0');await click('ear0',[-6.44,1.407]);await untilNext();
   assert.ok((await leaf()).quiet);
   await use('lens');assert.ok((await leaf()).screen);
-  await use('written');await untilNext();assert.ok((await leaf()).lit);
+  await use('written');await p.click('#inkCheck');assert.ok(!(await leaf()).lit);
+  for(const i of [0,2,1,3])await p.click('[data-tape="'+i+'"]');
+  for(const [i,v] of [0,1,2].entries())await p.selectOption('[data-change="'+i+'"]',String(v));
+  await p.click('#inkCheck');assert.ok(!(await leaf()).lit);await snap('06-evidence',false);
+  for(const [i,v] of [2,1,0].entries())await p.selectOption('[data-change="'+i+'"]',String(v));
+  await p.click('#inkCheck');await snap('06-ink',false);await untilNext();assert.ok((await leaf()).lit);
   await checkpoint('snow');
   await use('printerGate');await run(1.093);
   await checkpoint('press');
@@ -163,7 +181,15 @@ async function press(){
   await use('phone');assert.equal((await leaf()).quotes,3);
   await use('phone');await close();assert.equal((await leaf()).heard,false);
   await use('phone');await untilNext();assert.equal((await leaf()).heard,true);
-  await click('signature',[.078,-.663]);await p.click('#tell');assert.equal((await leaf()).signed,false);
+  await click('signature',[.078,-.663]);
+  for(let i=0;i<6;i++)await p.click('[data-scrap="'+i+'"][data-bin="print"]');
+  await p.click('#previewPage');assert.equal((await leaf()).signed,false);await snap('07-privacy',false);
+  for(const [i,v] of [[1,'return'],[2,'keep'],[4,'return']])await p.click('[data-scrap="'+i+'"][data-bin="'+v+'"]');
+  await p.click('#previewPage');await p.click('#reviewProof');
+  assert.equal(await p.locator('.proof-reasons>div').count(),6);
+  assert.equal((await leaf()).signed,false);
+  await snap('07-reasons',false);await p.click('#againLayout');await p.click('#previewPage');
+  assert.ok(await p.locator('.proof-reasons').isHidden());
   await snap('07-ship',false);await p.click('#signPage');await run(.278);
   await use('pen',[1.67,-1.087]);assert.equal((await leaf()).pen,true);
   await use('signboard',[-4.876,.298]);await untilNext();await run(2.42);
@@ -179,7 +205,20 @@ async function dawn(){
   await use('plate');await snap('08-talk',false);await untilNext();await run(1.84);assert.ok((await leaf()).shared);
   await snap('08-breakfast');await click('drawing');await p.click('#fatherHand');
   await p.click('#seeHand');await p.waitForTimeout(950);await snap('08-final',false);await checkpoint('dawn');
-  assert.ok((await leaf()).finished);await p.click('#endMenu');
+  assert.ok((await leaf()).finished);
+  await p.click('#readEnd');
+  assert.equal(await p.textContent('#jStory'),'全书回顾');
+  assert.equal(await p.locator('.folio-page').count(),1);
+  assert.match(await p.innerText('.j-words'),/晚报[\s\S]*保密[\s\S]*林小页[\s\S]*蘑菇/);
+  await snap('08-retrospective',false);
+  await p.click('#jNotes');await p.keyboard.press('ArrowLeft');
+  assert.equal(await p.getAttribute('.j-picture','alt'),'长大后的小满与爸爸分一个苹果。');
+  await p.keyboard.press('j');await ready();await reload('dawn');
+  await ready();await p.keyboard.press('j');
+  assert.match(await p.innerText('.j-words'),/林小页/);
+  await p.keyboard.press('j');await ready();
+  await click('drawing');await p.click('#seeHand');await p.click('#seeHand');
+  await p.click('#endMenu');
   assert.equal(await p.textContent('#playCaption'),'重温尾声');
   await p.click('#selectChapter');assert.equal(await p.locator('#chapterList button').count(),12);
   await snap('08-chapters',false);

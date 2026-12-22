@@ -14,7 +14,7 @@ import {umbrellaMap} from './umbrella-map.js';
 
 function hints(a,id){
   if(a.map)return ['foldedBird','长椅上多了一只纸鸟。它的翅膀上印着剧院的座位号。'];
-  if(inRain(a))return [id,'两片桥都留在雨夜了。收回小伞，过桥，去那双雨靴旁边坐一会。','在对岸的长椅上撑开伞。试着把两枚铜扣分得尽可能远。'];
+  if(inRain(a))return [id,'两片桥都留在雨夜了。收回小伞，过桥，去长椅旁陪陪等车的小满。','在她身旁撑开伞。看看当年爸爸能不能走你刚走过的桥。'];
   if(a.umbrella==='hook')return ['yellow','先去引船钟下看看，谁的小伞被落在了海边？','用 E 拿起黄伞，向左键可拉的钟绳望去。'];
   if(a.rain){
     if(a.lock&&a.umbrella==='lock')return ['weather','书里的雨会洗掉一页画。伞下面的东西，却可以原封不动地留下。','现在拉钟回到晴天，检查果车后面的铜扣。'];
@@ -53,7 +53,7 @@ function pinwheels(w,rain){
 export function makeHarbour(){
   const w=zone('harbour',[5.758,14.774]);
   const q=chapter(w,{yellow:'小黄伞',weather:'引船钟',left:'左桥轮',right:'右桥轮',fruit:'水果车',hitch:'铜扣',bench:'长椅',foldedBird:'纸鸟'},
-    ['林小满　·　车票背面的水彩画','从灯塔到车站，明明只隔一条街。爸，你那天怎么走了那么久？'],hints);
+    ['林小满　·　十八年前的星汐港','晴天一过桥就到车站了。可九岁的我是在雨夜等爸爸的。我要到那天的长椅旁，看看她看见了什么。'],hints);
   const {sun,amb}=lights(w,'#fff7e4','#b89083','#ffda99',[-13,14,-12],1.6);
   const rain=skyDome(w);w.scene.fog=new T.FogExp2('#ffdeb5',.03);
   dampStone(w,rain);buildPort(w,rain);rainDrops(w,rain);pinwheels(w,rain);
@@ -117,11 +117,11 @@ export function makeHarbour(){
   q.bind('tideSign',[-3.287,1.509,3.951],[1.241,.821,.354],click('查看通行告示'),g=>gameLine(g,'港务处　·　背面的小字','每逢引船钟响，沾水的图案就被洗掉。有人给日雨章画了一把小黄伞。'));
   q.bind('bench',[-.217,.859,-7.668],[2.852,1.872,1.069,2.762],s=>s.leaf.rain?hand('在她身旁坐下'):click('翻看开学照'),g=>{
     if(!g.state.leaf.rain){gameLine(g,'照片背后　·　九月一日','晴天。几个孩子背着书包跑过桥。背面是我的字。「那天晚上，我等在同一个地方。」',7);return;}
-    if(g.state.leaf.umbrella!=='hand'){gameLine(g,'长椅','一双小雨靴悬在半空。「我的黄伞呢？」');return;}
+    if(g.state.leaf.umbrella!=='hand'){gameLine(g,'九岁的小满','「你能把那把小黄伞拿来吗？爸爸在里面给我画过回家的路。」');return;}
     g.audio.play('page');umbrellaMap(g);
   },s=>!s.leaf.map);
   q.both('bench');
-  q.bind('foldedBird',[-.217,.912,-7.41],[2.74,1.6,1.017,2.692],click('跟随节目单上的纸鸟'),g=>g.transfer('birdFlight'),s=>s.leaf.map);q.both('foldedBird');
+  q.bind('foldedBird',[.451,.923,-7.41],[1.951,1.6,1.017,2.692],click('跟随节目单上的纸鸟'),g=>g.transfer('birdFlight'),s=>s.leaf.map);q.both('foldedBird');
   q.spawn=(cam,s)=>{
     cam.position.set(.025,1.69,s.leaf.map?-4.44:13.223);
     cam.lookAt(-.211,s.leaf.map?1.043:1.426,-6.44);
@@ -137,7 +137,8 @@ export function makeHarbour(){
     cart.g.visible=r<.965;cart.g.position.y=-2.91*range(r,.19,.954);
     cart.set(v);cart.hit.disabled=x.rain||!cart.g.visible;
     track(fruit,3.268,1.164,cart.g.position.z);
-    station.boots.visible=r>.493&&!x.map;station.photo.visible=r<=.493;station.letter.visible=x.map;
+    station.child.root.visible=r>.493;
+    station.child.animate(g,dt);station.photo.visible=r<=.493;station.letter.visible=x.map;
     ringing=Math.max(0,ringing-dt);
     bell.rotation.z=Math.sin(ringing*12)*ringing*.397;
     if(x.umbrella==='hand'){
@@ -162,13 +163,6 @@ export function makeHarbour(){
   }
   q.resets.push(s=>{ringing=0;update(s,null,0,true);});
   q.beforeAim=(g,dt)=>update(g.state,g,dt,!g.opts.motion);
-  q.guide=(id,g)=>{
-    const a=g.state.leaf;
-    if(a.umbrella==='lock'&&a.cart)return 'yellow';
-    if(a.cart&&a.umbrella==='hand')return 'left';
-    if(id==='hitch'&&a.umbrella!=='hand'&&a.umbrella!=='lock')return 'yellow';
-    return id;
-  };
   w.constrain=p=>{
     if(Math.abs(p.z)<3.177&&Math.abs(p.x)<1.545)p.x=clamp(p.x,-1.208,1.208);
     if(!cart.hit.disabled&&Math.abs(p.x-cart.hit.x)<cart.hit.w+.17&&Math.abs(p.z-cart.hit.z)<cart.hit.d+.17)

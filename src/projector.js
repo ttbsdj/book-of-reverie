@@ -52,9 +52,10 @@ export function projector(g,b){
  surface.onlostpointercapture=()=>drag=null;
  surface.onpointermove=e=>{if(!drag)return;b[xx]=limit(Math.round(drag[2]+(e.clientX-drag[0])*175/surface.clientWidth),0,100);b[dd]=limit(Math.round(drag[3]-(e.clientY-drag[1])*165/surface.clientHeight),0,100);sync()};
  $('assist').onclick=()=>{
-   if(!tip++){ $('exp').textContent=door?'这张缺角票有一枚猫爪。要让它躺在幕布左上角。':'大影子就离灯口远一些。白线用脚底对准。';$('assist').textContent='帮我对齐';return}
-   if(door&&b.mask!==2){$('exp').textContent='没有吻合的边。换一件道具再试。';return}
-   b[xx]=tx;b[dd]=td;b.turn=door?1:0;sync();
+   const clue=door?['看哪件道具的孔和裁痕一样。','让猫爪孔躺在幕布的左上角，再去对齐长边。','用 R 转到缺角朝向金线，再左右摆灯调大小。']:
+     ['先让脚踩在白线上。','影子太大，往远离灯口的方向挪。','先按 A 或 D 调左右，再用 W 或 S 把斗篷边缘贴到金线上。'];
+   $('exp').textContent=clue[tip++%clue.length];
+   $('assist').textContent=tip%clue.length?'再看一条':'重读说明';
  };
  $('cut').onclick=()=>{
    if(!fits()){ $('exp').textContent=door&&b.mask!==2?'试剪的纸屑落在脚边。那组细小的爪孔需要另一件东西。':door&&b.turn!==1?'边角的方向不对。转动道具试试。':Math.abs(b[xx]-tx)>4?(b[xx]<tx?'影子还在裁痕左边。':'影子还在裁痕右边。'):(b[dd]<td?'影子偏小，向灯口靠一点。':'影子偏大，往幕布方向挪一挪。');return }

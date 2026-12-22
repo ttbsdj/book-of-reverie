@@ -1,12 +1,13 @@
 import {createBook} from './magic.js';
 import {V} from './geometry.js';
 import {range} from './motion.js';
+import {reunion} from './handbook.js';
 
 const pages=[
   '抓紧我！……算了，我只有书页。别慌，你掉进了一条时空隧道。',
   '我把书页间的风借给你。从现在起，你可以在这里自由穿梭。按住空格就能上升，松开就会下落。',
-  '那些碎片里藏着潮汐号的往事。对准它们按左键，时间就停了。画里什么都能碰，只有我的话不许碰！',
-  '每还原一段记忆，就能找到一位数字。从上到下读完六位密码，我们就在最底下的门前碰头。'
+  '这里有六张画。把那晚的事情拼回去，就能看见小满在等谁。对准碎片按左键，时间会停下来。',
+  '每张画藏着一位数字。碎片掉下来的次序全乱了。到了最底下，照那一晚真正发生的先后来开锁。'
 ];
 
 // These events have their own camera while the pilot is stationary.
@@ -122,6 +123,7 @@ export class TideEvents{
     }
     p.yaw=c.rotation.y;p.pitch=c.rotation.x;g.ui.enter(g.state,g.time,false);
     p.tick(g,.00001);
-    if(g.mouse.failed)g.requireMouse();
+    if(this.kind==='unlock')reunion(g);
+    else if(g.mouse.failed)g.requireMouse();
   }
 }

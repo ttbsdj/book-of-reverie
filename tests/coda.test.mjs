@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {AREAS,forestTrial,fresh,step,restore,passageOpen,bookClue} from '../src/story.js';
-import {sale,crystalsInOrder} from './routes.mjs';
+import {sale,crystalsInOrder,forge} from './routes.mjs';
 
 const play=(s,...moves)=>moves.reduce(step,s);
 const travel=['garden','return'];
 const returnTrip=['enter','woods'];
 const home=forestTrial();
-const openTree=['keeper',...crystalsInOrder,'forge',{type:'unlock',answer:'八'},'inside'];
+const openTree=['keeper',...crystalsInOrder,forge,{type:'unlock',answer:'八'},'inside'];
 const ending=[...openTree,'read','outside'];
 const reload=s=>restore(JSON.stringify(s));
 

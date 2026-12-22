@@ -126,7 +126,18 @@ export function proofStep(s,a){
   if(a==='resetGlass')return update(0);
   return s;
 }
-export const vaultCode=cases.map(c=>c.digit).join('');
+// The tunnel is spatially scrambled. A clue refers to what the previous
+// scene left behind. Keep the original punches and save bits unchanged.
+export const memories=[
+  ['长椅','被灯光引回的船靠岸时，我把小猫哄进了篮子。'],
+  ['信封','我在唱片袋上写完信。邮戳还没干，汽笛就响了。'],
+  ['皮箱','从猫爪下抽出行李牌，我开了箱，取出唱片。'],
+  ['灯室','风灌进窗子。我点了灯，船头才转向港口。'],
+  ['唱针','从箱里取出的唱片转完了，纸袋背面正好能写信。'],
+  ['车窗','汽笛是假的。爸爸敲响车窗，我开门让他上车。']
+];
+export const timeline=[3,0,2,4,1,5];
+export const vaultCode=timeline.map(i=>cases[i].digit).join('');
 export const knownDigits=s=>cases.map((c,i)=>s.memories&(1<<i)?c.digit:'·');
 export const countMemories=s=>cases.filter((_,i)=>s.memories&(1<<i)).length;
 export function correct(i,history){

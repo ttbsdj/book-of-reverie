@@ -1,3 +1,4 @@
+import {editVoices} from './editing-desk.js';
 import {group,box,plane,bar,ring,curve,cyl,ball,glow,lit,PI} from './geometry.js';
 import {lantern,bird,lines,sheet} from './folio-world.js';
 import {hand,click} from './quest.js';
@@ -146,8 +147,9 @@ export function makeSnowPuzzle(w,q,{rows,spots,child,copy,tag,pinhole,path,shine
     g.audio.play('place');g.display.shadows();gameLine(g,'有人在纸上写字','「我不怕」熄灭了。光在纸门上烫出了一个红色的字。');
   },s=>!s.leaf.screen);q.both('lens');
   q.bind('written',[3.174,2.086,-1.198],[1.315,1.726,1.155,2.816],hand('取下纸门，看背面'),g=>{
-    g.change('redInk');g.audio.play('page');g.display.shadows();
-    lines(g,'红铅笔　 /　最后一笔',[['纸片小满','报纸说的是「她」。把「她」写成「我」的，是谁呀？'],['林小满','这个「我」的尾巴，写完以后还要往上翘一下。'],['魔法书','跟你昨晚交稿前，写在画上的一样。'],['林小满','站台那边，印刷机开动了。']]);
+    g.audio.play('page');
+    if(!g.state.leaf.lit){editVoices(g);return;}
+    lines(g,'红铅笔　 /　最后一笔',[['纸片小满','义演里说的是「她」。谁把「她」写成了「我」？'],['林小满','这个「我」的尾巴，写完以后还要往上翘一下。'],['魔法书','跟你睡着前，写在新画上的一样。'],['林小满','站台那边，印刷机开动了。']]);
   },s=>s.leaf.screen);q.both('written');
   q.bind('printerGate',[0,deckY(9.3)+1.437,9.193],[2.13,2.966,.743,2.909],s=>s.leaf.lit?hand('前往未署名的站台'):click('听门后的动静'),g=>{
     if(g.state.leaf.lit)g.transfer('printHall');

@@ -1,21 +1,23 @@
 import * as T from 'three';
 import {makeRoom,onPlate} from './room.js';
 import {bookRest} from './opening.js';
-import {batch,group,box,grid,mesh,bar,ball,star,glow,mat,PI,shade} from './geometry.js';
+import {tex,batch,group,box,grid,mesh,bar,ball,star,glow,mat,PI,shade} from './geometry.js';
 import {inscription,track,gameLine} from './scenery.js';
 import {sheet,lines,chapter} from './folio-world.js';
+import {journal} from './handbook.js';
 import {click,hand} from './quest.js';
 import {range,seeded} from './motion.js';
 
 const breakfast=[
-  ['门上响了两下','爸爸拎着早饭，袖子上还沾着露水。他看了眼表。「还来得及吗？」'],
-  ['我把新画稿递给他','画　林小满、林小页。\n爸爸看了很久。「这回铜镜画对了。」'],
-  ['林小满','爸，我那天特别想让你先来接我。'],
+  ['十八年后的清晨　·　七点四十','我从画稿上抬起头来。爸爸拎着早饭，袖子上还沾着露水。他看了眼表。「来得及改吗？」'],
+  ['我把新画稿递给他','「我不怕」三个字不见了。蓝帆船在光里打了个转。爸爸看了很久。「这回铜镜画对了。」'],
+  ['林小满','爸，那晚是我点的灯。我知道你得救人。可我烫伤了手，特别想让你先来接我。'],
   ['爸爸','我上车的时候，看见你把手藏在袖子里了。我以为你生我的气。我给你剥了个橘子，你一直用另一只手吃。'],
   ['林小满','你怎么不问问我？'],
   ['爸爸','我怕你说，爸，我喊了你好多声，你怎么没回头。'],
-  ['爸爸把纸放平','后来人家一夸你胆子大，我就松一口气。小满，对不起。'],
-  ['我没急着说没关系','我把新画稿发给了印厂。然后把盘子往两把椅子中间推了推。'],
+  ['爸爸把纸放平','后来人家一夸你胆子大，我就松一口气。我一直拿别人的话安慰自己，都没问过你。小满，对不起。'],
+  ['林小满','我没说过「我不怕」。可我确实把灯点亮了。这两件事，可以一起画在书里吧？'],
+  ['爸爸','嗯。我知道你那晚有多勇敢了。也知道你等了我多久。'],
   ['林小满','爸，今天能陪我吃完吗？\n我吃得很慢的。'],
   ['爸爸','嗯。今天不赶路。']
 ];
@@ -104,12 +106,18 @@ function lastPage(g){
           find('#seeHand').textContent='留在这个早晨';
           const back=document.createElement('button');back.id='endMenu';back.textContent='返回主菜单';
           back.onclick=()=>g.action('menu');find('footer').prepend(back);
+          const read=document.createElement('button');read.id='readEnd';read.textContent='全书回顾　J';
+          read.onclick=()=>{g.openModal(null);journal(g);};find('footer i').replaceWith(read);
         }else g.closeActivity();
         beat++;
       };
       find('#seeHand').onclick=step;
       find('#fatherHand').onclick=()=>{if(!beat)step();};
-      return {key(e){if(!e.repeat&&['Space','Enter','KeyE'].includes(e.code)&&e.target.tagName!=='BUTTON'){e.preventDefault();step();}}};
+      return {key(e){
+        if(e.repeat)return;
+        if(beat===2&&e.code==='KeyJ'){e.preventDefault();find('#readEnd').click();}
+        else if(['Space','Enter','KeyE'].includes(e.code)&&e.target.tagName!=='BUTTON'){e.preventDefault();step();}
+      }};
     },'folio-last');
 }
 
@@ -123,7 +131,7 @@ export function makeDawn(){
   w.updates=w.updates.map(fn=>(t,dt)=>fn(t,dt,peaceful));
   w.wardrobe.restore(peaceful);bookRest(w);
   w.items=w.items.filter(item=>['plate','journal','mug','door'].includes(item.id));
-  const q=chapter(w,{plate:'苹果',drawing:'最后一幅画'},['早上七点四十　·　林小满','门上响了两下。爸爸来了，手里拎着早饭。圆桌上还是那只没动过的苹果。'],
+  const q=chapter(w,{plate:'苹果',drawing:'最后一幅画'},['早上七点四十　·　林小满','我在画桌前醒来。新家还照着老家的样子摆，圆桌旁多了一把椅子。爸爸拎着早饭来了。这次我想和他谈谈那一夜。'],
     (a,id)=>[id,a.shared?'爸爸翻到了树林那一页。回到最初放苹果的书桌旁。':'圆桌旁多了把椅子。走近盘子，按 E 把它往中间推。']);
   q.speed=2.37;
   q.spawn=cam=>{cam.position.set(-.231,1.619,1.212);cam.lookAt(2.093,1.051,.296);};
@@ -133,7 +141,7 @@ export function makeDawn(){
     if(g.state.leaf.shared){gameLine(g,'一人一半','我从自己那半边挑了最甜的一块，留给他。');return;}
     lines(g,'早上七点四十　 /　一人一半',breakfast,()=>{
       if(g.change('slice')){g.audio.play('place');gameLine(g,'小页把红书签从画稿里伸出来','「二位当心。书怕果汁。」爸爸没听见。他已经翻到了树林那一页。',7);}
-    },'和爸爸分苹果');
+    },'寄出画稿，和爸爸分苹果',i=>i>=9?tex.breakfast.image.src:i>=3&&i<=6?tex.lasttrain.image.src:tex.sailbook.image.src);
   });q.both('plate');
   q.on('journal',click('看看小页'),g=>gameLine(g,'扉页','画　林小满、林小页。两行字的墨水都还没干。'));
   q.on('door',click('看门后的衣钩'),g=>gameLine(g,'衣钩',g.state.leaf.shared?'爸爸的外套好好地挂在那里。今天可以慢慢吃。':'爸爸还没脱外套。'));

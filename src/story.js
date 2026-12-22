@@ -1,4 +1,5 @@
 import {groveStep,validGrove} from './grove-progress.js';
+import {restoredPhoto} from './reconstruction.js';
 import {platformGoal,platformStep,validPlatform} from './platform-progress.js';
 import {sea,seaStep,seaGoal,validSea} from './sea-progress.js';
 import {paperAreas,lateAreas,validLeaf,leafStep,enterPage} from './folio-progress.js';
@@ -164,7 +165,7 @@ export function step(s, action) {
       const bit=1<<Number(action[3]);
       if((s.unsealed&bit)&&!(s.shards&bit))return {...s,shards:s.shards|bit};
     }
-    if(action==='forge'&&s.shards===31&&!s.key)return {...s,key:true};
+    if(action?.type==='forge'&&s.shards===31&&!s.key&&restoredPhoto(action.order))return {...s,key:true};
     if(action?.type==='unlock'&&s.key&&!s.unlocked&&isMushroomAnswer(action.answer))return {...s,unlocked:true};
     if(action==='inside'&&AREAS.forest.complete(s))return {...s,area:'house'};
     if(action==='garden')return {...s,area:'garden'};
@@ -204,13 +205,13 @@ export function step(s, action) {
 
 export const lines = [
   // speaker, line, seconds. Read at leisure or advance with a click.
-  ['林小满', '……我怎么又睡在九岁那张床上了？老房子早就沉在海底了呀。', 4.1],
-  ['魔法书', '早安。你总算醒了，我都快把自己翻完了。', 4.4],
-  ['林小满', '爸爸替我缝的那本书？你什么时候学会说话了？', 4.0],
-  ['魔法书', '你给我讲了三年零四个月。现在轮到我了。你被困在自己的书里啦。', 5.2],
-  ['林小满', '明早就要交稿。我想找回那张原画。十八年前守灯的那一晚，我到底说了什么？', 6.2],
-  ['魔法书', '解开画里的谜，门就会打开。', 2.8],
-  ['魔法书', '从早餐开始吧。拿起窗边的苹果，把它放进圆桌上的盘子里。', 5.8]
+  ['林小满', '这是我九岁时的卧室？十八年前发大水，老房子就沉进海里了。', 4.8],
+  ['魔法书', '早安，小满。你在画稿上睡着了。现在，你被困在自己小时候画的这本书里啦。', 5.9],
+  ['林小满', '我记得这本书。爸爸给我缝的。我画了那场大潮，还画了他赶上末班车的样子。', 5.7],
+  ['魔法书', '你们两个都平安到家了。你还想回去找什么？', 3.9],
+  ['林小满', '明早八点，海事馆就要印我的绘本。爸爸刚问我，等他那晚，我真的说过「我不怕」吗？', 6.3],
+  ['魔法书', '你想找当年的原稿？解开画里的谜，就能翻到下一页。左页给人看，右页……我们约好要保密的。', 7],
+  ['魔法书', '先从那天的早餐画起。拿起窗边的苹果，放进圆桌上的盘子里。', 5.5]
 ];
 
 export function bookClue(s) {
