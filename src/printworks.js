@@ -129,7 +129,7 @@ export function printerTrim(a){
     const x=1.179*i;
     box(a,'antique',x,.48,.853,.335,.164,.026);
     box(a,'cream',x,.48,.872,.275,.111,.021);
-    inscription(a,['铅　字','校　样','封　蜡'][i+1],x,.48,.888,.282,.126,0,{border:false});
+    inscription(a,['胶　片','接　片','磁　带'][i+1],x,.48,.888,.282,.126,0,{border:false});
     for(let s of [-1,1]){
       box(a,'gold',x+.433*s,.571,.864,.016,.564,.018);
       box(a,'gold',x,.571+s*.281,.864,.859,.016,.018);

@@ -8,7 +8,7 @@ export const $ = id=>document.getElementById(id);
 const hide=(id,b=true)=>{$(id).hidden=b;};
 function put(id,str){const n=$(id);if(n.textContent!==str)n.textContent=str;}
 function reveal(el){el.animate?.([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});}
-const storageKey=k=>'reverie.v1.'+(__TOUR_PREVIEW__?'tour.'+k:__STATION_PREVIEW__&&k==='save'?'station-preview':k);
+const storageKey=k=>'reverie.v1.'+(__STORY_PREVIEW__?'story-preview.'+k:__TOUR_PREVIEW__?'tour.'+k:__STATION_PREVIEW__&&k==='save'?'station-preview':k);
 export const storage={
   read(k){try{return localStorage.getItem(storageKey(k));}catch{return null;}},
   write(k,v){try{localStorage.setItem(storageKey(k),JSON.stringify(v));return true;}catch{return false;}}
@@ -57,6 +57,7 @@ export class Interface {
       if(!document.fullscreenEnabled)hide('fullButton');
       document.querySelector('#controls .note').innerHTML='窗口试玩版不锁定鼠标，移出画面可以操作其他窗口。<br>用方向键可继续转身。独立版可用鼠标连续转向。<br>走近物品，把屏幕中央的准星对准它。';
     }
+    hide('filmFull',$('fullButton').hidden);
     this.syncPrefs();
   }
   syncPrefs(){
@@ -66,6 +67,7 @@ export class Interface {
     $('speakerIcon').setAttribute('href',o.muted||!o.volume?'#mute':'#speaker');
     const full=this.nativeFullscreen||document.fullscreenElement;
     $('fullIcon').setAttribute('href',full?'#shrink':'#full');
+    $('filmFullIcon').setAttribute('href',full?'#shrink':'#full');
     $('fullButton').title=full?'切换到窗口 (F11)':'全屏显示 (F11)';
   }
   error(msg){
@@ -87,7 +89,7 @@ export class Interface {
   modal(panel,brief) {
     const leaving=!$('chapters').hidden;
     $('title').inert=!!panel;
-    hide('overlay',!panel||panel==='rites'||panel==='archive'||panel==='activity');
+    hide('overlay',!panel||panel==='rites'||panel==='archive'||panel==='activity'||panel==='film');
     if(panel)put('pausedAt',brief||'');
     document.body.classList.toggle('modal',!!panel);
     for(const el of document.querySelectorAll('#overlay .sheet'))el.hidden=panel!==el.id;

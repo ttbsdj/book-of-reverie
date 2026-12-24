@@ -23,6 +23,9 @@ Section
     SetErrorLevel 50
     Quit
   ${EndIf}
+  IfFileExists "$EXEDIR\resources\app\media\last-show.mp4" +3
+  SetErrorLevel 60
+  Quit
   InitPluginsDir
   ${GetRoot} "$PLUGINSDIR" $5
   StrCpy $INSTDIR "$5\"
@@ -54,7 +57,7 @@ Section
   FileOpen $7 "$INSTDIR\resources\app\package.json" w
   FileClose $7
   StrCpy $0 "$INSTDIR"
-  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\BookOfReverie"
+  StrCpy $INSTDIR "E:\梦隙之书"
   Call RestoreGameDirectory
   ${If} $INSTDIR != "$PLUGINSDIR\Games\中文 空格"
     SetErrorLevel 58

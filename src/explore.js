@@ -11,11 +11,11 @@ import {crystalFrame} from './worktable.js';
 
 const click='左键';
 const observations={
-  bed:['查看床铺','我的床','被窝还暖着。刚才的星光，原来是从被子上飘起来的。'],
-  shelf:['翻看藏书','旧书架','《云间植物志》《会唱歌的水晶》……我什么时候买了这些书？'],
+  bed:['查看床铺','我的床','我给床画了四根柱子。家里哪有这么漂亮的床。'],
+  shelf:['翻看藏书','旧书架','书皮底下全是旧电影票。背面是空白的，小时候我就拿它们打草稿。'],
   chart:['查看星图','星图','北方的那颗星，和房门正中的星纹一模一样。'],
   wardrobe:['查看衣柜','衣柜','铜扣上有一道六瓣花形的凹痕。凑近一看，里面还夹着一片褪了色的花瓣。'],
-  mug:['查看茶杯','热茶','红茶里有淡淡的苹果香。好像有人刚刚来过。']
+  mug:['查看茶杯','热茶','爸的搪瓷杯，磕掉一小块。放映室里总有股浓茶味儿。']
 };
 
 export function targetAction(id,s,w){
@@ -133,7 +133,7 @@ export function useTarget(g,button) {
     }else if(id==='plate'&&s.apple==='held'){
       if(g.change('place')){
         w.flight={start:time,from:w.apple.position.clone(),toHand:false};
-        ui.describe('左页写着「小满吃过早饭了」','等等，我只是把苹果放下了。红字底下还有一行铅笔印。「我在等人。」',time,7.62);
+        ui.describe('报幕簿 · 扉页','画片，林小满，九岁。报幕，小页。观众那一栏，我端端正正地填了一个「爸」字。',time,7.2);
       }
     }else if(id==='plate'&&s.apple==='desk')ui.feedback('先去窗边拿苹果',time);
     else ui.feedback('用鼠标左键'+targetAction(id,s,w)[1],time,1.78);
@@ -153,7 +153,7 @@ export function useTarget(g,button) {
     case 'backtime':g.transfer('backtime');break;
     case 'stele':
       audio.play('hello');
-      ui.describe('沉星碑','潮水淹没王庭的那一夜，最后一班列车驶进了海底。若你还记得星辰的名字，请替我们点亮长明灯。',time,7.6);
+      ui.describe('沉星碑','潮汐号的轨道铺到了海底。四座站台的信号全亮，列车才会进站。',time,7.6);
       break;
     case 'home':g.transfer('home');break;
     case 'ticket':
@@ -186,7 +186,7 @@ export function useTarget(g,button) {
     case 'journal':
       audio.play('page');w.book.turn(time);
       if(s.area==='house' && s.ticket){
-        describe('魔法书','好吧，我承认。那句话是我编的。你拿到车票了？让我看看，是靠窗的座位吗？');
+        describe('魔法书','你都找到车票啦。等我把那张「完」字收起来。别笑，墨还没干呢。');
       }else if(s.area==='house'){
         g.change('read');audio.play('end');g.openModal('ending');
       }else if(s.area==='garden' && s.bells===7){
@@ -206,7 +206,7 @@ export function useTarget(g,button) {
     }
     case 'return':g.transfer('return');break;
     case 'fountain':
-      describe('许愿泉',s.bells===7?'爸爸是守灯人。我小时候最盼着灯塔熄灭。再过一会儿，门上就会响两下。':'一片花瓣落在水面，没惊起半点涟漪。');audio.play('ui');break;
+      describe('许愿泉',s.bells===7?'以前一响开场铃，我就回头看放映室的小方窗。有时候，爸也正伸着脖子找我。':'一片花瓣落在水面，没惊起半点涟漪。');audio.play('ui');break;
     default:
       if(id.startsWith('bell')){
         const k=Number(id[4]);audio.play('chime',k);

@@ -24,7 +24,7 @@ const floating=step(fall,'bless');
 
 const answers=[
   ['scarf','basket','cat'],['glass','tower'],['tag','blue'],
-  ['window','match','lamp','mirror'],['shell','needle'],['curtain','cork','print','stop','door','go']
+  ['window','pencil','reel','crank'],['shell','needle'],['curtain','cork','print','stop','door','go']
 ];
 const recall=(i,answer=answers[i])=>({type:'recall',i,answer});
 const dial=code=>({type:'dial',code});

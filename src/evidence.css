@@ -69,7 +69,7 @@
 
 .cutting-room article,.printing-room article{width:min(94vw,51em)}
 .tape-box{margin:.66em 0}
-.tape-box .tape{display:grid;grid-template-columns:6.6em 8.1em 1fr;align-items:center;text-align:left;width:100%;gap:.57em;background:linear-gradient(103deg,#e9ca95,#ffedc6 46%,#f1d9b4);color:#352c2a;border:none;box-shadow:inset .22em 0 #96553e,0 .17em .36em #02141f43;border-radius:.12em;padding:.68em 1em}
+.tape-box .tape{display:grid;grid-template-columns:6em 1fr;align-items:center;text-align:left;width:100%;gap:.57em;background:linear-gradient(103deg,#e9ca95,#ffedc6 46%,#f1d9b4);color:#352c2a;border:none;box-shadow:inset .22em 0 #96553e,0 .17em .36em #02141f43;border-radius:.12em;padding:.68em 1em}
 .tape-box .tape:is(:hover,:focus-visible){color:#331e1a;background:#fce7b9;box-shadow:inset .28em 0 #51a586}
 .tape-box .tape[aria-pressed=true]{background:linear-gradient(117deg,#a5dbc2,#d0ffeb);color:#113344;box-shadow:inset .22em 0 #3e938b,0 0 0 2px #9efed6}
 .tape-box .tape b{letter-spacing:.03em;font:600 1.12em/1.64 var(--serif);padding-left:1em;border-left:1px dashed #73492277}
@@ -81,7 +81,7 @@
 .join-tapes select{min-width:min(22em,85%);letter-spacing:.035em;font:normal .95em var(--sans);text-align:center;color:#ffdd9c;background:#0b2631;padding:.27em .63em;border:1px solid #efc68870;border-radius:.2em;cursor:pointer}
 .join-tapes select:focus{outline:2px solid #77dcc9}
 .cutting-room.revealed .tape-box button,.cutting-room.revealed select{opacity:1}
-.scraps>div{display:grid;align-items:center;grid-template-columns:1fr 4.7em 6.95em 4.72em;gap:.46em;padding:.58em .46em;border-bottom:1px solid #edca8633}
+.scraps>div{display:grid;align-items:center;grid-template-columns:1fr repeat(3,4.7em);gap:.46em;padding:.58em .46em;border-bottom:1px solid #edca8633}
 .scraps>div:nth-child(odd){background:#fffcee0a}
 .scraps button{padding:.4em .18em;font-size:.95em;letter-spacing:.07em}
 .scraps span{font:normal 1.13em/1.6 var(--serif)}
@@ -106,7 +106,7 @@
  .tape-box .tape{grid-template-columns:1fr 1fr;gap:.13em;padding:.36em .68em}
  .tape-box .tape b{grid-column:1/-1;border-left:0;padding:0}
  .scraps>div{grid-template-columns:1fr 1.42fr 1fr}
- .scraps>div span{grid-column:1/-1;font-size:1em}
+ .scraps>div .sample-track{grid-column:1/-1;font-size:1em}
  .scraps button{padding:.27em .13em}
  .join-tapes select{min-width:0;max-width:88%}
 }
@@ -188,3 +188,14 @@
  #archive .ac-timeline #archiveName{font-size:1.35em}
  #archive .ac-strip .ac-slip{font-size:.91em}
 }
+.tape-strip{display:grid;grid-template-columns:5.75em 1fr;gap:.52em;align-items:stretch}
+.tape-strip .hear,.folio-page [data-playing]{padding:.21em .12em;border-radius:.2em;letter-spacing:.04em}
+.tape-strip .hear{color:#ffe8b5;background:#221d27;border-color:#e7bc758a}
+.folio-page [data-playing]{background:#165357;color:#a4ffdc}
+.folio-page .scraps .sample-track{border:0;color:#fdf0cf;background:transparent;text-align:left;font:normal 1.06em/1.48 var(--serif);padding-left:.36em}
+.folio-page .sample-track small{font:.76em var(--sans);color:#e6c087}
+.folio-page .scraps .sample-track:is(.sampling,:hover,:focus-visible){background:#7ac4aa19;box-shadow:inset .15em 0 #93e0bf}
+.folio-page .quote-row #notBlock{width:2.35em}
+.folio-page .quote-row #notBlock[aria-pressed=true]{background:#245e60;color:#f4deac}
+@media(max-width:780px){.tape-strip{grid-template-columns:4.7em 1fr;gap:.27em}.tape-strip .hear{font-size:.88em}.tape-box .tape span{grid-column:1/-1}}
+

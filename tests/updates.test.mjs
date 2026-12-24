@@ -59,8 +59,8 @@ test('versions are numeric, strict Windows triples; only newer stable releases a
 
 test('the new client never offers old 1.x builds as updates, even if marked latest',()=>{
   const selectVersion=version=>select({...release,tag_name:'v'+version,assets:[{...file,name:names(version).setup}]},installed);
-  for(let i=0;i<=5;i++)assert.equal(selectVersion('1.'+i+'.0').state,'current');
-  for(const v of ['0.1.6','0.1.10','0.2.0','1.5.1','1.6.0'])assert.equal(selectVersion(v).state,'available');
+  for(let i=1;i<=5;i++)assert.equal(selectVersion('1.'+i+'.0').state,'current');
+  for(const v of ['0.1.6','0.1.10','0.2.0','1.0.0','1.0.1','1.5.1','1.6.0'])assert.equal(selectVersion(v).state,'available');
   assert.ok(compare('0.1.5','1.5.0')<0); // Old builds only know how to compare numeric triples.
 });
 
@@ -297,4 +297,16 @@ test('long transfers are allowed while data arrives, a stalled stream is cleaned
     return response(stalled());
   },85),failure('idle'));
   assert.deepEqual(await readdir(dir),before);
+});
+
+test('v1.0.0 sees the next stable patch and ignores the five old prototypes',()=>{
+  const choose=version=>select({...release,tag_name:'v'+version,assets:
+    Object.values(names(version)).map((name,i)=>({...file,id:201+i,name}))},'1.0.0');
+  for(const v of ['0.1.9','0.1.11','1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0']){
+    assert.equal(choose(v).state,'current');
+  }
+  for(const version of ['1.0.1','1.0.10']){
+    assert.equal(choose(version).state,'available');
+    assert.equal(choose(version).name,'BookOfReverie-Setup-'+version+'.exe');
+  }
 });

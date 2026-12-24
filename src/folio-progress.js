@@ -17,9 +17,9 @@ const integer=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
 export const crossing=a=>a.left&&a.right;
 export const inRain=a=>crossing(a)&&a.rain;
 export const versions=[
-  ['前排 · 学校义演节目单','「'+testimony[0][1]+'」'],
-  ['中排 · 当地的晚报','「'+testimony[1][1]+'」'],
-  ['后排 · 采访原稿','「'+testimony[2][1]+'」']
+  ['前排 · 海浪',testimony[0][1]],
+  ['中排 · 过道',testimony[1][1]],
+  ['后排 · 售票',testimony[2][1]]
 ];
 // Bit 0 is the front row. Moving away from the stage, the first turned
 // row breaks the chain. Only the last uninterrupted bird reads its own paper.
@@ -54,7 +54,10 @@ export function validLeaf(s){
     case 'press':return integer(a.picked,3)&&integer(a.quotes,3)&&(a.quotes&~a.picked)===0&&
       (a.proof||!a.picked&&a.negative)&&(!a.heard||a.quotes===3)&&(!a.signed||a.heard)&&(!a.pen||a.signed)&&
       (!a.authors||a.pen)&&(!a.bookmark||a.authors)&&(!a.window||a.bookmark);
-    case 'dawn':return !a.finished||a.shared;
+    case 'dawn':return (!a.finished||a.shared)&&
+      [a.screening,a.projecting,a.interview].every(v=>v===undefined||typeof v==='boolean')&&
+      (a.interview===undefined||a.shared)&&
+      (!a.screening||a.shared)&&(!a.projecting||a.screening);
   }
   return false;
 }
@@ -117,7 +120,12 @@ export function leafStep(s,op){
   }
   if(s.area==='dawn'){
     if(op==='slice'&&!a.shared)return patch({shared:true});
-    if(op==='eighth'&&a.shared&&!a.finished)return patch({finished:true});
+    if(op?.type==='splice'&&a.shared&&(!a.screening||a.finished)&&typeof op.interview==='boolean'&&op.interview!==a.interview)
+      return patch({interview:op.interview});
+    if(op==='cinema'&&a.shared&&!a.screening)return patch({screening:true,projecting:false});
+    if(op==='backDesk'&&a.screening)return patch({screening:false,projecting:false});
+    if(op==='project'&&a.screening&&!a.projecting)return patch({projecting:true});
+    if(op==='curtain'&&a.projecting&&!a.finished)return patch({finished:true});
   }
   return s;
 }
@@ -143,23 +151,24 @@ export function nextGoal(s){
     return ['sideSeam','去看大幕背面'];
   }
   if(s.area==='snow'){
-    if(!a.quiet)return a.records!==7?['receiver','听到三份原话　'+[1,2,4].filter(v=>a.records&v).length+' / 3']:['receiver','让所有声音都去雪地'];
+    if(!a.quiet)return a.records!==7?['receiver','收录三段声音　'+[1,2,4].filter(v=>a.records&v).length+' / 3']:['receiver','让所有声音都去雪地'];
     if(!a.screen)return ['lens','接住提词灯里残留的光'];
-    if(!a.lit)return ['written','在纸门背面核对四份稿子'];
+    if(!a.lit)return ['written','把四段录音接起来'];
     return ['printerGate','回到未署名的站台'];
   }
   if(s.area==='press'){
-    if(!a.proof)return ['typecase','印给全城的那句话'];
-    if(a.picked!==3)return ['typecase','给她一条私下说话的路'];
-    if(a.quotes!==3||!a.heard)return ['phone','听听她自己愿意说什么'];
-    if(!a.signed)return ['signature','替小满整理最后一页'];
+    if(!a.proof)return ['typecase','查看剪辑台上的红叉'];
+    if(a.picked!==3)return ['typecase','让录音离开扩音喇叭'];
+    if(a.quotes!==3||!a.heard)return ['phone','用听筒听被跳过的几秒'];
+    if(!a.signed)return ['signature','接好纸卷和原声'];
     if(!a.pen)return ['pen','两名乘客，一张票'];
-    if(!a.authors)return ['signboard','让第二位作者也签上名'];
+    if(!a.authors)return ['signboard','请报幕员也签上名'];
     if(!a.bookmark)return ['seatWord','谁坐靠窗的位子？'];
     if(!a.window)return ['blankWall','再开一扇窗'];
     return ['blankWall','回到早晨'];
   }
-  return a.shared?['drawing',a.finished?'重温最后一页':'陪爸爸看完最后一幅画']:['plate','把苹果放在两个人中间'];
+  if(a.screening)return a.projecting?['ourSeat',a.finished?'再陪爸爸看一场':'坐到爸爸身边']:['startFilm','在后排的放映台按下播放键'];
+  return a.shared?['drawing',a.finished?'再去一次电影院':'看看书桌上的纸筒']:['plate','和爸爸一起吃早饭'];
 }
 const page=(name,number,chapter,complete)=>({name,number,chapter,complete:s=>complete(s.leaf),goal:nextGoal});
 export const paperAreas={
@@ -167,5 +176,5 @@ export const paperAreas={
   theatre:page('极光剧院','05','第 五 关',a=>a.cut),
   snow:page('散场以后的雪','06','第 六 关',a=>a.lit),
   press:page('未署名的站台','07','第 七 关',a=>a.window),
-  dawn:page('一人一半','尾','尾 声',a=>a.finished)
+  dawn:page('留两个座','尾','尾 声',a=>a.finished)
 };

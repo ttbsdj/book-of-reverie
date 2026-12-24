@@ -12,12 +12,11 @@ Var CheckMode
 Name "梦隙之书"
 Caption "梦隙之书 · 安装"
 OutFile "..\dist\梦隙之书-安装包.exe"
-InstallDir "$LOCALAPPDATA\Programs\BookOfReverie"
+InstallDir "E:\梦隙之书"
 ; NormalizeGameDirectory adds a dedicated game subfolder to disk roots.
 AllowRootDirInstall true
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
-SetCompressorDictSize 32
+!include "GameFiles.nsh"
 CRCCheck on
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
@@ -31,14 +30,14 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "梦隙之书 · 第三方许可随�
 !define MUI_UNICON "${ICONFILE}"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "欢迎来到梦隙之书"
-!define MUI_WELCOMEPAGE_TEXT "一场从自己的卧室开始的第一人称解谜旅程。$\r$\n$\r$\n序章　晨光卧室 · 云上花庭$\r$\n第一关　萤光秘林 · 树心阁$\r$\n$\r$\n点击「下一步」选择安装磁盘和文件夹。安装后可从桌面或开始菜单启动游戏。$\r$\n$\r$\n更新已有版本前，请先退出游戏。"
+!define MUI_WELCOMEPAGE_TEXT "一场从自己的卧室开始的第一人称解谜旅程。$\r$\n$\r$\nv${GAME_VERSION} 正式版　包含完整的渡河旅程与通关短片《留两个座》。$\r$\n更新会保留已有的游戏存档。$\r$\n$\r$\n点击「下一步」选择安装磁盘和文件夹。安装后可从桌面或开始菜单启动游戏。$\r$\n$\r$\n安装前，请退出正在运行的《梦隙之书》。"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "启动梦隙之书"
 !define MUI_FINISHPAGE_RUN_NOTCHECKED
 !define MUI_FINISHPAGE_TITLE "梦境已准备好"
-!define MUI_FINISHPAGE_TEXT "从桌面或开始菜单启动游戏。$\r$\n首次启动默认全屏，按 F11 切换窗口。$\r$\n$\r$\n在标题画面选择「第一关试玩」可直接进入森林。"
+!define MUI_FINISHPAGE_TEXT "从桌面或开始菜单启动游戏。$\r$\n首次启动默认全屏，按 F11 切换窗口。$\r$\n$\r$\n已点亮远帆的玩家可从「选择关卡」重游渡河。"
 !insertmacro MUI_PAGE_WELCOME
-!define MUI_DIRECTORYPAGE_TEXT_TOP "点击「浏览」选择磁盘和文件夹，也可以直接输入路径，例如 D:\Games\梦隙之书。只选盘符会自动添加游戏子目录。$\r$\n$\r$\n首次安装请选择空文件夹。更新时使用原位置，保留已有存档。"
+!define MUI_DIRECTORYPAGE_TEXT_TOP "点击「浏览」选择磁盘和文件夹，也可以直接输入路径，例如 E:\Games\梦隙之书。只选盘符会自动添加游戏子目录。$\r$\n$\r$\n首次安装请选择空文件夹。更新时沿用原安装目录，存档将保留。"
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "游戏安装位置"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE ConfirmGameDirectory
 !insertmacro MUI_PAGE_DIRECTORY
@@ -62,6 +61,10 @@ Function .onInit
     StrCpy $INSTDIR "$PLUGINSDIR\ReverieCheck\中文 目录"
     Return
   ${EndIf}
+  ${IfNot} ${FileExists} "E:\*.*"
+  ${AndIf} $INSTDIR == "E:\梦隙之书"
+    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\BookOfReverie"
+  ${EndIf}
   SetRegView 64
   ReadRegStr $0 HKCU "${UNINST}" "InstallLocation"
   Call RestoreGameDirectory
@@ -78,8 +81,7 @@ Section "游戏"
     Abort
   ${EndIf}
   ClearErrors
-  SetOutPath "$INSTDIR"
-  File /r "..\tmp\win-x64\*.*"
+  !insertmacro WriteGameFiles "$INSTDIR"
   ${If} ${Errors}
     SetErrorLevel 44
     Abort "无法写入游戏文件，请检查磁盘空间和写入权限。"

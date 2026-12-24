@@ -1,5 +1,6 @@
 import * as T from 'three';
 import './updates.js';
+import { tex } from './geometry.js';
 import { loadArt } from './materials.js';
 import { createRenderer } from './render.js';
 import { makeRoom, titlePose, onDesk, onPlate } from './room.js';
@@ -12,6 +13,9 @@ import { makeHarbour } from './harbour.js';
 import { makeTheatre } from './theatre.js';
 import { makePress } from './press.js';
 import { makeDawn } from './dawn.js';
+import { makeCinema } from './cinema.js';
+import { playStoryFilm } from './story-film.js';
+import { previewBook,previewScene,storyMenu } from './story-preview.js';
 import { journal } from './handbook.js';
 import { sea,districts } from './sea-progress.js';
 import { TideEvents } from './tide-events.js';
@@ -24,6 +28,7 @@ import { Soundscape } from './audio.js';
 import { $, Interface, loadPrefs, storage } from './ui.js';
 import { fresh, restore, step, AREAS } from './story.js';
 import { chapterStart, visitedAreas } from './chapters.js';
+import {voyage} from './river.js';
 import { tourAreas,tourStart } from './tour.js';
 import { clamp, range } from './motion.js';
 
@@ -31,7 +36,8 @@ class Game {
   constructor(){
     this.phase='loading';this.modal=null;
     this.time=0;this.menuTime=0;this.last=0;this.transition=null;
-    this.state=fresh();this.saved=restore(storage.read('save'));
+    this.state=fresh();this.saved=__STORY_PREVIEW__?null:restore(storage.read('save'));
+    this.filmUnlocked=!__TOUR_PREVIEW__&&!__STATION_PREVIEW__&&storage.read('story-film')==='true';
     this.chapters=[];
     if(__TOUR_PREVIEW__)this.chapters=tourAreas();
     else if(!__STATION_PREVIEW__){
@@ -73,6 +79,7 @@ class Game {
     this.display=createRenderer(this.canvas);
     this.resize();
     await loadArt(GAME_ART);
+    $('theBooth').src=tex.porthole.image.src;
     this.room=makeRoom();
     this.bind();
     this.menu();
@@ -158,8 +165,12 @@ class Game {
       const dive=this.phase==='play'&&!this.modal&&this.state.area==='ocean'&&/^(Control(Left|Right)|Key[WASDEH]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right))$/.test(e.code);
       if(e.isComposing||(e.ctrlKey&&!dive)||e.metaKey||e.altKey)return;
       if(dive&&e.ctrlKey)e.preventDefault();
+      if(__STORY_PREVIEW__&&e.code==='KeyP'&&!e.repeat&&this.phase!=='title'&&this.phase!=='loading'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+        e.preventDefault();this.menu();previewBook(this);return;
+      }
       if(e.code==='Escape'){
         if(e.repeat)return;
+        if(this.modal==='activity'&&this.activity?.escape?.()){e.preventDefault();return;}
         if(this.modal)this.action('back');
         else if(this.active())this.openModal('pause');
         return;
@@ -217,6 +228,8 @@ class Game {
   active(){return ['intro','play','spring','passage','transfer','event'].includes(this.phase);}
   loseFocus(){
     this.pilot.clear();
+    if(this.modal==='activity')this.activity?.blur?.();
+    if(this.modal==='film')$('featureFilm').pause();
     if(!this.modal&&this.active())this.openModal('pause');
   }
   openModal(panel){
@@ -245,24 +258,44 @@ class Game {
   }
   action(a,area) {
     if(this.phase==='loading')return;
+    if(a==='film'){
+      if(this.phase==='title'&&!this.modal&&this.filmUnlocked)playStoryFilm(this);
+      return;
+    }
+    if(this.modal==='film'){
+      if(a==='back')$('leaveFilm').click();
+      if(a==='fullscreen')this.toggleFullscreen();
+      return;
+    }
     this.audio.start();
     if(a!=='audio'&&a!=='play'&&a!=='restart')this.audio.play('ui');
+    if(__STORY_PREVIEW__&&this.phase==='title'&&!this.modal){
+      if(a==='play'){previewBook(this);return;}
+      if(a==='trial'){previewScene(this,-1);return;}
+    }
     switch(a){
       case 'audio':
         if(!this.opts.volume){this.opts.volume=48;this.opts.muted=false;}
         else this.opts.muted=!this.opts.muted;
         this.setting('muted');this.ui.syncPrefs();
         break;
-      case 'fullscreen':
-        if(window.reverieDesktop)window.reverieDesktop.toggle();
-        else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-        else document.documentElement.requestFullscreen?.().catch(()=>{});
-        break;
+      case 'fullscreen':this.toggleFullscreen();break;
       case 'quit':window.reverieDesktop?.quit();break;
       case 'controls':case 'settings':this.openModal(a);break;
       case 'new':this.openModal('confirm');break;
+      case 'riverEncore':{
+        if(this.phase!=='title'||this.modal!=='chapters'||!this.canRevisitRiver())break;
+        const former=this.audio.ocean;this.audio.ocean=true;this.audio.set();
+        this.showActivity(voyage(this,true,()=>{
+          this.audio.ocean=former;this.audio.set();
+          this.openModal(null);this.draw();this.action('chapters');
+          $('riverEncore').focus({preventScroll:true});
+        }));
+        break;
+      }
       case 'chapters':
         if(this.phase!=='title'||__STATION_PREVIEW__)break;
+        $('riverEncore').hidden=!this.canRevisitRiver();
         this.ui.chapters(this.chapters,this.saved);
         this.openModal('chapters');break;
       case 'back':
@@ -302,6 +335,15 @@ class Game {
         break;
     }
   }
+  canRevisitRiver(){
+    return !__STATION_PREVIEW__&&!__STORY_PREVIEW__&&
+      (!!(this.saved?.sea?.seals&2)||this.chapters.includes('harbour'));
+  }
+  toggleFullscreen(){
+    if(window.reverieDesktop)window.reverieDesktop.toggle();
+    else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    else document.documentElement.requestFullscreen?.().catch(()=>{});
+  }
   save(){
     if(this.trial)return;
     this.saved={...this.state};storage.write('save',this.saved);
@@ -329,7 +371,10 @@ class Game {
     if(name==='theatre'&&!this.theatre)this.theatre=makeTheatre();
     if(name==='snow'&&!this.snow)this.snow=makeTheatre(true);
     if(name==='press'&&!this.press)this.press=makePress();
-    if(name==='dawn'&&!this.dawn)this.dawn=makeDawn();
+    if(name==='dawn'){
+      if(s.leaf.screening)this.cinema??=makeCinema();
+      else this.dawn??=makeDawn();
+    }
     if(name==='ocean'){
       this.seas??={};
       const district=sea(s).zone;
@@ -337,7 +382,7 @@ class Game {
     }
     this.pilot.flower?.removeFromParent();this.pilot.picking=null;
     this.w?.quest?.exit?.();
-    this.w=this[name];
+    this.w=name==='dawn'&&s.leaf.screening?this.cinema:this[name];
     this.w.quest?.reset?.(s);
     this.display.shadows();
     this.audio.garden=name==='garden';this.audio.forest=name==='forest';
@@ -372,6 +417,13 @@ class Game {
     this.arrival=null;this.transition=null;
     $('replayHint').hidden=true;
     this.ui.screen('title',this.saved);
+    // Only a completed main save counts. Also import pre-film saves, without
+    // tying the reward to the player's next run or the chosen final cut.
+    if(!this.filmUnlocked&&!__TOUR_PREVIEW__&&!__STATION_PREVIEW__&&
+       this.saved?.area==='dawn'&&this.saved.leaf?.finished===true){
+      this.filmUnlocked=true;storage.write('story-film',true);
+    }
+    $('storyFilm').hidden=!this.filmUnlocked;
     if(__TOUR_PREVIEW__){
       $('trial').hidden=true;
       $('selectChapter').classList.add('tour-select');
@@ -384,6 +436,7 @@ class Game {
       $('playCaption').textContent=this.saved?'继续第二关':'从车站开始';
       if(!this.saved)$('saveLabel').textContent='第二关　·　独立试玩';
     }
+    if(__STORY_PREVIEW__)storyMenu(this);
     this.pilot.clear();
   }
   begin() {
@@ -523,6 +576,7 @@ class Game {
     if(draw)this.draw();
   }
   draw(){
+    if(this.modal==='activity'&&this.activity?.draw){this.activity.draw();return;}
     this.w.beforeDraw?.(this);
     this.display.render(this.w.scene,this.cam,this.fx);
   }

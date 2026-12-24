@@ -46,7 +46,7 @@ test('no reachable state can strand the player in any of the five new locations'
     theatre:['meetGirl','program',goodCopy,'liftGirl','audience','hem',goodDoor,'throughCut'],
     snow:[pivot(0),pivot(1),pivot(2),'listenRow','blockLight',ink,'printHall'],
     press:['lookProof','not',unquote(1),unquote(2),'connect','confidence',sign,'offerPen','turnSign','keepView','secondWindow','morning'],
-    dawn:['slice','eighth']
+    dawn:['slice',{type:'splice',interview:false},{type:'splice',interview:true},'cinema','project','curtain','backDesk']
   };
   for(const area of lateAreas){
     const key=s=>JSON.stringify(s.leaf),queue=[chapterStart(area)];
@@ -117,7 +117,7 @@ test('all eight directions and all six permutations work, feedback alone is not 
   }
 });
 
-test('editing one word cannot invent a confession, and either quote can be connected first',()=>{
+test('switching the published cue cannot play the original take, and either quote can be connected first',()=>{
   for(const bit of [1,2]){
     const s=run(chapterStart('press'),'lookProof','not');
     blocked(s,'connect','sign','confidence','morning');
@@ -129,8 +129,10 @@ test('editing one word cannot invent a confession, and either quote can be conne
     blocked(story,'keepView','turnSign','secondWindow','morning');
     corrupt(story,{quotes:1});corrupt(partial,{authors:true});
     const train=run(story,'offerPen','turnSign','keepView','secondWindow','morning');
-    assert.equal(train.area,'dawn');blocked(train,'eighth');
-    const ending=run(train,'slice','eighth');
+    assert.equal(train.area,'dawn');blocked(train,'eighth','cinema','project','curtain');
+    const breakfast=run(train,'slice');blocked(breakfast,'eighth','project','curtain');
+    const hall=run(breakfast,'cinema');blocked(hall,'curtain','cinema');
+    const ending=run(hall,'project','curtain');
     assert.equal(ending.leaf.finished,true);corrupt(ending,{shared:false});
   }
 });
@@ -141,9 +143,31 @@ test('the notebook never previews the colour order, optional flower, mushroom co
     assert.doesNotMatch(words,/风铃|藤紫|薄荷绿|蜜橙|衣柜|野花|八朵|七朵|林小页/);
   }
   const at=chapterStart('snow');
-  assert.doesNotMatch(JSON.stringify(entries(at)),/采访原稿|学校义演|没有哭/);
-  assert.match(JSON.stringify(entries(step(at,'listenRow'))),/采访原稿/);
-  assert.doesNotMatch(JSON.stringify(entries(chapterStart('dawn'))),/一直看着我|轮到我|透明的小泡/);
+  assert.doesNotMatch(JSON.stringify(entries(at)),/后排 · 售票|笑场|买了票/);
+  assert.match(JSON.stringify(entries(step(at,'listenRow'))),/后排 · 售票/);
+  assert.doesNotMatch(JSON.stringify(entries(chapterStart('dawn'))),/六点二十|爸坐在我左边/);
+});
+
+test('breakfast, opening the cylinder and the final choice are three different discoveries',()=>{
+  const dawn=chapterStart('dawn');
+  const cuts=[false,true].map(interview=>({type:'splice',interview}));
+  blocked(dawn,...cuts);
+  corrupt(dawn,{interview:false});
+  const breakfast=run(dawn,'slice');
+  assert.doesNotMatch(JSON.stringify(entries(breakfast)),/白纸里头就是海|四秒安静/);
+  blocked(breakfast,{type:'splice',interview:1});
+  for(const op of cuts){
+    const opposite=cuts[+!op.interview];
+    const projected=run(breakfast,op,'cinema','project');
+    blocked(projected,op,opposite);
+    assert.match(JSON.stringify(entries(projected)),/白纸里头就是海/);
+    const done=run(projected,'curtain');
+    assert.equal(done.leaf.interview,op.interview);
+    const alternate=run(done,opposite);
+    assert.equal(alternate.leaf.finished,true);
+    assert.notDeepEqual(entries(done).at(-1),entries(alternate).at(-1));
+    assert.equal(run(alternate,'backDesk','cinema').leaf.interview,!op.interview);
+  }
 });
 
 test('the optional family photograph develops in the rain without opening a gate',()=>{

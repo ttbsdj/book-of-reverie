@@ -5,7 +5,7 @@ import updates from '../desktop/updates.cjs';
 import {readJSON,root} from './pack.mjs';
 
 // Change only when a new release series is explicitly requested.
-export const seriesStart='0.1.5';
+export const seriesStart='1.0.0';
 const prefix=seriesStart.slice(0,seriesStart.lastIndexOf('.')+1);
 export function validateVersion(version){
   if(updates.compare(version,seriesStart)<0||!version.startsWith(prefix))

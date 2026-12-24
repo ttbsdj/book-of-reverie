@@ -1,12 +1,11 @@
 import * as T from 'three';
 import {PI,TAU,V,tex,group,mesh,box,bar,ball,cyl,ring,lathe,star,glow,lit,mat,curve,batch,noCast,plane,shade} from './geometry.js';
 import {airVolume,conchPort,passage,porcelain,fire,aqua,indigo,lagoon} from './sea-world.js';
-import {sea,cleared,dictionary,unlockedWord,looseWord} from './sea-progress.js';
+import {sea,readable,cleared,dictionary,unlockedWord,looseWord} from './sea-progress.js';
 import {hand,click} from './quest.js';
 import {track,note,gameLine,inscription,painted} from './scenery.js';
 import {seeded,damp,range} from './motion.js';
-import {borrowedWord} from './borrowed-word.js';
-import {voyage} from './paper-voyage.js';
+import {voyage} from './river.js';
 import {seaLedger,passageBook} from './sea-pages.js';
 import {blackCat} from './travelers.js';
 import {floatingCargo} from './floating-cargo.js';
@@ -145,7 +144,7 @@ export function coralLibrary(q,textures){
     const a=sea(g.state),n=a.word;
     if(g.change('write')){
       g.audio.play('unfold');
-      const effects=['树根托起了积满灰尘的灯。火焰从灯芯里游了出来。',a.air?'天空让一切都变得很轻。我好像也能跳上去了。':'书堆浮了起来。一个词被困在高处的气泡里。','我的床？枕头底下露出一角金色的东西。',a.air?'火焰烧得很安静。它还在等一场大雨。':'火在水里变成了蒸汽。雾里有两个字，正在往上游。',a.bookmark?'金色书签摊开了。故事的尽头就在书后的那一页。':'书页粘在一起了。画里有人把一枚书签藏在枕头下。'];
+      const effects=['树根托起了积满灰尘的灯。火焰从灯芯里游了出来。',a.air?'天空让一切都变得很轻。我好像也能跳上去了。':'书堆浮了起来。一个词被困在高处的气泡里。','我的床？枕头底下露出一角金色的东西。',a.air?'火焰烧得很安静。它还在等一场大雨。':'火在水里变成了蒸汽。雾里有两个字，正在往上游。',a.bookmark?'书桌后又翻开了一本书。画里的那条小船，怎么在动？':'书页粘在一起了。画里有人把一枚书签藏在枕头下。'];
       gameLine(g,'小船穿过了大海，最终抵达了'+dictionary[n]+'。',effects[n],6.31);
     }else gameLine(g,'潮汐航记',a.ink<0?'小船穿过了大海，最终抵达了________。空白的纸上，留着一排小鱼的鳞片。':'小船穿过了大海，最终抵达了'+dictionary[a.ink]+'。'+(cleared(a)?'一枚小小的船锚印在了页脚。':'句子还能改写。'));
   });
@@ -183,7 +182,7 @@ export function coralLibrary(q,textures){
   const at=berth.localToWorld(V(.18,1.273,-.797));
   q.bind('bedmark',at.toArray(),[1.333,.936,1.427,3.671],hand('取出枕边的书签'),g=>{
     if(g.change('bookmark')){
-      g.audio.play('take');gameLine(g,'金色书签','小时候，我用它压住画里的小鸟。后来鸟飞走了，纸上那道金影还在扇翅膀。');
+      g.audio.play('take');gameLine(g,'金色书签','这根红绳是我系的。小时候我把它夹在纸卷里，省得每次都要从头摇。');
     }
   },s=>sea(s).ink===2&&!sea(s).bookmark);
   const steam=Array.from({length:48},(_,i)=>{
@@ -205,8 +204,8 @@ export function coralLibrary(q,textures){
     return {fish,item};
   });
   const gateway=passageBook(w);
-  const open=a=>a.ink===4&&a.bookmark&&!cleared(a);
-  q.bind('storybook',[0,1.548,-6.064],[4.244,2.812,.874,3.625],click('翻开童话书'),g=>g.showActivity(sea(g.state).tale?voyage(g):borrowedWord(g)),s=>open(sea(s)));
+  const open=a=>readable(a)&&!cleared(a);
+  q.bind('storybook',[0,1.548,-6.064],[4.244,2.812,.874,3.625],click('登上画里的小船'),g=>g.showActivity(voyage(g)),s=>open(sea(s)));
   q.frames.push((g,dt)=>{
     const {cam,time:t,state:s}=g,a=sea(s);
     mark(a.ink);

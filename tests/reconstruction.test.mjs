@@ -39,7 +39,7 @@ test('each hole goes through both faces. Exactly one set of three tickets fits b
   assert.equal(step(s,'stampPass'),s);
 });
 
-test('the harbour clues eliminate every other simple walk to the station',()=>{
+test('the harbour clues eliminate every other simple walk to the cinema',()=>{
   const walks=[];
   const visit=path=>{
     if(path.at(-1)===8){walks.push(path);return;}
@@ -48,12 +48,12 @@ test('the harbour clues eliminate every other simple walk to the station',()=>{
   visit([0]);assert.ok(walks.length>=10);
   assert.deepEqual(walks.filter(path=>!pathError(path)),[trace.path]);
   assert.match(pathError([0,2,8]),/桥/);
-  assert.match(pathError([0,1,3,4,6,8]),/青苔/);
+  assert.match(pathError([0,1,3,4,6,8]),/绿漆/);
   assert.match(pathError([0,1,4,5,8]),/钟楼/);
   for(const invalid of [[0,8],[0,1,4,6,4,6,8],[0,1,4,6],null])assert.ok(pathError(invalid));
 });
 
-test('matching all the changes and sources is necessary to reveal the last writer',()=>{
+test('the tape can be assembled in exactly one order with one set of matched sounds',()=>{
   const valid=[];
   for(const order of arrangements([0,1,2,3]))for(const edits of fill([0,1,2],3)){
     if(!recordError(order,edits))valid.push({order,edits});
@@ -61,7 +61,7 @@ test('matching all the changes and sources is necessary to reveal the last write
   assert.deepEqual(valid,[{order:ink.order,edits:ink.edits}]);
 });
 
-test('an all-print, all-private or all-reject layout cannot substitute for listening',()=>{
+test('the mix has unique channels for the film, its soundtrack and the intermission ad',()=>{
   const valid=[];
   for(const bins of fill(['print','keep','return'],6)){
     if(!pageError(bins))valid.push(bins);
@@ -78,14 +78,21 @@ test('the current question is readable in every replay and an old checkpoint nev
     assert.deepEqual(thread(restore(JSON.stringify(s))),thread(s));
   }
   for(const area of ['room','garden','forest','house','station','tunnel','ocean','harbour','theatre']){
-    assert.doesNotMatch(thread(tourStart(area)).join(''),/林小页|风铃|数漏|八朵|衣柜|野花|是我自己添的/);
+    const s=tourStart(area),words=thread(s).join('');
+    assert.doesNotMatch(words,/借过|风铃|笑场|八朵|野花|换了顶帽子/);
+    // The station starts on the far side of the wardrobe. The secret
+    // must still be hidden at the supposed end in the treehouse.
+    if(!s.complete||s.bloom!=='placed')assert.doesNotMatch(words,/衣柜/);
   }
-  assert.doesNotMatch(thread(chapterStart('harbour')).join(''),/伤员|外堤/);
-  assert.doesNotMatch(thread(chapterStart('snow')).join(''),/邻居|报纸|添的/);
+  const house=step(chapterStart('house'),'read');
+  for(const bloom of ['wild','held'])for(const area of ['house','forest','room','garden'])
+    assert.doesNotMatch(thread({...house,area,bloom}).join(''),/衣柜|野花|车站/);
+  assert.doesNotMatch(thread(chapterStart('harbour')).join(''),/笑场|借过/);
+  assert.doesNotMatch(thread(chapterStart('snow')).join(''),/底海|笑场|换了顶帽子/);
   const old=chapterStart('snow');old.leaf={records:7,rows:7,quiet:true,screen:true,lit:true};
   assert.equal(restore(JSON.stringify(old)).leaf.lit,true);
   assert.equal(step(old,'printHall').area,'press');
-  assert.match(thread(old)[1],/睡着前，我把它写成了「我不怕」/);
+  assert.match(thread(old)[1],/脚步声越走越近/);
   const done=chapterStart('dawn');done.leaf={shared:true,finished:true};
-  assert.match(thread(done)[1],/第八朵/);
+  assert.match(thread(done)[1],/爸爸和我都坐在底下/);
 });

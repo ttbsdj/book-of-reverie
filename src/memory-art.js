@@ -39,13 +39,14 @@ function harbor(i){
   });
 }
 function tower(x,y,s,light=true){
-  return group(x,y,path('M-34 0L-19-122H19L36 0',ivory)+path('M1 0L4-122H19L36 0','#956069')+
-    path('M-28-39L-25-65 24-93 28-67ZM-32 0L-29-15 28-43 32-17 7 0',red)+
-    box(-19,-155,38,35,light?'#ffde85':ink)+
-    line('M-18-153V-122M0-152V-122M18-152V-122M-28-122H28',ink,6)+
-    path('M-30-154L0-181 30-154',ink)+line('M0-170V-193',ink,4)+
-    box(-8,-28,16,30,ink,6)+box(-5,-102,10,15,ink,3)+
-    (light?flare(0,-139,64)+star(0,-139,1.45):''),s);
+  const dial=light?'#fff0b8':'#f4ba75';
+  return group(x,y,box(-35,-126,70,128,'#d9976a')+box(2,-126,32,128,'#a85b4d')+
+    path('M-48-129L0-180 48-129Z',ink)+line('M0-176V-193',ink,4)+
+    box(-41,-132,82,9,brass)+box(-40,-58,80,7,brass)+
+    (light?flare(0,-95,53):'')+oval(0,-94,30,30,ink)+oval(0,-94,26,26,dial)+
+    many(12,j=>group(0,-94,line('M0-24V-21',ink,2.5),1,j*30))+
+    line('M0-112V-82',ink,4)+oval(0,-94,4,4,red)+
+    box(-9,-36,18,45,ink,8)+box(-34,-6,68,7,ink),s);
 }
 function boat(x,y,s){
   return group(x,y,line('M0-90V0',ink,4)+path('M-7-84L-7-16-65-16ZM6-69L8-15H47Z',ivory)+
@@ -106,7 +107,7 @@ function mail(n,hit){
   return tower(295,228,1.04)+boat(589,225,.94)+
     line('M660 209Q786 76 939 209M660 196L942 196','#25334a',13)+
     many(7,j=>line(`M${705+j*32} 194v46`,'#25334a',8))+
-    (n?path('M295 84L970 50 955 225Z','#ffeb9b62')+flare(296,83,61):
+    (n?line('M253 113Q230 132 252 148M336 114Q355 131 337 152M347 104Q380 135 348 159',ivory,3):
       '<mask id="fogMask"><rect width="1000" height="260" fill="white"/><path id="wipeTrace" fill="none" stroke="black" stroke-width="143" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#fogMask)">'+
       box(0,0,1000,256,'url(#windowFog)')+
       many(99,j=>oval(j*137%995,12+j*67%231,2+j%3,4+j%6,'#ffffff77'))+
@@ -116,7 +117,7 @@ function mail(n,hit){
       oval(0,8,17,16,red)+star(0,7,1.03),1,-6)+
     stamps.map((id,j)=>{
       const x=453+194*j;
-      hit(id,['石桥邮戳','灯塔邮戳','帆船邮戳'][j],x-77,253,154,139);
+      hit(id,['石桥邮戳','钟楼邮戳','帆船邮戳'][j],x-77,253,154,139);
       const art=[line('M-36 19Q0-37 36 19M-37-12H36',ink,6),tower(0,30,.34,false),boat(0,25,.55)][j];
       return group(x,324,oval(6,8,66,60,ink)+oval(0,0,65,60,brass)+oval(0,0,57,52,ink)+oval(0,0,53,48,'#ffe1a1')+art+
         (n===2&&j===1?flare(0,0,104)+star(0,0,2):''),1,j*8-9);
@@ -146,33 +147,38 @@ function luggage(n,hit){
     }).join('');
 }
 
-function lampRoom(n,hit){
-  hit('window',n?'窗扣':'漏风的窗',662,23,252,232);
-  hit('match','火柴盒',122,282,193,111);
-  hit('lamp','油灯',346,115,175,240);
-  hit('mirror','铜镜',107,33,204,230);
-  const lit=n>=3;
-  const flame=group(0,0,flare(0,0,122)+path('M0 15Q-23 5 0-33Q23 5 0 15','#ffe991')+star(0,-1,.86));
-  return boat(n<4?842:738,224,.82)+
-    path('M560 250L606 188 650 226 698 232 728 250ZM904 248L948 188 976 238Z',ink)+
-    (n?box(612,0,352,274,'#86c4ff27')+line('M636 243L740 10M661 243L761 14','#ffffff28',11)+box(610,0,18,274,wood):
-      line('M919 0L709 36V222L919 269M709 36L919 0',wood,13)+
-      many(3,j=>group(546,96+j*61,line('M305-12Q168 14 68-2T36-19Q54-32 53-16','#d0e9f9a3',3),1,j*5-5)))+
-    box(n?616:701,114,39,10,brass,5)+frame()+ledge(271)+
-    (lit?path(n===3?'M140 89L0 2V302L146 127Z':'M184 90L932 100 956 286 187 124Z','#ffe48578'):'')+
-    group(209,137,box(-11,85,22,80,brass)+oval(0,161,68,11,brass)+
-      group(0,0,oval(0,0,78,113,brass)+oval(0,0,70,104,ink)+oval(0,0,66,98,'#6c9fab')+
-        line('M-49 30L28-77M-32 55L43-50','#f2f6ee88',11)+(lit?flare(3,0,140):''),1,n===4?21:-18))+
-    group(430,212,oval(0,126,101,15,'#131226ab')+
-      line('M-58 85V-33Q0-120 58-33V85',brass,12)+
-      path('M-35-49Q-29-7-41 13Q-56 56-28 70H28Q56 56 41 13Q29-7 35-49Z',lit?'#ff9f3b':'#94d2de8f')+
-      box(-14,46,28,27,ink)+line('M-28 7V34','#f7fbdd',6)+
-      box(-50,-60,100,14,brass,5)+box(-29,-78,58,23,wood,5)+
-      box(-68,68,136,44,wood,15)+box(-66,72,132,9,brass,4)+oval(0,110,79,14,brass)+
-      (lit?group(0,29,flame,1.65):''))+
-    group(211,341,box(-79,-28,158,76,ink,6)+box(-80,-37,158,64,ivory,6)+box(-75,-32,111,54,red,6)+star(-18,-5,2)+
-      many(5,j=>line(`M${46+j*6}-28v43`,'#b5714a',4)),.95,-7)+
-    (n===2?line('M263 320L312 246',ivory,6)+group(313,241,flame):'');
+function shoebox(n,hit){
+  hit('window',n?'窗扣':'漏风的窗',670,11,266,229);
+  if(n<3)hit('pencil',n>1?'卷轴铅笔':'没削过的铅笔',678,251,257,130);
+  hit('reel',n<3?'空纸筒':'装好铅笔的卷轴',517,153,105,202);
+  hit('crank','卷轴顶端',504,45,119,104);
+  const pencil=box(-12,-18,24,213,'#d58333',4)+box(-7,-18,7,213,'#ffd262')+
+    box(-12,-36,24,23,'#e5796b',6)+box(-13,-20,26,11,brass,2)+line('M-11 190H11','#f6dd9f',8);
+  const chair=group(n===4?277:488,235,box(-83,-28,161,38,wood,4)+box(-89,18,173,11,wood,4)+
+    line('M-65-25V63M66-25V63M-77-15H75M-79-1H75',ink,5)+kitten(0,48,.52));
+  const pane=box(190,158,307,145,'#a6c0c4')+oval(259,183,15,15,ivory)+
+    path('M190 232L257 191L309 221L375 181L482 241L497 238V302H190','#617e93')+
+    box(190,257,307,46,'#cea074')+line('M190 265H495','#f7dba3',3)+chair;
+  return tower(818,221,.86)+
+    (n?box(635,0,350,254,'#a7dcf634')+line('M645 225L765 19M685 217L790 39','#ffffff39',8)+box(650,0,14,257,wood):
+     line('M924 0L707 45V215L924 261',wood,16)+
+     many(3,j=>group(507,67+j*55,line('M396 1Q195 24 94 0T18-18Q35-42 56-12','#e2f6ffbc',3),1,j*5-5)))+
+    box(n?654:698,114,42,11,brass,5)+frame()+ledge(255)+
+    oval(348,357,299,26,'#100d2452')+
+    path('M72 107L113 68H586L620 107Z','#cd8e54')+
+    oval(135,86,21,10,ink)+oval(561,86,21,10,ink)+
+    group(135,85,pencil)+(n>2?group(561,85,pencil):'')+
+    box(69,103,551,247,'#885038',9)+box(73,108,543,236,'#bb7443',8)+
+    '<clipPath id="paperGate"><rect x="190" y="158" width="307" height="145"/></clipPath>'+
+    box(179,146,329,169,wood,7)+'<g clip-path="url(#paperGate)">'+pane+'</g>'+
+    many(3,j=>star(296+j*48,128,j===1?1.4:.82))+
+    [135,561].map((x,i)=>box(x-28,155,56,151,'#80432e',10)+box(x-25,158,50,143,'#f2cc87',7)+
+      box(x-16,160,17,141,'#ffe2ab',5)+oval(x,158,25,10,ivory)+oval(x,158,13,6,ink)+
+      (i&&n<3?'':group(x,145,box(-9,-32,18,45,'#f5a433')+box(-4,-31,5,40,ivory)))).join('')+
+    (n?'':path('M455 228Q521 172 560 201Q625 238 699 151Q640 295 555 259Q488 230 455 278Z',ivory))+
+    (n<3?group(n===2?713:732,n===2?311:346,pencil,.94,n===2?-105:-97):
+     line('M733 321H921','#e7bc8061',5))+
+    (n===4?star(136,140,1.7)+star(517,294,1.9):'');
 }
 function recordRoom(n,hit){
   const notes=[
@@ -237,7 +243,7 @@ function lastStop(phase,hit){
   if(phase===2)hit('print','窗玻璃',565,153,338,161);
   hit('towerMark','窗上的划痕',287,19,109,74);
   hit('door',n===2?'敞开的车门':'车门把手',n===2?260:398,124,165,160);
-  if(phase>=3&&n<2)hit('keeper','守灯人',n?574:675,52,193,254);
+  if(phase>=3&&n<2)hit('keeper','爸爸',n?574:675,52,193,254);
   hit('go','通行灯',110,145,118,109);
   return tower(358,218,.94)+ledge(253)+
     group(n>=2?630:n?670:754,phase<4?242:191,
@@ -315,7 +321,7 @@ export function proofArt(step,only=0){
     box(0,0,1000,400,'url(#grain)')+'</svg>';
 }
 
-const pictures=[platform,mail,luggage,lampRoom,recordRoom,lastStop];
+const pictures=[platform,mail,luggage,shoebox,recordRoom,lastStop];
 export function picture(i,n,finished){
   const buttons=[];
   function hit(id,label,x,y,w,h){

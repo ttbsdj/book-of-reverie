@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { V } from './geometry.js';
+import { V, tex } from './geometry.js';
 import { mix, range, smooth, damp, clamp } from './motion.js';
 import { lines } from './story.js';
 import { shelfBook, cameraPose } from './room.js';
@@ -26,6 +26,7 @@ export class Opening {
     this.gaze=0;this.toApple=0;this.arrived=false;this.stand=null;
     this.book=room.book;
     this.paper=document.getElementById('prologue');
+    this.paper.querySelector('img').src=tex.shoebox.image.src;
     this.paper.hidden=false;this.prelude=0;
     this.book.root.visible=false;
     this.ui.eye(0);
@@ -61,10 +62,9 @@ export class Opening {
     if(!this.paper.hidden){
       this.prelude+=dt;
       const t=this.prelude;
-      this.paper.style.opacity=String(1-range(t,9.74,10.55));
-      this.paper.style.setProperty('--pencil',1-range(t,.97,2.42));
-      this.paper.style.setProperty('--question',range(t,2.19,3.12));
-      if(t<10.55)return {};
+      this.paper.style.opacity=String(1-range(t,13.2,14.05));
+      this.paper.style.setProperty('--question',range(t,.75,1.74));
+      if(t<14.05)return {};
       this.paper.hidden=true;this.sound.play('page');
     }
     const before=this.t;

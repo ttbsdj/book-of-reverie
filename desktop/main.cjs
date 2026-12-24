@@ -1,5 +1,6 @@
 'use strict';
 const {app, BrowserWindow, Menu, protocol, session, screen, ipcMain}=require('electron');
+const {filmResponse}=require('./film.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const checking=process.argv.includes('--reverie-check');
@@ -13,7 +14,7 @@ fs.mkdirSync(data,{recursive:true});
 app.setPath('userData',data);
 app.setPath('sessionData',data);
 app.setAppUserModelId('game.bookofreverie.desktop');
-protocol.registerSchemesAsPrivileged([{scheme:'reverie',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
+protocol.registerSchemesAsPrivileged([{scheme:'reverie',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 const cfg=path.join(data,'window.json');
 const readFull=()=>{try{return JSON.parse(fs.readFileSync(cfg,'utf8')).fullscreen!==false;}catch{return true;}};
 let game;
@@ -44,10 +45,11 @@ async function open(){
   // runtime directory changes. No HTTP listener or external server.
   const html=fs.readFileSync(path.join(__dirname,'index.html'));
   protocol.handle('reverie',request=>{
+    if(request.url==='reverie://game/media/last-show.mp4')return filmResponse(request);
     if(request.url!==origin)return new Response(null,{status:404});
     return new Response(html,{headers:{
       'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
-      'Content-Security-Policy':"default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none';"
+      'Content-Security-Policy':"default-src 'none'; img-src data: blob:; media-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none';"
     }});
   });
   const {width,height}=screen.getPrimaryDisplay().workAreaSize;
@@ -96,7 +98,24 @@ async function open(){
       setTimeout(()=>{
         if(!game.isFullScreen())return app.exit(34);
         input({preventDefault(){}},{type:'keyDown',key:'Enter',alt:true});
-        setTimeout(()=>app.exit(game.isFullScreen()?35:0),400);
+        setTimeout(async()=>{
+          if(game.isFullScreen())return app.exit(35);
+          // Check a decoded frame well beyond the initial buffer in the
+          // extracted build. Never read or write a player's progress here.
+          try{
+            const played=await wc.executeJavaScript(`new Promise(resolve=>{
+              const video=document.getElementById('featureFilm');
+              video.muted=true;
+              video.preload='auto';
+              video.onloadedmetadata=()=>{video.currentTime=video.duration*.65;};
+              video.onseeked=()=>resolve(video.videoWidth===1920&&video.videoHeight===1080
+                &&video.readyState>=2&&Math.abs(video.currentTime-video.duration*.65)<.1);
+              video.onerror=()=>resolve(false);
+              video.src='media/last-show.mp4';
+            })`);
+            app.exit(played?0:38);
+          }catch{app.exit(38);}
+        },400);
       },400);
     }
   });

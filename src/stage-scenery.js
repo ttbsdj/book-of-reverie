@@ -1,3 +1,4 @@
+import {theSeaTrain} from './marionettes.js';
 import * as T from 'three';
 import {group,box,bar,curve,ring,cyl,ball,mat,lit,mesh,grid,plane,star,glow,point,PI,TAU,batch,tex} from './geometry.js';
 import {seeded,range} from './motion.js';
@@ -10,7 +11,6 @@ import {flurry,bird,lantern,lights,dial} from './folio-world.js';
 export const seatZ=[.16,2.769,5.381],chairX=[-3.813,-2.611,-1.409,1.409,2.611,3.813];
 export const deckY=z=>.452*range(-z,2.366,3.304)+.389*range(z,1.031,2.069)+.387*range(z,3.689,4.798)+1.078*range(z,6.336,9.026);
 const ruby='#862339',shadow='#4e1c30',cream='#f5d89a';
-const tinyLight=lit('#ffdb82',2.85);
 const fixture=lit('#ffe69e',2.25);
 function base(w,snow){
   const a=w.statics;
@@ -107,7 +107,7 @@ function booth(w){
     for(const y of [.292,3.586])box(a,'gold',s*4.672,y,.549,.291,.113,.382);
     lantern(a,s*4.461,2.475,.956,1.293);
   }
-  inscription(a,'末 班 放 映 室',0,3.412,.435,3.238,.487);
+  inscription(a,'星 汐 放 映 室',0,3.412,.435,3.238,.487);
   dial(a,0,4.114,1.31,.526,9,20);
   for(let s of [-1,1]){
     const h=group(w.statics,s*6.51,deckY(10),10.5,PI);
@@ -227,7 +227,7 @@ export function makeTheatreShell(w,snow){
   const papers=[];
   const map=painted(128,128,c=>{
     c.fillStyle='#fff7dc';c.fillRect(0,0,128,128);c.fillStyle='#775347';c.font='bold 62px SimSun,serif';
-    c.fillText('她',21,88);
+    c.fillText('♪',26,88);
   });
   for(let i=0;i<(snow?68:25);i++){
     const a=plane(w.scene,mat('#fff2d0',{side:T.DoubleSide,map}),rng()*15-7.5,rng()*11,rng()*18-9,.075+rng()*.083,.109);
@@ -305,20 +305,7 @@ function plush(a){
 }
 
 export function stageSet(w){
-  const art=group(w.statics,0,.452,-10.117);
-  // Shallow flats are painted on one side, propped up with braces behind.
-  const tower=group(art,-2.554,.502,.199);
-  for(let i=0;i<5;i++){
-    const width=.983-i*.073;
-    box(tower,i%2?'#b9493a':'#ffdfa7',0,.358+i*.604,0,width,.612,.102);
-    box(tower,'#1d3d53',0,.322+i*.604,.071,.151,.324,.053);
-  }
-  box(tower,'marine',0,3.141,0,1.161,.139,.132);
-  box(tower,tinyLight,0,3.509,0,.694,.646,.132);
-  for(let i=-1;i<=1;i++)box(tower,'antique',i*.337,3.552,.094,.042,.771,.065);
-  cyl(tower,'#bc4734',0,4.075,0,.016,.529,.782,4).scale.z=.17;
-  star(tower,'gold',0,4.412,0,.179);glow(tower,0,3.544,.133,2.994,'#ffd267',.632);
-  for(const s of [-1,1])bar(tower,'oak',[s*.346,.781,-.071],[s*.346,-.32,-1.098],.067);
+  theSeaTrain(w);
   const waves=[];
   for(let j=0;j<4;j++){
     const p=group(w.scene,0,.438,-9.99+.426*j);
@@ -326,20 +313,7 @@ export function stageSet(w){
     mesh(p,grid(40,1,(u,v)=>[10.343*(u-.5)+(j%2?.317:-.206),v*(3.222-.427*j)-.142,.085*Math.cos(u*PI*6),j%2?u:1-u,v]),sea);
     batch(p);waves.push(p);
   }
-  const ship=group(w.scene,1.918,1.968,-9.414);
-  box(ship,'marine',0,.201,0,2.529,.48,.157,.055);
-  box(ship,'gold',0,.365,.097,2.635,.055,.027);
-  box(ship,'cream',.12,.711,0,1.436,.582,.124);
-  for(let i=-1;i<=1;i++)box(ship,tinyLight,.113+i*.442,.754,.076,.298,.273,.063);
-  box(ship,'#903a2b',.076,1.011,0,1.705,.119,.142);
-  box(ship,'#a73427',.492,1.282,0,.374,.564,.118);
-  box(ship,'dark',.492,1.578,0,.437,.095,.172);
-  bar(ship,'oak',[-.859,.227,0],[-.859,2.071,0],.036);
-  mesh(ship,grid(1,1,(u,v)=>[-.851+u*.922*(1-v),2.036-.511*v,0]),mat('#da5144',{side:T.DoubleSide}));
-  for(const s of [-1,1])ring(ship,'polished',s*.916,.195,.11,.078,.018);
-  batch(ship);
   w.updates.push(t=>{
     for(let i=0;i<waves.length;i++){waves[i].position.x=.305*Math.sin(t*.655+i*2.44);waves[i].position.y=.453+.061*Math.sin(t*.76+i);}
-    ship.position.y=1.958+.159*Math.sin(t*.963);ship.rotation.z=.094*Math.sin(t*1.114);
   });
 }

@@ -23,7 +23,8 @@ function names(version){
   return {
     setup:'BookOfReverie-Setup-'+version+'.exe',
     portable:'BookOfReverie-Portable-'+version+'.exe',
-    trial:'BookOfReverie-Playtest-'+version+'.zip'
+    trial:'BookOfReverie-Playtest-'+version+'.zip',
+    river:'BookOfReverie-River-'+version+'.html'
   };
 }
 module.exports={cfg,slug,api,releases,apiHeaders,verifyRepo,status,error,names};

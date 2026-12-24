@@ -53,6 +53,10 @@
     <div class="english">THE BOOK OF REVERIE</div>
     <nav class="main-actions">
       <button id="play" class="primary" data-do="play"><span class="inside"><svg class="ico"><use href="#star"/></svg><b id="playCaption">开始游戏</b><svg class="ico"><use href="#star"/></svg></span></button>
+      <button id="storyFilm" data-do="film" aria-label="剧情短片" aria-haspopup="dialog" title="播放《留两个座》" hidden>
+        <svg class="ico" aria-hidden="true" viewBox="0 0 28 22"><rect x="1" y="2" width="26" height="18" rx="2"/><path d="M5 2v18M23 2v18M1 8h4m-4 6h4m18-6h4m-4 6h4"/><path fill="currentColor" stroke="none" d="M11 6l8 5-8 5Z"/></svg>
+        <b>剧情短片</b><span>留两个座</span>
+      </button>
       <div class="choices"><button id="selectChapter" class="subtle" data-do="chapters" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5zM8 7h8M8 11h5"/></svg>选择关卡</button>
       <button id="new" class="subtle" data-do="new" hidden>从头开始</button>
       <button id="trial" title="独立体验第一关，不覆盖旅程存档" class="subtle" data-do="trial"><svg class="ico"><use href="#gem"/></svg>第一关试玩</button></div>
@@ -73,6 +77,28 @@
   <button class="circle" title="切换全屏 (F11)" aria-label="切换全屏" id="fullButton" data-do="fullscreen"><svg class="ico"><use id="fullIcon" href="#full"/></svg></button>
   <button class="circle" title="退出游戏" aria-label="退出游戏" id="quitButton" data-do="quit" hidden><svg class="ico"><use href="#quit"/></svg></button>
 </div>
+<dialog id="cinemaPlayer" aria-label="剧情短片《留两个座》">
+  <video id="featureFilm" preload="none" playsinline disablepictureinpicture aria-label="留两个座，内嵌中文字幕" tabindex="0" autofocus></video>
+  <header>
+    <button type="button" id="leaveFilm" title="返回标题 (Esc)"><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg>返回标题</button>
+    <span>星汐电影院<i></i>留两个座</span>
+  </header>
+  <div id="filmFeedback" role="status" hidden>
+    <p id="filmNote"></p>
+    <button type="button" id="retryFilm" hidden>重新播放</button>
+  </div>
+  <footer>
+    <button type="button" id="toggleFilm" aria-label="暂停" title="暂停 (空格)">
+      <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path id="filmGlyph" fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+    </button>
+    <time id="filmElapsed">00:00</time>
+    <input id="filmProgress" type="range" min="0" max="0" value="0" step="0.1" aria-label="播放进度">
+    <time id="filmDuration">--:--</time>
+    <button type="button" id="filmSound" aria-label="静音"><svg class="ico" aria-hidden="true"><use id="filmSpeaker" href="#speaker"/></svg></button>
+    <input id="filmVolume" type="range" min="0" max="100" value="48" aria-label="短片音量">
+    <button type="button" id="filmFull" data-do="fullscreen" title="切换全屏 (F11)" aria-label="切换全屏"><svg class="ico" aria-hidden="true"><use id="filmFullIcon" href="#full"/></svg></button>
+  </footer>
+</dialog>
 <dialog id="updates" aria-labelledby="updateHeading">
   <article>
     <button id="closeUpdate" class="circle" aria-label="关闭更新"><svg class="ico"><use href="#close"/></svg></button>
@@ -93,27 +119,13 @@
   <div id="eyes"></div>
   <div id="prologue" hidden>
     <div class="night-proof">
-      <div class="manuscript"><div class="manuscript-head"><span>星汐港海事馆</span><span>明早八点交稿</span></div>
-        <svg class="tower-ink" viewBox="0 0 620 194" aria-hidden="true">
-          <defs><linearGradient id="duskInk" x2="0" y2="1"><stop stop-color="#183747"/><stop offset="1" stop-color="#549b9b"/></linearGradient></defs>
-          <path fill="url(#duskInk)" d="M0 5L600 0L616 177L6 185Z"/>
-          <path fill="#fadc89" d="M148 51L613 19V98Z" opacity=".7"/>
-          <path fill="#264351" d="M0 99L36 107L73 91L132 142L181 143L233 171L0 187Z"/>
-          <path fill="#ffecba" d="M108 144L122 57L158 57L164 141Z"/>
-          <path stroke="#ab4a38" d="M114 118L163 117M119 86H160" stroke-width="17"/>
-          <path d="M108 40L140 19L169 40Z" fill="#d15d3c"/>
-          <path d="M120 41H160V58H120Z" fill="#ffe9af" stroke="#163542" stroke-width="4"/>
-          <path fill="#efb42e" d="M179 133L186 104L178 110L173 105L184 95Q187 71 200 84Q206 89 201 96L217 86L219 92L203 107L211 133Z"/>
-          <path d="M189 132L188 145M202 132L202 145" stroke="#162943" stroke-width="6"/>
-          <path fill="#153e50" d="M0 170Q41 147 89 162T180 161T270 162T365 161T455 161T547 162T619 162L620 194L4 189Z"/>
-          <path d="M406 148H493L476 164H422ZM444 141V86L476 139Z" fill="#1f3458" stroke="#ffe5af" stroke-width="2" stroke-dasharray="4 3"/>
-          <g stroke="#d8efe3" opacity=".49"><path d="M53 24L16 79M83 40L46 95M238 14L213 55M264 39L222 99M292 11L258 58M356 114L323 161M465 20L432 74M582 90L539 158M563 8L535 57M376 12L358 39M338 33L316 64M523 111L499 147M400 67L370 116"/></g>
-        </svg>
-        <div class="ink-sentence">「爸爸，你去吧。<span>我不怕<svg viewBox="0 0 151 76" aria-hidden="true"><path id="pencilMark" pathLength="1" d="M98 10C33 -2 1 19 6 40C12 87 138 80 146 41C151 14 113 1 70 9C42 11 24 14 17 24"/></svg></span>。」</div>
-        <div class="manuscript-author">《灯亮的那一夜》　画　林小满</div>
+      <div class="manuscript"><div class="manuscript-head"><span>星汐电影院　·　闭馆当晚</span><span>明早九点交钥匙</span></div>
+        <img class="paper-screen" alt="旧鞋盒上，两支铅笔卷着一幅画。桌上有本蓝色小簿子和一盘磁带。">
+        <div class="ink-sentence">《开往海底的火车》</div>
+        <div class="manuscript-author">林小满　九岁　暑假作业</div>
       </div>
-      <div class="father-question"><span>爸爸用铅笔圈出了这三个字。</span>「小满，这句是你说过的，<br>还是我那时候特别想听的？」</div>
-      <small>交稿前夜　·　林小满，二十七岁　·　左键继续</small>
+      <div class="father-question"><span>爸在这儿放了三十二年电影。我给他剪了部告别短片。<br>他从柜子里翻出一个鞋盒。</span>「小满，最后一场，能点这部吗？」</div>
+      <small>林小满，二十七岁　·　左键继续</small>
     </div>
   </div>
   <div class="bars"></div>
@@ -131,7 +143,7 @@
   </div>
   <div id="shards" hidden></div>
   <div id="seaKit" hidden>
-    <div id="seaLights" aria-label="王庭长明灯"></div>
+    <div id="seaLights" aria-label="王庭站台信号"></div>
     <div id="pressure"><i></i><span id="medium"></span></div>
     <div id="swimKey"></div>
   </div>
@@ -170,6 +182,10 @@
     <div id="chapters" class="sheet" role="dialog" aria-modal="true" aria-labelledby="chapterTitle" hidden>
       <h2 id="chapterTitle">选择关卡</h2>
       <p id="chapterNote" class="brief"></p>
+      <button id="riverEncore" type="button" data-do="riverEncore" hidden>
+        <svg class="ico" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2v15M11 4l-8 11h8Zm6 2v9h7ZM2 18l4 5h16l4-5ZM2 26q3-2 6 0t6 0 6 0 6 0"/></svg>
+        <b>重游渡河</b><span>珊瑚图书馆</span><svg class="ico"><use href="#arrow"/></svg>
+      </button>
       <div id="chapterList"></div>
       <template id="chapterLeaf">
         <button type="button">
@@ -234,8 +250,9 @@
       <div class="stack"><button class="primary" data-do="restart"><span class="inside">从头开始</span></button><button data-do="back">取消</button></div>
     </div>
     <div id="chapter" class="sheet" hidden>
-      <div class="chapter">序 章 完</div><h2>林间来信</h2>
-      <p class="brief">水幕里的塔灯熄了。小女孩欢呼着跳下床。<br>「灭啦！爸爸下班啦！」<br>守灯人提着旧画夹走进森林。原稿在树屋里。<br>集齐五颗水晶，才能拼成树屋的钥匙。</p>
+      <div class="chapter">序 章 完</div><h2>开场铃</h2>
+      <img id="theBooth" alt="小时候的我回头朝小方窗里的爸爸挥手。">
+      <p class="brief">那时候，一响开场铃，别人看前面，我回头看放映室的小方窗。有时候，爸也正伸着脖子找我。<br><br>铃声落下，水里浮出一座树屋。昨晚纸卷就停在这儿。<br>小页说，五颗水晶能拼出树屋的钥匙。</p>
       <div class="stack"><button class="primary" data-do="woods"><span class="inside">进入第一关</span></button><button data-do="resume">留在花庭</button></div>
     </div>
     <div id="ending" class="sheet" hidden>
@@ -248,7 +265,7 @@
       </svg>
       <div class="chapter">梦 隙 之 书</div><h2>全剧终</h2>
       <div class="end-sign">魔法书</div>
-      <p class="brief">画夹里，九岁的我只写了「爸爸，你去吧。」<br>后面一片空白。那句「我不怕」呢？<br><br>魔法书啪地合上了，夹住了自己的书签。<br>「好啦，游戏就这么长。这是最后一页了。」</p>
+      <p class="brief">「好啦，游戏就这么长。各位观众，散场！」<br><br>「可这趟火车才露出个车头啊？」<br>小页啪地合上了，连自己的书签都夹在外头。<br>我摸了摸纸边，有一排发黏的旧胶带印。</p>
       <div class="stack"><button class="primary" data-do="resume"><span class="inside">再逛一会儿</span></button><button data-do="menu">返回标题</button></div>
     </div>
     <div id="ticket" class="sheet" hidden>
@@ -261,7 +278,7 @@
         </div>
         <div class="pass-stub">站台<strong>02</strong><svg class="ico"><use href="#star"/></svg></div>
       </div>
-      <p class="brief">魔法书　「好吧，我撒了个小谎。<br>小满，那天你抱着我，在车窗边等爸爸。<br>当年那个你，有句话只肯说给我听。」</p>
+      <p class="brief">小页　「好吧，那个『完』字是我写的。<br>你翻翻我，『第二卷』那一行，画了个大红叉。<br>我以为你不想放了。」<br>「那你坐好。这回让我自己看一遍。」</p>
       <div class="stack"><button class="primary" data-do="resume"><span class="inside">收好车票</span></button></div>
     </div>
   </article>

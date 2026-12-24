@@ -86,10 +86,11 @@ try{
   await press('w',.47);await key('e');assert.equal((await status()).state.apple,'desk');
   await run(3.87);await shot('02-awake');await run(4.4);await shot('03-codex');
   assert.equal(await page.textContent('#who'),'魔法书');
-  const line=await page.textContent('#words');await click();await run(.48);assert.notEqual(await page.textContent('#words'),line);
+  // Dialogue deliberately ignores clicks in the first 290 ms of a new line.
+  const line=await page.textContent('#words');await run(.38);await click();await run(.48);assert.notEqual(await page.textContent('#words'),line);
   await run(2.45);await shot('04-turn');await run(16.97);await shot('05-hint');
   // Let the rest of the conversation and the stand-up animation run naturally.
-  assert.match(await page.textContent('#words'),/原稿|保密/);
+  assert.match(await page.textContent('#words'),/这卷|画里|谜|前半卷|窗边/);
   for(let i=0;i<17&&(await status()).phase==='intro';i++)await run(1);
   assert.equal((await status()).phase,'play');await shot('06-entry');
   const initial=await status();assert.ok(initial.locked && !initial.keyboardLook);

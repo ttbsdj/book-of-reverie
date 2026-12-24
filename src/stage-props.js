@@ -84,8 +84,8 @@ export function paperDoor(root,x,y,z,size=1,word=false){
   if(word){
     const art=painted(486,446,(c,W,H)=>{
       c.save();c.translate(W/2,H*.497);c.rotate(-.1);
-      c.fillStyle='#bb3928';c.font='bold 343px KaiTi,STKaiti,SimSun,serif';c.textBaseline='middle';c.textAlign='center';c.fillText('我',0,0);
-      c.lineWidth=11;c.lineCap='round';c.strokeStyle='#bb3928';c.beginPath();c.moveTo(133,108);c.bezierCurveTo(168,171,215,113,178,84);c.stroke();
+      c.fillStyle='#bb3928';c.font='bold 343px KaiTi,STKaiti,SimSun,serif';c.textBaseline='middle';c.textAlign='center';c.fillText('×',0,0);
+      c.lineWidth=12;c.lineCap='round';c.strokeStyle='#bb3928';c.beginPath();c.moveTo(-115,118);c.lineTo(127,-138);c.stroke();
       c.restore();
     });
     plane(p,lit('#fff1d0',1,{map:art,transparent:true}),-.045,1.042,.062,.84,.773);

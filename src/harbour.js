@@ -14,7 +14,7 @@ import {umbrellaMap} from './umbrella-map.js';
 
 function hints(a,id){
   if(a.map)return ['foldedBird','长椅上多了一只纸鸟。它的翅膀上印着剧院的座位号。'];
-  if(inRain(a))return [id,'两片桥都留在雨夜了。收回小伞，过桥，去长椅旁陪陪等车的小满。','在她身旁撑开伞。看看当年爸爸能不能走你刚走过的桥。'];
+  if(inRain(a))return [id,'两片桥都留在雨夜了。收回小伞，过桥，去找长椅边的小满。','在她身旁撑开伞。看看当年她是怎么去影院的。'];
   if(a.umbrella==='hook')return ['yellow','先去引船钟下看看，谁的小伞被落在了海边？','用 E 拿起黄伞，向左键可拉的钟绳望去。'];
   if(a.rain){
     if(a.lock&&a.umbrella==='lock')return ['weather','书里的雨会洗掉一页画。伞下面的东西，却可以原封不动地留下。','现在拉钟回到晴天，检查果车后面的铜扣。'];
@@ -53,7 +53,7 @@ function pinwheels(w,rain){
 export function makeHarbour(){
   const w=zone('harbour',[5.758,14.774]);
   const q=chapter(w,{yellow:'小黄伞',weather:'引船钟',left:'左桥轮',right:'右桥轮',fruit:'水果车',hitch:'铜扣',bench:'长椅',foldedBird:'纸鸟'},
-    ['林小满　·　十八年前的星汐港','晴天一过桥就到车站了。可九岁的我是在雨夜等爸爸的。我要到那天的长椅旁，看看她看见了什么。'],hints);
+    ['林小满　·　十八年前的星汐港','暑假最后一个星期天，我带着鞋盒去影院。半路下起大雨，我躲进了车站。那张长椅就在桥对面。'],hints);
   const {sun,amb}=lights(w,'#fff7e4','#b89083','#ffda99',[-13,14,-12],1.6);
   const rain=skyDome(w);w.scene.fog=new T.FogExp2('#ffdeb5',.03);
   dampStone(w,rain);buildPort(w,rain);rainDrops(w,rain);pinwheels(w,rain);
@@ -65,7 +65,7 @@ export function makeHarbour(){
   const sign=group(w.statics,-3.287, .305,3.951,.233);
   box(sign,'marine',0,.673,0,.093,1.341,.11);
   box(sign,'walnut',0,1.282,0,1.239,.64,.104);
-  inscription(sign,['晴 日 通 行','风 暴 升 桥'],0,1.28,.059,1.186,.593);
+  inscription(sign,['晴 日 通 行','雨 夜 升 桥'],0,1.28,.059,1.186,.593);
   w.solid(-3.287,3.951,1.197,.231);
   photoStudio(w,q);
   workshop(w.statics);batch(w.statics);
@@ -104,7 +104,7 @@ export function makeHarbour(){
     if(inRain(a))gameLine(g,'魔法书','糟了。画上原本没有这座桥。你借来的？');
     else if(!a.rain&&a.lock)gameLine(g,'魔法书','我平常只给要带走的东西打伞。你倒好，给一块空地方打。');
     else if(a.rain&&a.left!==a.right)gameLine(g,'林小满','有一半桥没动。另一半淋到了雨。');
-    else note(g,a.rain?'撤离雨夜':'晴日集市');
+    else note(g,a.rain?'夏末雨夜':'晴日集市');
   },s=>!s.leaf.map);q.both('weather');
   const fruit=q.bind('fruit',[3.268,1.164,8.218],[1.789,2.278,1.951,2.597],s=>hand(s.leaf.cart?'把车拉回原位':'沿轨道推车'),g=>{
     if(!g.change('rollCart')){
@@ -116,8 +116,8 @@ export function makeHarbour(){
   q.bind('windtoy',[-4.048,1.22,6.977],[1.3,.96,.66],click('端详两只风车'),g=>gameLine(g,'两只纸风车',g.state.leaf.rain?'雨把右边那只洗成了白纸。左边的有个小屋顶，还在转。':'左边的风车头上，有人用一截木片搭了个屋顶。'));
   q.bind('tideSign',[-3.287,1.509,3.951],[1.241,.821,.354],click('查看通行告示'),g=>gameLine(g,'港务处　·　背面的小字','每逢引船钟响，沾水的图案就被洗掉。有人给日雨章画了一把小黄伞。'));
   q.bind('bench',[-.217,.859,-7.668],[2.852,1.872,1.069,2.762],s=>s.leaf.rain?hand('在她身旁坐下'):click('翻看开学照'),g=>{
-    if(!g.state.leaf.rain){gameLine(g,'照片背后　·　九月一日','晴天。几个孩子背着书包跑过桥。背面是我的字。「那天晚上，我等在同一个地方。」',7);return;}
-    if(g.state.leaf.umbrella!=='hand'){gameLine(g,'九岁的小满','「你能把那把小黄伞拿来吗？爸爸在里面给我画过回家的路。」');return;}
+    if(!g.state.leaf.rain){gameLine(g,'照片背后　·　九月一日','晴天。几个孩子背着书包跑过桥。背面是我的字。「昨天晚上我就躲在这张长椅上。」',7);return;}
+    if(g.state.leaf.umbrella!=='hand'){gameLine(g,'九岁的小满','「你能把那把小黄伞拿来吗？我把去电影院的路画在伞里了。」');return;}
     g.audio.play('page');umbrellaMap(g);
   },s=>!s.leaf.map);
   q.both('bench');

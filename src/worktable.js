@@ -39,7 +39,7 @@ export function crystalFrame(g){
     <footer><button data-pencil>看一条提示　H</button><button id="photoReset">重新摆放</button><button class="golden" id="photoCheck">合拢相框</button></footer>`,(find,root)=>{
     const {say,key}=pencil(g,find,[
       '星台的凹槽全都一样。把目光放在画里，先找同一片天空。',
-      '远方的灯塔靠右，爸爸的肩章靠左。把天际线和两张脸都接起来。',
+      '远处的海岸在右，爸爸的肩章在左。把天际线和两张脸都接起来。',
       '从左到右是暮霞、流萤、晨露、月影、新叶。别忘了把每一片转正。'
     ]);
     const panes=[...root.querySelectorAll('[data-pane]')],turns=[...root.querySelectorAll('[data-turn]')];
@@ -75,7 +75,7 @@ export function crystalFrame(g){
       selected=-1;draw();root.classList.add('developed');g.audio.play('unfold');
       for(const b of [...panes,...turns])b.disabled=true;
       find('h2').textContent='我看着镜头，爸爸看着我。';
-      say('照片背后有一行字。「小满的灯塔，收进树屋的画夹了。」星台的五束光碰到了一起。');
+      say('昨天拍采访也这样。我坐到机器左边，他就看左边。我换到右边，他跟着转头。星台上的钥匙合好了。');
       find('footer').innerHTML='<span>九月一日　·　星汐港照相馆</span><button class="golden" id="takeKey">取下水晶钥匙</button>';
       find('#takeKey').onclick=()=>g.closeActivity();find('#takeKey').focus({preventScroll:true});
     };
@@ -93,7 +93,7 @@ export function stampTicket(g,after){
   const d=draft(g.state,()=>({holes:[],back:false,lit:false})),holes=d.holes;
   sheet(g,'潮汐车站　 /　值班员的打孔钳',`
     <h2>一张票，两趟车</h2>
-    <div class="booking"><div><b>去程</b>「今晚去灯塔。我想挨着窗子坐。」</div><div><b>回程</b>「天一亮就回家。我要带个朋友。」</div></div>
+    <div class="booking"><div><b>去程</b>「今晚去海底。我想挨着窗子坐。」</div><div><b>回程</b>「天一亮就回家。我要带个朋友。」</div></div>
     <div class="both-sides">
      <div class="pass-top"><span id="ticketFace"></span><span id="ticketCount"></span></div>
      <div class="punch-grid">${punches.map((_,i)=>`<button data-hole="${i}" aria-pressed="false"><b></b><small></small></button>`).join('')}</div>
@@ -104,7 +104,7 @@ export function stampTicket(g,after){
     const {say,key}=pencil(g,find,[
       '你从哪一面下钳，另一面都会留下同一枚孔。把票朝着灯，能同时看见两行字。',
       '回程只收清晨、回家和同行。两处「同行」中，哪处正面印着小满想去的地方？',
-      '透光看三对字。夜班配清晨，灯塔配同行，靠窗配回家。'
+      '透光看三对字。夜班配清晨，海底配同行，靠窗配回家。'
     ]);
     function draw(){
       const side=Number(d.back);

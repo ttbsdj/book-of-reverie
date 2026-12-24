@@ -11,16 +11,16 @@ const observations={
   basket:['猫咪要跟着女孩上车。','有什么东西既能铺得暖和，又能提得起来？'],
   cat:['篮子里还空着。','小家伙想自己走过来。'],
   glass:['窗上这层白色是远处的雾吗？','你和风景之间还隔着一层水汽。'],
-  tower:['邮戳里藏着一束光。','沿着光束，朝船的反方向看。'],
+  tower:['听听岸上的声音。','哪样东西能准时响起来？'],
   tag:['女孩递来这件东西时，有一面一直朝下。','正面没写箱子的颜色。背面呢？'],
   blue:['两只箱子可能有一样的搭扣。','除了搭扣，还得看哪里动过针线。'],
-  window:['灯室里的东西在往同一边飘。','点火之前，要先挡住风。'],
-  match:['现在听不到风了。','灯芯不会自己点燃。'],
-  lamp:['这点火光能让船看见吗？','需要让火光在更大的地方留住。'],
-  mirror:['墙上有一块亮斑，海上却很暗。','让这束光转一个方向。'],
+  window:['纸卷一直往外飞。','看看风是从哪儿进来的。'],
+  pencil:['看看左边那根卷轴。','找一样粗细相同的文具。'],
+  reel:['手里的铅笔没有削过。','别拿它写字，看看右边的纸芯。'],
+  crank:['轴装回去了，纸还没收紧。','试着转一转露出来的那一截。'],
   shell:['唱片上的图案和声音有关。','想想女孩说的第一段声音。'],
   needle:['唱片在转，还是没有声音。','唱片上有一圈圈凹槽，得有东西读出它们。'],
-  curtain:['汽笛响了，可窗外的灯塔纹丝不动。','有一样东西跟着声音在抖。看看行李架。'],
+  curtain:['汽笛响了，可窗外的钟楼纹丝不动。','有一样东西跟着声音在抖。看看行李架。'],
   cork:['这声汽笛在车厢里格外响。','记得站台上是怎么把声音装起来的吗？'],
   print:['敲击时，哪块玻璃上有一圈波纹？','顺着敲击的位置找找，谁的手掌曾贴在上面？'],
   stop:['红灯缺了什么？再听听魔法书那句话。','有一个字，放在书里和放在车里会起相反的作用。'],
@@ -117,7 +117,7 @@ export class Archive{
       audio.play('punch');
       for(const when of [.38,.644])audio.tone(236,when,.136,.156,'triangle',.01,.73);
     }else if(id==='bell')audio.bell(86,0,.13);
-    else if(id==='match')audio.noise(1800,.57,.18);
+    else if(id==='pencil')audio.noise(1800,.57,.18);
     else if(id==='glass')audio.noise(660,.56,.12);
     else if(cue.advance&&id==='door')audio.play('door');
     else if(cue.advance&&id==='go')audio.play('rail');
@@ -147,9 +147,9 @@ export class Archive{
     if(k==='replay')return this.open(i,true);
     if(this.compare)return this.compare.action(k);
     if(k==='hint'&&i===-1){
-      this.note(['碎片上的罗马数字只记住了它在隧道里的位置。回忆一下，最早亮起来的是什么？',
-        '先让船靠岸，再找带进车厢的小猫。皮箱、唱片袋和那封信，是一件接一件出现的。',
-        '灯室 → 长椅 → 皮箱 → 唱针 → 信封 → 车窗。按这个顺序点六张纸条。'][this.level++%3]);
+      this.note(['碎片上的罗马数字只记住了它在隧道里的位置。放电影前得先装好什么？',
+        '先修好鞋盒，再找长椅下的小猫。皮箱、唱片袋和那封信，是一件接一件出现的。',
+        '鞋盒 → 长椅 → 皮箱 → 唱针 → 信封 → 车窗。按这个顺序点六张纸条。'][this.level++%3]);
       g.audio.play('page');return;
     }
     if(k==='hint'){
@@ -168,7 +168,7 @@ export class Archive{
       if(g.change({type:'dial',code:this.code})){
         this.leave();g.events.start('unlock');
       }else{
-        this.note(this.code.length<6?'还没有把整晚的六段回忆串起来。':new Set(this.code).size<6?'同一幕出现了两次。每张画只发生一次。':'塔灯必须先亮，船才能进港。对照纸条上的前因后果再试试。',true);
+        this.note(this.code.length<6?'还没有把片里的六个镜头串起来。':new Set(this.code).size<6?'同一幕出现了两次。每张画只发生一次。':'卷轴装好，第一幅画才会出现。对照纸条上的前因后果再试试。',true);
         if(this.code.length===6){this.code='';this.digits(false);}
         g.audio.play('lock');
       }
@@ -178,7 +178,7 @@ export class Archive{
     this.g.audio.play('page');this.i=-1;this.code='';this.level=0;
     const ready=this.g.state.memories===63;
     this.show('<article class="ac-small ac-lock'+(ready?' ac-timeline':'')+'">'+close+'<header>◆　潮汐号　·　终点　◆</header>'+
-      '<h2 id="archiveName">'+(ready?'还原末班车开动前的那一晚':'潮门密码锁')+'</h2>'+
+      '<h2 id="archiveName">'+(ready?'接好画卷，让列车出发':'潮门密码锁')+'</h2>'+
       (ready?'<div class="ac-route"><div class="ac-strip ac-discs">'+memories.map(([name,text],i)=>
         '<button data-pad="'+cases[i].digit+'" class="ac-slip"><small>'+name+'</small><span>'+text+'</span><b>'+cases[i].digit+'</b></button>').join('')+
       '</div><section><div id="dialRead" aria-label="密码输入"></div><div class="ac-pad">'+

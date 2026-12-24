@@ -12,7 +12,7 @@ export function chapter(w,labels,opening,hints){
   q.label=id=>labels[id]||'手记';
   // Mark people and exits at a distance. Keep the exact working parts
   // unmarked until the player deliberately asks for the last clue.
-  const landmarks=new Set(['bench','foldedBird','paperGirl','receiver','printerGate','typecase','drawing','plate']);
+  const landmarks=new Set(['bench','foldedBird','paperGirl','receiver','printerGate','typecase','drawing','plate','startFilm','ourSeat']);
   q.guide=(id,g)=>landmarks.has(id)?district(g,id,4.8):'';
   let level=0,last='',target=null,until=-1;
   q.hint=g=>{
@@ -155,7 +155,7 @@ export function lines(g,caption,script,after,end='合上这一页',illustration)
     let art;
     if(illustration){
       art=document.createElement('img');
-      art.alt='小满的绘本';art.className='reunion-drawing';
+      art.alt='小满记忆里的画面';art.className='reunion-drawing';
       find('.leaf-lines').prepend(art);
     }
     function show(){

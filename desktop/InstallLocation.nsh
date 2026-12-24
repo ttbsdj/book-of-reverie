@@ -12,6 +12,7 @@ Function RestoreGameDirectory
   ${AndIf} ${FileExists} "$0\resources\app\package.json"
     GetFullPathName $PreviousDir "$0"
     ${If} $INSTDIR == "$LOCALAPPDATA\Programs\BookOfReverie"
+    ${OrIf} $INSTDIR == "E:\梦隙之书"
       StrCpy $INSTDIR $PreviousDir
     ${EndIf}
   ${EndIf}
@@ -75,7 +76,7 @@ Function ValidateGameDirectory
 
   ${If} $PreviousDir != ""
   ${AndIf} $INSTDIR != $PreviousDir
-    ; The 1.0 uninstaller would remove the new shortcuts and registration.
+    ; The existing uninstaller shares the installed shortcuts and registration.
     StrCpy $LocationError "游戏已安装在 $PreviousDir。$\r$\n$\r$\n如需更换磁盘或文件夹，请前往 Windows 设置中的「已安装的应用」卸载原版本，再重新安装到新位置。卸载会保留游戏存档。"
     Return
   ${EndIf}

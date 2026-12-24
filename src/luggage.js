@@ -77,7 +77,7 @@ export function luggage(q){
   });
   q.bind('conveyor',[-13.414,1.087,3.696],[1.42,1.61,1.238,2.651],hand('取回被托运的书'),g=>{
     if(g.change('returnBook')){
-      g.audio.play('punch');gameLine(g,'魔法书','你真的回来了。……我才没有害怕呢！咦？我的书页怎么没声音了？',6);
+      g.audio.play('punch');gameLine(g,'小页','我在里头都快压成一张纸了。听听，翻起页来……咦？怎么一点声音也没有？',6);
     }
   },(s,p)=>stage(s)===11&&p.pos.x> -14.925);
   const update=(s,dt,t)=>{

@@ -8,25 +8,25 @@ import {printHall} from './press-hall.js';
 import {printingPress,telephone,counter,trainCar} from './press-props.js';
 
 const inkHints={
-  typecase:['校样的字，每一个都能拆吗？看看两边的铜线。','只改一个字，仍然是别人替她说的。取下排版盘左右两枚引号。'],
-  phone:['听筒的两端缺了什么？手里的东西，左右正好一对。','把引号扣到听筒上，再拿起听筒。听她把自己的话说完。'],
-  signature:['印刷机后面还有一份没送出去的底稿。','小满愿意让大家看见帆，但她有一句话只想留给你。按她的约定分好六张纸条。'],
-  pen:['画了小船的人，也应该有一张车票。','拿起新画稿旁边的红铅笔。'],
-  signboard:['上一趟列车，你是怎么把票递到玻璃另一边的？','把笔夹到售票亭的值班牌上，转过去，让画小船的那个人也签上名。'],
+  typecase:['每次放到红叉，喇叭就把声音切掉了。看看铜线接在哪儿。','把整段声音从广播上摘下来。左右两枚黄铜引号都能拿走。'],
+  phone:['听筒两头各缺了一小块铜。','把两枚引号扣到听筒上，再拿起听筒，听一遍原声。'],
+  signature:['剪辑台背面摆着画卷和磁带。','点开每一段，看清细节。场间广告也有画面和声音。'],
+  pen:['片尾还空着报幕员的名字。','拿起画卷旁边的红铅笔。'],
+  signboard:['上一趟列车，你是怎么把票递到玻璃另一边的？','把笔夹到售票亭的值班牌上，转过去，让报幕员签上名。'],
   seatWord:['检票门开了。去车厢里看看小页替你留着的位子。','你还带着图书馆的薄荷书签。一个字也能留下一份影子。'],
   blankWall:['空白的地方可以贴一个刚刚借来的字。','另一把椅子上方还没有窗。按 E，把「窗」留在那边。再靠近这扇窗。']
 };
 
 function proofTray(g){
   g.change('lookProof');g.audio.play('page');
-  sheet(g,'印刷厂　 /　交稿前的最后一张校样',`
-    <div class="proof-sheet"><div class="proof-label">星汐港海事馆　·　付印前校对</div>
+  sheet(g,'剪辑台　 /　报幕簿的背面',`
+    <div class="proof-sheet"><div class="proof-label">星汐电影院　·　放映时照这句做</div>
       <div class="quote-row">
-        <button id="quoteL" aria-label="左引号">「</button><span>爸爸，你去吧。我</span><button id="notBlock" aria-label="不字">不</button><span>怕。</span><button id="quoteR" aria-label="右引号">」</button>
+        <button id="quoteL" aria-label="左引号">「</button><span>笑场，</span><button id="notBlock" aria-label="切换跳过或重放">跳过</button><span>这一段</span><button id="quoteR" aria-label="右引号">」</button>
       </div>
       <div class="copper-wire"><span>左 喇 叭</span><em>接 入 广 播</em><span>右 喇 叭</span></div>
     </div>
-    <p id="proofNotice" aria-live="polite"></p><footer><b id="holdQuote"></b><button id="leaveProof" class="golden">离开铅字盘</button></footer>`,
+    <p id="proofNotice" aria-live="polite"></p><footer><b id="holdQuote"></b><button id="leaveProof" class="golden">离开剪辑台</button></footer>`,
     find=>{
       const update=()=>{
         const a=g.state.leaf;
@@ -36,11 +36,12 @@ function proofTray(g){
           find('.copper-wire span:'+(i?'last':'first')+'-child').classList.toggle('off',out);
         }
         find('.copper-wire em').textContent=a.picked===3?'私 人 线 路':a.picked?'单 侧 广 播':'接 入 广 播';
-        find('#notBlock').classList.toggle('taken',!a.negative);
+        find('#notBlock').textContent=a.negative?'跳过':'重放';
+        find('#notBlock').setAttribute('aria-pressed',String(!a.negative));
         find('#notBlock').disabled=!!a.picked;
         find('.quote-row').classList.toggle('no-voice',a.picked===3);
-        find('#holdQuote').textContent=a.picked===3?'左右喇叭都安静了':a.picked?'一枚黄铜引号':'校对笔　·　林小满';
-        find('#proofNotice').textContent=a.picked===3?'整句台词退出了版面。还在走的纸上，只剩一盏灯，一双沾灰的手，和一块烧焦的袖口。':a.picked?'铜线随着引号被拔了出来。另一边的喇叭还在念。':a.negative?'魔法书　「这张画的右边，她要我保证，绝对不能给大人看。」\n我　「可我就是她呀。」　魔法书　「你今年几岁了，林小满？」':'喇叭　「爸爸，你去吧。我怕。」\n魔法书　「这回，你听见她说了吗？」';
+        find('#holdQuote').textContent=a.picked===3?'广播已断开':a.picked?'一枚黄铜引号':'小满的红蜡笔字';
+        find('#proofNotice').textContent=a.picked===3?'磁带还在转。两枚引号带着铜线，形状正好一左一右。':a.picked?'一边的喇叭哑了，另一边还在重复那行字。':a.negative?'「我说怎么听不见呢。到这儿就自动跳过去了。」':'喇叭又念了一遍「笑场，重放这一段」。小页叹了口气。「它只会念你写给它的指令啊。」';
       };
       for(const [i,id] of ['#quoteL','#quoteR'].entries())find(id).onclick=()=>{
         if(g.change({type:'unquote',bit:1<<i})){g.audio.play('take');update();}
@@ -51,74 +52,78 @@ function proofTray(g){
     },'print-tray');
 }
 
+// The recording begins where the footsteps on the fourth strip end.
+// Show the two faces only after the direction of those steps is clear.
 const privateStory=[
-  ['魔法书','树屋里我说故事结束了，骗了你。那年她答应带我上车，我答应守住她写在右页的话。你长大了，我不敢擅自给你看。'],
-  ['林小满　·　二十七岁','明天要给一屋子小孩讲故事，我有点怕。万一他们问我，为什么灯亮了，我还在等它灭呢？'],
-  ['听筒里，铅笔停了下来','「你一个人听吗？」\n「嗯。」'],
-  ['小满　·　九岁','那我知道为什么。灯还亮着，他就还得上班呀。'],
-  ['小满','船上的人跟我挥手。我好高兴！我跑下楼，想让爸爸看看我的手。虎口上烫起一个透明的小泡。'],
-  ['小满','他正背着一个走不了路的老爷爷，叫我先跟邻居去车站。他说马上就来。'],
-  ['小满','我知道那个爷爷不能走。我就是想，背完这个，可不可以轮到我了？'],
-  ['长椅很高。两只雨靴，始终碰不到地','一本很新的书在她膝头翻开了。\n「那你想让我替你做点什么？」'],
-  ['小满','你能不能把我画成一条小船？'],
-  ['魔法书','你想去哪儿？'],
-  ['小满','我哪儿都不去。我要是条船，爸爸就会一直看着我了。'],
-  ['林小满　·　二十七岁','所以我画了那座海底王宫。所有的船都进了港，只有你的船，舍不得离开灯塔的光。'],
-  ['林小满','那条船，能画在给大家看的书里吗？'],
-  ['小满','能呀。帆要画得漂亮一点。\n它为什么一直绕着灯塔转，你别写哦。']
+  ['磁带里，椅子砰地弹了回去','哒，哒，哒。'],
+  ['九岁的我','爸，你去哪儿？还没到海底呢。'],
+  ['爸爸的声音近了','借过，借过。'],
+  ['九岁的我','底下又没人，你跟谁借过呀？'],
+  ['爸爸','……习惯了。往里挪挪，给我腾个地方。'],
+  ['九岁的我','你坐我这边干吗？这边看，字都是反的。'],
+  ['爸爸','你老从这儿探头，能看见什么呀？去，找个座儿，我替你摇两站。'],
+  ['九岁的我','那你还得报站。会吗？'],
+  ['爸爸清了清嗓子','各位旅客，欢迎乘坐……号汐潮。'],
+  ['九岁的我','潮汐号！哎呀你别逗我，车都抖了。'],
+  ['爸爸','嘘。下一站，底海。'],
+  ['磁带里','先是我笑。然后是他。两个人一起扶住铅笔，车还在抖。'],
+  ['小页','你拿红蜡笔写「笑场，跳过」。我还以为后面一大段都不要了。'],
+  ['林小满','想起来了。那天我还让他出去，再买一回票。'],
+  ['小页','他去了吗？'],
+  ['林小满','去了。换了顶帽子才进来的。']
 ];
 
 function signProof(g){
-  finalLayout(g,'<img class="book-print" alt="蓝帆船沿灯塔画出半个圆，帆上缝着白线。" src="'+tex.sailbook.image.src+'">',()=>{
-    gameLine(g,'闸机响了　·　画　林小满','检测到两名乘客。有效车票一张。魔法书悄悄把自己折薄了一点。',7);
+  finalLayout(g,'<img class="book-print" alt="纸上的火车开进一群粉色水母中间。" src="'+tex.tidefilm.image.src+'">',()=>{
+    gameLine(g,'闸机响了　·　画片　林小满','检测到两名乘客。有效车票一张。魔法书悄悄把自己折薄了一点。',7);
   });
 }
 
 export function makePress(){
   const w=zone('press',[7.173,8.356]);
-  const q=chapter(w,{typecase:'铅字盘',phone:'旧听筒',signature:'新画稿',pen:'校稿笔',signboard:'值班牌',seatWord:'靠窗席',blankWall:'另一把椅子'},
-    ['交稿前夜　·　印刷厂','我得拦住这台机器。「我不怕」是我睡着前才添上的。九岁的我愿意怎样讲这一夜？'],
+  const q=chapter(w,{typecase:'剪辑台',phone:'旧听筒',signature:'影片',pen:'红铅笔',signboard:'值班牌',seatWord:'靠窗席',blankWall:'另一把椅子'},
+    ['小页　·　未署名的站台','红叉底下还有一段。这里的大喇叭只管报幕。想听当时录下来的声音，得接到那只旧听筒上。'],
     (a,id)=>[id,...inkHints[id]]);
   printHall(w);
   const update=[printingPress(w),telephone(w),counter(w),trainCar(w)];
   const badge=group(w.scene,0,0,0);
   box(badge,'#64b693',0,0,0,.113,.185,.007);
   inscription(badge,'窗',0,.017,.008,.094,.111,0,{paper:'#fff0bb',ink:'#2d6557',border:false});
-  q.bind('typecase',[-1.05,1.621,2.442],[3.521,1.956,1.445,2.529],click('检查铅字盘'),proofTray);
+  q.bind('typecase',[-1.05,1.621,2.442],[3.521,1.956,1.445,2.529],click('检查剪辑台'),proofTray);
   q.bind('phone',[3.394,1.584,1.475],[1.861,1.86,1.416,2.576],s=>{
     const a=s.leaf;
-    return a.picked!==a.quotes?hand('扣上引号'):a.quotes===3?hand(a.heard?'重听那一夜':'拿起私人听筒'):click('查看旧听筒');
+    return a.picked!==a.quotes?hand('扣上引号'):a.quotes===3?hand(a.heard?'重听那一段':'拿起监听听筒'):click('查看旧听筒');
   },g=>{
     const a=g.state.leaf;
     if(g.change('connect')){
-      g.audio.play('place');gameLine(g,'电话线轻轻一颤',a.picked===3?'喇叭停了。只有这只听筒里传来铅笔沙沙响。':'还差一枚。铜线的另一头，一直伸进那台印刷机里。');return;
+      g.audio.play('place');gameLine(g,'电话线轻轻一颤',a.picked===3?'听筒里传来一阵细小的沙沙声。':'还差一枚。铜线的另一头，一直伸进剪辑台里。');return;
     }
     if(a.quotes===3){
       g.audio.play('page');
-      lines(g,'不付印的右页　 /　私人听筒',privateStory,()=>{
-        if(g.change('confidence')){g.audio.play('unfold');gameLine(g,'新画稿','印刷机吐出最后一张画。小蓝船的帆沿，缝着歪歪扭扭的白线。');}
-      },'答应她，放下听筒');
+      lines(g,'原声　 /　被划掉的几秒',privateStory,()=>{
+        if(g.change('confidence')){g.audio.play('unfold');gameLine(g,'影片','剪辑台后面露出了画纸和磁带，中间还混着两截广告。');}
+      },'放下听筒',i=>i<5?tex.interval.image.src:tex.backstage.image.src);
     }else gameLine(g,'旧听筒','两端各空着一小片铜。左边像一个「，右边像一个」。');
   });
-  q.bind('signature',[-.232,1.182,-1.991],[1.638,.436,.985,2.617],s=>click(s.leaf.signed?'核对署名':'查看新画稿'),g=>{
+  q.bind('signature',[-.232,1.182,-1.991],[1.638,.436,.985,2.617],s=>click(s.leaf.signed?'核对署名':'查看影片'),g=>{
     const a=g.state.leaf;
-    if(!a.heard){gameLine(g,'空白画稿','两行署名，等着这本书的作者。');return;}
+    if(!a.heard){gameLine(g,'空白片尾','带子还没听完，这里只写着片名。');return;}
     if(!a.signed)signProof(g);
-    else gameLine(g,'扉页',a.authors?'画　林小满、林小页。':'画　林小满、＿＿＿。还有一行没填。');
+    else gameLine(g,'片尾',a.authors?'画片　林小满。报幕　小页。':'画片　林小满。报幕那一行还空着。');
   });
-  q.bind('pen',[.956,1.438,-1.868],[.587,.835,.653,2.486],hand('拿起校稿笔'),g=>{
-    if(g.change('offerPen')){g.audio.play('take');gameLine(g,'林小满','小船是谁画的？我们还少了一个名字。');}
-    else gameLine(g,'校稿笔','新画稿上，第一行还是空白的。');
+  q.bind('pen',[.956,1.438,-1.868],[.587,.835,.653,2.486],hand('拿起红铅笔'),g=>{
+    if(g.change('offerPen')){g.audio.play('take');gameLine(g,'林小满','报幕员呢？过来签个字。');}
+    else gameLine(g,'红铅笔','画卷还没接好。');
   },s=>s.leaf.heard&&!s.leaf.pen);
   q.bind('signboard',[-4.948,1.859,-.818],[2.318,1.971,.68,2.791],s=>s.leaf.pen&&!s.leaf.authors?hand('夹上笔，转动值班牌'):click('和魔法书说话'),g=>{
     const a=g.state.leaf;
     if(a.pen&&!a.authors){
-      lines(g,'第二位乘客',[['魔法书','我可以自己钻进行李柜。这回我知道怎么躺，才不会压到角了。'],['林小满','我九岁时带上火车的朋友就是你。小船是你画的，作者栏也该有你的名字。'],['书签卷起了笔杆','林　小　页'],['小页','姓也能跟你用同一个吗？'],['小满','当然。都印出来了。现在改很贵的。']],()=>{
+      lines(g,'第二位乘客',[['小页','我自己去行李柜吧。这回知道怎么躺，才不会压到角了。'],['林小满','报幕员也有票。喏，签这儿。'],['书签卷起了笔杆','小　页'],['小页','能把票给我自己拿吗？'],['林小满','行，别夹在最后一页。你一合上书就找不着了。']],()=>{
         if(g.change('turnSign')){g.audio.play('punch');g.display.shadows();note(g,'两张回程票并排打了孔　·　车门打开了',5);}
       },'一起上车');
-    }else gameLine(g,a.authors?'林小页':'魔法书',a.authors?'你去看。我替你留了靠窗的位子。':a.signed?'「免费行李柜，好像在那边……」':'「她愿不愿意说给你听，得问她。」');
+    }else gameLine(g,a.authors?'小页':'魔法书',a.authors?'我买了两张。咱俩得商量一下谁坐窗边。':a.signed?'「免费行李柜，好像在那边……」':'「你听，磁带还在转。」');
   });
-  q.bind('fareGate',[0,1.56,-4.735],[2.163,2.891,.396],click('检票'),g=>gameLine(g,'检票闸机',g.state.leaf.signed?'两名乘客，一张票。书角试探着伸进了行李架。':'本车凭作者署名领票。'),s=>!s.leaf.authors);
+  q.bind('fareGate',[0,1.56,-4.735],[2.163,2.891,.396],click('检票'),g=>gameLine(g,'检票闸机',g.state.leaf.signed?'两名乘客，一张票。书角试探着伸进了行李架。':'本车凭片尾署名领票。'),s=>!s.leaf.authors);
   q.bind('seatWord',[-1.455,1.347,-6.984],[1.993,2.134,1.362,2.379],s=>s.leaf.bookmark?click('望向窗外'):hand('坐到靠窗的位子'),g=>{
     if(g.state.leaf.bookmark){gameLine(g,'靠窗席','「窗」字还在。薄荷书签上，也有一个。');return;}
     sheet(g,'回程列车　 /　两张票，一扇窗',`
@@ -133,7 +138,7 @@ export function makePress(){
   },s=>s.leaf.authors);
   q.bind('blankWall',[1.455,1.633,-7.325],[2.285,2.593,1.502,2.748],s=>hand(s.leaf.window?'一起回到早晨':'看一看另一把椅子'),g=>{
     if(g.change('secondWindow')){
-      g.audio.play('unfold');g.display.shadows();gameLine(g,'林小页','「原来我也有一扇。」我们一人一扇窗。谁都没挪地方。',6);
+      g.audio.play('unfold');g.display.shadows();gameLine(g,'小页','「原来我也有一扇。」我们一人一扇窗。谁都没挪地方。',6);
     }else if(g.state.leaf.window)g.transfer('morning');
     else gameLine(g,'空白的座位牌','「靠　　席」。中间少了一个字。');
   },s=>s.leaf.authors);

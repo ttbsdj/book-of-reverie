@@ -1,8 +1,7 @@
 import * as T from 'three';
-import {PI,TAU,V,group,mesh,plane,lathe,cyl,lit,mat,box,ring,star,bar,ball,glow,noCast} from './geometry.js';
+import {PI,TAU,V,tex,group,mesh,plane,lathe,cyl,lit,mat,box,ring,star,bar,ball,glow,noCast} from './geometry.js';
 import {painted} from './scenery.js';
 import {dictionary} from './sea-progress.js';
-import {storyArt} from './paper-voyage.js';
 import {seeded} from './motion.js';
 
 const {sin,cos}=Math;
@@ -82,16 +81,27 @@ export function seaLedger(w,fills){
 
 export function passageBook(w){
   const portal=group(w.scene,0,1.739,-6.371);
-  const picture=storyArt();
+  const picture=tex.riverSky;
   for(const k of [-1,1]){
     const page=group(portal,k*1.447,0,0,-k*.237);
     box(page,'#6d3335',0,0,-.146,3.097,3.26,.227,.086);
     box(page,'antique',0,0,-.044,3.027,3.226,.081,.036);
     box(page,'sheet',0,0,0,2.943,3.164,.126,.032);
     const half=picture.clone();
-    half.repeat.set(.489,.963);half.offset.set(k<0?.011:.5,.02);
+    half.repeat.set(.335,.965);half.offset.set(k<0?.107:.442,.02);
     half.needsUpdate=true;plane(page,lit('#fffdf0',1.035,{map:half}),0,0,.068,2.914,3.117);
     for(const sign of [-1,1])star(page,'polished',1.321*k,1.432*sign,.09,.102,.391,4);
+  }
+  // A dimensional model sits in front of the landscape like a pop-up book.
+  const miniature=group(portal,0,-.991,.599);
+  const hull=lathe(miniature,'walnut',0,0,0,[[0,0],[.32,.034],[.46,.15],[.49,.27],[.45,.3],[.43,.27],[.34,.2],[0,.18]],15);
+  hull.scale.set(1.63,1,.76);
+  const border=ring(miniature,'polished',0,.274,0,.468,.026,PI/2);border.scale.set(1.68,.77,1);
+  bar(miniature,'oak',[-.56,.29,.27],[.69,.29,.19],.025);
+  box(miniature,'red',.613,.243,.264,.324,.045,.112);
+  for(const k of [-1,1]){
+    plane(portal,lit('#ffecd0',1.15,{map:tex.riverWillow,alphaTest:.41,side:T.DoubleSide}),
+      k*2.179,-.066,.68,-k*1.695,2.6,0,-k*.226);
   }
   const light=glow(portal,2.277,.368,.363,1.526,'#ffae40',.313);
   const letters=group(portal);
@@ -105,6 +115,7 @@ export function passageBook(w){
   for(const k of [-1,1])ball(tether,'gold',0,k*1.612,-.247,.15,.094,.15);
   noCast(portal);
   w.updates.push(t=>{if(portal.visible){
+    miniature.position.y=-.993+.057*sin(t*1.815);miniature.rotation.z=.071*cos(t*1.69);
     light.material.opacity=.321+sin(t*2.333)*.133;
     letters.children.forEach((s,i)=>{s.position.z=.451+.274*cos(i+t*.723);s.scale.setScalar(.72+.249*sin(t*2.849+i));});
   }});

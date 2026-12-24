@@ -38,7 +38,7 @@ export function seaClue(a,focus){
   }
   if(a.zone==='library'){
     if(a.word>=0)return ['folio','手里的词还在发光。','缺词的句子可以一再改写。','对准书桌上的大书按 E 写入这个词。'];
-    if(readable(a))return ['storybook','书桌后露出一张新画。','书签和彼岸让最后一页立了起来。','绕到书桌后面，点开童话书。'];
+    if(readable(a))return ['storybook','书桌后面传来了水声。','画里的小船在等一个掌舵的人。','绕到书桌后面，左键点第二本书就能上船。'];
     if(a.ink===2&&!a.bookmark)return ['bedmark','这张床看起来很眼熟。','枕头下闪着金光。','靠近床头，对着枕边按 E 取出书签。'];
     if(a.ink===3&&a.air&&!(a.story&8))return ['stacks','火焰还在等一场雨。','火和海水相遇，才能写出雾里的字。','到书库水闸收回空气，观察书页上的火。'];
     if(!(a.story&1))return ['word0','书上的空白恰好容得下两字。','能游动的词也能成为故事的目的地。','用 E 捉住「森林」，再对书桌上的书按 E。'];

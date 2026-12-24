@@ -39,8 +39,8 @@ function stagePuzzle(w,q,decor){
     const a=g.state.leaf;
     if(!a.wish){
       g.change('meetGirl');g.audio.play('page');
-      lines(g,'第十八次开演之前',[['纸片小满','他们看了十七遍了。'],['林小满','你不想演了？'],['纸片小满','我也想看一次。坐下面看。'],['她指指脚下','可是，台上少了这个形状，转一圈我又得回来。']]);
-    }else if(a.girl!=='stage')gameLine(g,'一块没有嘴的纸板',a.girl==='seat'?'「爸爸，你去吧。我不怕。」声音从右边的幕布缝里漏出来。':'它稳稳站在这里，替她占住了这个形状。');
+      lines(g,'小满的专场',[['纸片小满','你看见那些水母了吗？我画了两个礼拜。好看吗？'],['林小满','好看。你没看过？'],['纸片小满','我得在后面摇呀。隔着纸看，水母全是灰的。'],['她踮起脚往台下看','我也想在底下坐一回。可这儿少了个影子，戏就演不下去了。']]);
+    }else if(a.girl!=='stage')gameLine(g,'一块没有嘴的纸板',a.girl==='seat'?'「各位旅客，潮汐号就要开车了。」声音从右边的幕布缝里漏出来。':'它稳稳站在这里，替她占住了这个形状。');
     else if(g.change('liftGirl')){
       g.audio.play('take');gameLine(g,'纸片小满','第一排空的那把……给我的吗？');
     }else gameLine(g,'纸片小满',a.paper?'「那边有盏灯，会把影子裁出来。能借我一个吗？」':'「我想坐下来。别把那张白纸也折成鸟呀。」');
@@ -54,8 +54,8 @@ function stagePuzzle(w,q,decor){
       g.change('program');g.audio.play('take');gameLine(g,'空白节目单','背面只有一行字。「本场替身，由台下追光灯裁制。」');
     }else if(g.change('audience')){
       placed=g.time;g.audio.play('place');
-      lines(g,'她第一次坐在台下',[['舞台上 · 没有嘴的替身','「爸爸，你去吧。我不怕。」'],['小满转过头来','你也听见了？'],['林小满','那句话是从侧幕里传出来的。']]);
-    }else gameLine(g,a.girl==='seat'?'第一排的小满':'一把空椅子',a.girl==='seat'?'「一会儿，你能带我去看看，那句话到底是谁说的吗？」':'椅背上刻着一行小字。「给第一次来看戏的我。」');
+      lines(g,'她第一次坐在台下',[['纸片小满','粉的！哎，最后一只的腿怎么是橘红色的？'],['林小满','粉铅笔用完了。你还拿橘红的给它补了两根。'],['舞台上 · 没有嘴的替身','「各位旅客，潮汐号就要开车了。」'],['纸片小满','咦？是我的声音。'],['林小满','你那天还录音了？'],['纸片小满','嗯。开学了想放给同学听的。哎，我后来是不是没按停？'],['幕布那头','咔嗒。两盘小带轮还在转。']]);
+    }else gameLine(g,a.girl==='seat'?'第一排的小满':'一把空椅子',a.girl==='seat'?'「那天演完，录音机还录了多久呀？」':'椅背上刻着一行小字。「给第一次来看戏的我。」');
   });q.both('frontSeat');
   q.bind('spot',[3.574,1.392,-1.627],[1.659,1.961,1.49,2.593],click('靠近剪影台'),g=>{
     const a=g.state.leaf;
@@ -112,7 +112,7 @@ export function makeTheatre(snow=false){
   const w=zone(snow?'snow':'theatre',[8.047,10.488]);
   w.scene.background=new T.Color('#1f3e55');
   const q=chapter(w,{frontSeat:'第一排',spot:'剪影台',sideSeam:'侧幕',paperGirl:'黄雨衣',receiver:'台口听筒',row0:'前排',row1:'中排',row2:'后排',lens:'提词灯',written:'纸门',printerGate:'站台门'},
-    snow?['小满　·　散场以后','我坐在这里，台上的我还是会说话。能帮我听听，最早那一句是谁说的吗？']:['纸鸟报幕　·　第十八场','欢迎小英雄林小满，再为我们讲一次那个晚上！台上，黄雨衣的女孩悄悄向你招了招手。'],snow?snowHints:stageHints);
+    snow?['小满　·　散场以后','散场时我撕了好多小纸片，往空座上撒，像下雪一样。你听，纸鸟把磁带里的声音也学会了。']:['纸鸟报幕　·　加映一场','加映《开往海底的火车》！座位随便挑。台上那个穿黄雨衣的小姑娘有话想跟你说。'],snow?snowHints:stageHints);
   makeTheatreShell(w,snow);
   const {rows,spots}=audience(w,snow);stageSet(w);
   const {pinhole,path}=seam(w),shine=projectorLamp(w,snow);
@@ -126,10 +126,10 @@ export function makeTheatre(snow=false){
     box(foot,'gold',k*.19,.016,-.391,.119,.047,.293);
   }
   w.solid(girlX,girlZ-.145,1.274,.618);
-  const tag=group(w.scene,-.4,snow?3.651:3.275,snow?-6.866:-4.33);
+  const tag=group(w.scene,-.4,snow?4.869:4.529,snow?-6.866:-4.33);
   tag.scale.setScalar(.756);
-  inscription(tag,'「 爸爸，你去吧。我不怕。 」',0,0,0,4.877,.556,0,{paper:'#4b2440',ink:'#ffdb9d'});
-  inscription(tag,'「 爸爸，你去吧。我不怕。 」',0,0,-.014,4.877,.556,PI,{paper:'#4b2440',ink:'#ffdb9d'});
+  inscription(tag,'开 往 海 底 的 火 车',0,0,0,4.877,.556,0,{paper:'#4b2440',ink:'#ffdb9d'});
+  inscription(tag,'开 往 海 底 的 火 车',0,0,-.014,4.877,.556,PI,{paper:'#4b2440',ink:'#ffdb9d'});
   const decor={rows,spots,child,copy,tag,pinhole,path,shine};
   if(snow)makeSnowPuzzle(w,q,decor);
   else stagePuzzle(w,q,decor);

@@ -14,12 +14,12 @@ export function royalCourt(w){
   const object=q.bind('shell',[0,2.14,-1.321],[1.481,1.78,1.467,3.37],s=>sea(s).shell?click('听听小水母'):hand('接过潮息海螺'),g=>{
     if(g.change('takeShell')){
       g.audio.play('unfold');
-      gameLine(g,'潮息海螺','左键点铜环，海螺就会把空气送进去。再点一次，海水便会回来。四盏灯亮起时，王庭才会开门。',8.12);
-    }else gameLine(g,'小水母','它用触须指了指两侧的拱门。每道门里，都有一盏灯等着被唤醒。');
+      gameLine(g,'潮息海螺','左键点铜环，海螺就会把空气送进去。再点一次，海水便会回来。四个站台发出信号，王庭的大门就会打开。',8.12);
+    }else gameLine(g,'小水母','它用触须指了指两侧的拱门。拱门上刻的图案，和信号盘上的一样。');
   });
   q.on('stele',click('阅读沉星碑'),g=>{
     g.audio.play('hello');
-    gameLine(g,'沉星碑','沉城的夜晚，四盏长明灯各自漂去。浮光在高塔，远帆在书中，归港随船长沉眠，回声总比你慢一步。',8.76);
+    gameLine(g,'沉星碑','潮汐号沿线停四站。去高塔等浮光，在书里追帆。找船长问归港的路，别把回声丢在身后。',8.76);
   });
   const spots=[[-3.802,4.134],[3.802,4.134],[-3.975,-2.084],[3.975,-2.084]];
   q.spawn=(cam,s,via)=>{
@@ -54,9 +54,9 @@ export function royalCourt(w){
       pearl.visible=rays.visible=cleared(sea(s),shrines[i]);pearl.position.y=.914+.06*cos(1.554*t+i);
     });
   }
-  q.bind('lights',[0,.569,-6.226],[2.93,.945,.518,2.96],click('查看长明灯'),g=>{
+  q.bind('lights',[0,.569,-6.226],[2.93,.945,.518,2.96],click('查看站台信号'),g=>{
     const a=sea(g.state),missing=shrines.filter(k=>!cleared(a,k)).map(k=>districts[k]);
-    gameLine(g,'长明灯座',missing.length?'空灯座朝向'+missing.join('、')+'。':'四盏长明灯同时点燃了王庭的大门。');
+    gameLine(g,'信号盘',missing.length?'空灯座朝向'+missing.join('、')+'。':'四站都给了通行信号。正殿开门了。');
   });
   let leftAt=-40;
   q.resets.push(()=>{leftAt=-40;});

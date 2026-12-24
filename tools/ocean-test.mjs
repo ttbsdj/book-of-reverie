@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
+import {row} from './river-drive.mjs';
 import {pathfinder} from './walk.mjs';
 import {chapterStart} from '../src/chapters.js';
 import {restore} from '../src/story.js';
@@ -163,42 +164,17 @@ try{
   await reload();
   await use('stacks');await run(2.47);
   await write(4,5.54,[.247,-3.661]);
-  await use('storybook','L',[0,-4.43]);
+  await reach('storybook',[0,-4.43]);await shot('new-book');await click();await run(.12);
   assert.equal((await status()).modal,'activity');
-  await p.keyboard.press('h');await p.keyboard.press('Escape');await run(.13);
+  assert.equal(await p.evaluate(()=>game.activity.q.phase),'sail');
+  await p.keyboard.press('Escape');await run(.196);
+  await p.click('.rv-root [data-cmd=exit]');await p.click('.rv-root [data-cmd=exitYes]');await run(.31);
   assert.equal((await status()).a.seals,1);
-  await use('storybook','L',[0,-4.43]);
-  await shot('borrow');
-  const not=async i=>p.click('[data-line="'+i+'"]');
-  await not(1);await p.click('[data-sail]');await run(2.39);await shot('lostlight');
-  assert.equal((await status()).a.tale,false);await run(1.45);
-  await not(2);await p.click('[data-sail]');await run(2.51);await shot('sunken');await run(1.3);
-  if(lock){await p.keyboard.press('b');await not(1);}
-  else{
-    const dragTo=async (name,i)=>{
-      const a=await p.locator(name).boundingBox(),b=await p.locator('[data-line="'+i+'"]').boundingBox();
-      await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
-      await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:14});await p.mouse.up();
-    };
-    await not(1);await run(1.56);
-    await dragTo('[data-bookmark]',1);await dragTo('[data-line="1"]',2);
-  }
-  assert.equal((await status()).a.pressed,lock?2:1);
-  await p.keyboard.press('Escape');await run(.31);await reload();await use('storybook','L',[0,-4.43]);
-  await p.click('[data-sail]');await run(2.66);await shot('copied');
-  await run(1.02);assert.equal((await status()).a.tale,true);
-  await shot('paper');
-  if(lock)await p.keyboard.press('e');
-  else{
-    const rect=await p.locator('.paper-wrap canvas').boundingBox();
-    const drag=(x,y)=>p.mouse.move(rect.x+rect.width*x/1040,rect.y+rect.height*y/550,{steps:7});
-    await drag(174,82);await p.mouse.down();await drag(396,396);await p.mouse.up();
-  }
-  await key('d',.87);await run(.27);
-  await p.keyboard.press('e');await run(3.43);
-  await shot('sail');
-  await p.keyboard.down('d');await key('Space',.99);await p.keyboard.up('d');await run(.116);
-  await p.keyboard.press('e');await run(.26);
+  await reload();await use('storybook','L',[0,-4.43]);
+  await row(p,shot);
+  await point();await run(.3);
+  assert.equal((await saved()).sea.seals,3);
+  await shot('river-return');
   assert.equal((await status()).modal,null);
   assert.equal((await status()).a.seals,3);
   await sail('court');
@@ -307,7 +283,7 @@ try{
   assert.ok((await saved()).sea.finished);
   await reload();
   assert.deepEqual(errors,[]);
-  console.log('PASS · legacy save, hint tiers, water carriage, word copies, paper journey, salvage, twin replay, palace loop, train, resume & return');
+  console.log('PASS · legacy save, hint tiers, water carriage, river, pier memories, salvage, twin replay, palace loop, train, resume & return');
 }catch(err){
   console.error(err.stack?.slice(0,1200));
   console.error(await status().catch(()=>null));

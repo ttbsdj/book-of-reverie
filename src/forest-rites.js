@@ -177,7 +177,7 @@ export class ForestRites {
     if(!input)return;
     if(g.change({type:'unlock',answer:input.value})){
       g.audio.play('door');this.leave();
-      g.ui.describe('我差点说了七','数完最后一朵，爸爸就得去值班。小时候我总装作数乱了。他只好牵着我，从林口再走一遍。',g.time,8.62);
+      g.ui.describe('树心锁','八朵。锁舌轻轻一响，门开了。',g.time,3.6);
       return;
     }
     g.audio.play('lock');

@@ -227,8 +227,8 @@ function arrival(g){
         '<div class="punch-itinerary"><b>深海车站</b><i>✧</i><b>未署名的站台</b></div>'+
         '<div class="pierced"><span>✦ 浮光</span><span>✦ 远帆</span><span>✦ 归港</span><span>✦ 回声</span></div>'+
         (g.state.platform?.quietTicket?'<span class="ticket-stamp quiet">静步纪念</span>':'<span class="ticket-stamp">已检<br>潮汐号</span>')+'</div>'+
-        '<h2>第 三 关　·　完</h2><p>小时候，我把沉进海里的老港画成了一座王宫。<br>我认出了车窗里的自己，却想不起为什么画了那艘绕着灯塔的小蓝船。</p>'+
-        '<p class="next-page">九岁的我在票背写着「来长椅这里找我吧。陪我走一遍爸爸那天走过的路。」</p>'+
+        '<h2>第 三 关　·　完</h2><p>我认出了车窗对面的小姑娘。<br>她坐在鞋盒后面，一手扶住纸卷，一手摇铅笔。隔着那张薄纸，所有站名都是反的。</p>'+
+        '<p class="next-page">票背是九岁的我写的。「暑假最后一个星期天，第一次放给爸爸看。出门就下大雨。」</p>'+
         '<footer><button id="toHarbour">前往晴雨长街</button><button id="stayHere">留在车上</button><button id="returnSea">返回王庭</button><button id="leaveSea">主菜单</button></footer></div>';
       document.body.append(root);
       const stay=root.querySelector('#stayHere'),go=root.querySelector('#toHarbour');

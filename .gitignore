@@ -6,6 +6,7 @@ tmp/
 /preview/
 /output/
 /index.html
+/media/last-show.mp4
 .env
 .env.*
 *.pfx

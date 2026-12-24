@@ -43,14 +43,14 @@ export function printingPress(w){
     batch(p);rollers.push(p);
   }
   box(a,'sheet',0,1.937,.088,1.872,1.472,.061);
-  const words=['爸爸，你去吧。我不怕。','爸爸，你去吧。我怕。','小满守着灯，等爸爸。'].map(text=>{
+  const words=['「笑场，跳过这一段」','「笑场，重放这一段」','两 路 信 号 已 断 开'].map(text=>{
     const card=group(w.scene,-1.05,2.036,1.711);
     inscription(card,text,0,0,0,1.827,.514,0,{paper:'#ffe5ad',ink:'#83301f',trim:'#bc7645'});
     return card;
   });
   const board=group(a,0,1.201,1.008);board.rotation.x=-PI*.354;
   box(board,'oak',0,0,0,2.612,.993,.179,.028);
-  inscription(board,'校　样　·　铅　字　盘',0,0,.096,2.511,.937,0,{paper:'#173943'});
+  inscription(board,'报 幕 簿　·　剪 辑 台',0,0,.096,2.511,.937,0,{paper:'#173943'});
   for(const s of [-1,1])lantern(a,s*1.666,1.365,.675,.822);
   w.solid(-1.05,1.855,3.869,2.514);
   return (a,t)=>{
@@ -66,7 +66,7 @@ export function telephone(w){
   box(a,'teal',0,.503,0,1.7,.998,1.032,.045);
   box(a,'walnut',0,1.053,0,1.938,.151,1.21,.023);
   box(a,'gold',0,.923,0,1.865,.045,1.166);
-  inscription(a,'只 给 一 个 人',0,.706,.531,1.425,.346);
+  inscription(a,'原 声 监 听',0,.706,.531,1.425,.346);
   cyl(a,'darkMetal',0,1.194,0,.427,.122,.454);
   cyl(a,'gold',0,1.261,0,.375,.078,.427);
   cyl(a,'teal',0,1.501,0,.146,.516,.183);
@@ -112,7 +112,7 @@ export function counter(w){
   const proof=group(w.scene,-.19,1.174,-1.954);
   box(proof,'sheet',0,0,0,1.537,.079,.88,.024);
   const ship=bird(proof,-.036,.142,-.06,.616,-.18,'#2682a6');
-  const names=['林 小 满','林 小 页'].map((text,i)=>inscription(proof,text,-.336+i*.696,.046,.213,.625,.228,0,{paper:'#fff1d4',ink:'#6b3120',rx:-PI/2}));
+  const names=['林 小 满','小　页'].map((text,i)=>inscription(proof,text,-.336+i*.696,.046,.213,.625,.228,0,{paper:'#fff1d4',ink:'#6b3120',rx:-PI/2}));
   const pen=pencil(w.scene,.956,1.433,-1.868);
   pen.rotation.z=-.366;
   cyl(p,'marine',.891,1.266,.112,.097,.269,.116);
@@ -131,7 +131,7 @@ export function counter(w){
   const board=group(w.scene,-4.948,1.726,-.776);
   box(board,'walnut',0,0,0,1.482,.786,.098,.027);
   inscription(board,'值　班　牌',0,0,.059,1.408,.724);
-  inscription(board,'画　林小满　林小页',0,0,-.059,1.407,.726,PI);
+  inscription(board,'画片　林小满　报幕　小页',0,0,-.059,1.407,.726,PI);
   const clip=pencil(board,.426,.149,.181);clip.rotation.z=-.381;
   box(board,'gold',.427,.114,.206,.256,.072,.119);
   w.solid(-4.948,-1.928,2.917,2.288);

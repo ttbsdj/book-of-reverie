@@ -1,3 +1,4 @@
+import {isCrossing} from './river-course.js';
 // Each district has a permanent solution and a separate set of reversible
 // world changes. Water is restored on travel, the conch goes with the player.
 export const districts={
@@ -34,7 +35,6 @@ export function sea(s){
     echoPair:a.pearl===3,mime:a.pearl===3?2:0,linked:a.rang,wiped:a.rang,called:a.rang};
 }
 export const readable=a=>a.ink===4&&a.story===15&&a.bookmark;
-export const safeStory=(ink,copy)=>ink===1&&copy===2||ink===2&&copy===1;
 export const cleared=(a,key=a.zone)=>!!(a.seals&(1<<shrines.indexOf(key)));
 export const countLights=a=>shrines.filter(k=>cleared(a,k)).length;
 export const route=(from,to)=>({type:'sail',from,to});
@@ -111,13 +111,9 @@ export function seaStep(s,op){
       return next({ink:n,word:-1,story:a.story|changed});
     }
     if(op==='bookmark'&&a.ink===2&&!a.bookmark)return next({bookmark:true});
-    if(readable(a)&&!a.tale){
-      if(op?.type==='moveNot'&&intact(op.to,-1,2)&&op.to!==a.inkNot)return next({inkNot:op.to});
-      if(op==='pressNot'&&a.inkNot>=0&&a.pressed!==a.inkNot)return next({pressed:a.inkNot});
-      if(op==='unpress'&&a.pressed>=0)return next({pressed:-1});
-      if(op==='testSail'&&safeStory(a.inkNot,a.pressed))return next({tale:true});
-    }
-    if(op==='farShore'&&readable(a)&&a.tale)return win();
+    // Keep the old inkNot / pressed fields when loading an existing save.
+    // Neither they nor a pre-crossing 'tale' flag award a river seal.
+    if(readable(a)&&isCrossing(op))return win({tale:true});
   }
   if(zone==='ship'&&!cleared(a)){
     if(op==='readLog'&&!a.diary)return next({diary:true});
@@ -149,7 +145,7 @@ export function seaGoal(s){
   if(!a.shell)return ['shell','靠近戴着海螺的小水母'];
   if(a.zone==='court'){
     if(a.seals===15)return ['to_palace',a.rang?'前往深海车站':'进入王宫正殿'];
-    return ['shrines','点亮王庭的四盏灯　'+countLights(a)+' / 4'];
+    return ['shrines','接通王庭的四处信号　'+countLights(a)+' / 4'];
   }
   if(a.zone==='depth')return a.finished?['compartment','查看车票，前往晴雨长街']:['nextDoor','登上深海车站的末班车'];
   if(a.zone==='palace')return a.rang?['to_depth','穿过敞开的宫门']:
@@ -165,7 +161,7 @@ export function seaGoal(s){
     return [a.air?'jellies':'nursery','为石梯找回浮力　'+n+' / 3'];
   }
   if(a.zone==='library'){
-    if(a.ink===4&&a.bookmark)return ['storybook','走进书页之间'];
+    if(readable(a))return ['storybook','登上第二本书里的小船'];
     if(a.word>=0)return ['folio','手里的词是「'+dictionary[a.word]+'」'];
     if(a.ink===2&&!a.bookmark)return ['bedmark','哪一页还留在卧室？'];
     if(a.ink===3&&a.air)return ['stacks','解开火焰中的词'];

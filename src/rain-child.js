@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {group,box,mesh,ball,cyl,bar,curve,grid,ring,star,mat,lit,batch,shade,PI,TAU} from './geometry.js';
+import {group,box,mesh,plane,tex,ball,cyl,bar,curve,grid,ring,star,mat,lit,batch,shade,PI,TAU} from './geometry.js';
 import {clamp,damp} from './motion.js';
 
 // The child at the station and the flat cut-out in the theatre wear the
@@ -60,28 +60,32 @@ export function waitingChild(parent,x,z){
   box(end,scarf,0,0,0,.088,.19,.033,.016);
   for(const y of [-.069,-.046])box(end,edge,0,y,.017,.089,.01,.004);
   for(let j=-2;j<=2;j++)bar(end,scarf,[j*.016,-.087,.004],[j*.017,-.118+.004*(j%2),.009],.0055);
-  // The book that will become her travelling companion.
-  const book=group(form,0,.827,.37,.08);
-  book.rotation.x=-.38;book.rotation.z=-.063;
-  box(book,'#ffdc96',0,0,0,.218,.165,.038,.009);
-  for(const side of [-1,1])box(book,'#17506b',0,0,side*.022,.23,.177,.013,.006);
-  box(book,'#823627',-.115,0,0,.021,.181,.057,.008);
-  for(const yy of [-.065,.065])box(book,'gold',-.115,yy,0,.023,.009,.06,.004);
-  ring(book,'gold',0,0,.03,.057,.003);
-  star(book,'#ffda70',0,0,.031,.052,.36,8,.004);
-  box(book,'#6ed5a8',.05,-.102,.01,.027,.047,.004);
+  // The paper cinema rests on her knees, held under the station awning.
+  const toy=group(form,0,.861,.327,.028);
+  toy.rotation.x=-.236;toy.rotation.z=-.038;
+  box(toy,'#bc773b',0,0,0,.345,.221,.138,.008);
+  box(toy,'#e09652',0,.109,0,.342,.005,.148);
+  box(toy,'#5e351e',0,.001,.072,.305,.136,.006);
+  plane(toy,lit('#fff7ed',1,{map:tex.tidefilm}),0,.001,.076,.296,.123);
+  for(const x of [-.136,.136]){
+    cyl(toy,'#f7c552',x,.128,0,.012,.036,.012,7);
+    cyl(toy,'#c88972',x,.15,0,.012,.012,.012);
+    cyl(toy,'gold',x,.14,0,.013,.011,.013);
+    for(const y of [-.061,.061])box(toy,'#ffca6e',x,y,.077,.052,.011,.003).rotation.z=-Math.sign(x*y)*.72;
+  }
+  for(let j=-1;j<=1;j++)star(toy,'gold',j*.053,.087,.073,.014,.46,5,.003);
   for(const side of [-1,1]){
     const at=(x,y,z)=>[x*side,y,z];
-    const shoulder=at(.144,.985,.139),elbow=at(.213,.827,.222),wrist=at(.15,.802,.365);
+    const shoulder=at(.144,.985,.139),elbow=at(.213,.827,.222),wrist=at(.177,.802,.365);
     ball(form,coat,...shoulder,.086,.086,.09,24);
     bar(form,coat,shoulder,elbow,.085,.078,24);
     ball(form,coat,...elbow,.081,.078,.078,22);
     bar(form,coat,elbow,wrist,.076,.065,24);
     bar(form,edge,at(.166,.807,.33),wrist,.075,.073,22);
     bar(form,cuff,at(.164,.807,.334),at(.163,.806,.342),.077,.076,22);
-    ball(form,mitten,...at(.124,.803,.393),.059,.051,.055,22).rotation.z=-side*.25;
-    ball(form,mitten,...at(.099,.837,.402),.028,.029,.031,16);
-    for(let j=0;j<3;j++)ball(form,'#ffdaa3',...at(.179,.805+j*.012,.395),.004);
+    ball(form,mitten,...at(.149,.805,.409),.059,.051,.055,22).rotation.z=-side*.25;
+    ball(form,mitten,...at(.13,.833,.424),.028,.029,.031,16);
+    for(let j=0;j<3;j++)ball(form,'#ffdaa3',...at(.2,.805+j*.012,.4),.004);
   }
   batch(form);
   // A lined hood open at the front. The brim and hair are separate from

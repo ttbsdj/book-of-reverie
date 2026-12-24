@@ -4,7 +4,7 @@ import {proofStep} from './dossiers.js';
 // The reflected image can be turned. Ink on the window keeps its original
 // position. The glass, in turn, can slide independently of the platform.
 const messages=[
-  '两张画都说守灯人手里有信。可是，同一封信怎么换了一只手？',
+  '两张画都说爸爸手里有信。可是，同一封信怎么换了一只手？',
   '候车牌上的字正过来了。玻璃边上留着一排磨白的刻度。',
   '白线的缺口重合了，信封却有两道影子。车窗还能动。',
   '箱子没有动。指甲划过玻璃时，有一角纸翘了起来。'
@@ -20,7 +20,7 @@ export function comparePictures(archive,replay=false){
   let trial={proof:{i,step:0},memories:0},level=0,step;
   const frame=el.querySelector('#instrument');
   const tools=el.querySelector('.ac-tools');
-  el.querySelector('#archiveName').textContent='站台上有两个守灯人？';
+  el.querySelector('#archiveName').textContent='站台上有两个爸爸？';
   el.querySelector('#memoryLine').textContent='票夹　·　记忆 Ⅱ 与 Ⅲ　　女孩隔着车窗画，乘务员站在站台上画。';
   function advance(action){
     if(replay)trial=proofStep(trial,action);

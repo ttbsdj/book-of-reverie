@@ -1,26 +1,60 @@
 import * as T from 'three';
 import {makeRoom,onPlate} from './room.js';
 import {bookRest} from './opening.js';
-import {tex,batch,group,box,grid,mesh,bar,ball,star,glow,mat,PI,shade} from './geometry.js';
+import {tex,batch,group,box,grid,mesh,bar,ball,cyl,star,glow,mat,PI,shade} from './geometry.js';
 import {inscription,track,gameLine} from './scenery.js';
 import {sheet,lines,chapter} from './folio-world.js';
-import {journal} from './handbook.js';
 import {click,hand} from './quest.js';
-import {range,seeded} from './motion.js';
+import {range} from './motion.js';
+import {lastCut} from './last-cut.js';
 
 const breakfast=[
-  ['十八年后的清晨　·　七点四十','我从画稿上抬起头来。爸爸拎着早饭，袖子上还沾着露水。他看了眼表。「来得及改吗？」'],
-  ['我把新画稿递给他','「我不怕」三个字不见了。蓝帆船在光里打了个转。爸爸看了很久。「这回铜镜画对了。」'],
-  ['林小满','爸，那晚是我点的灯。我知道你得救人。可我烫伤了手，特别想让你先来接我。'],
-  ['爸爸','我上车的时候，看见你把手藏在袖子里了。我以为你生我的气。我给你剥了个橘子，你一直用另一只手吃。'],
-  ['林小满','你怎么不问问我？'],
-  ['爸爸','我怕你说，爸，我喊了你好多声，你怎么没回头。'],
-  ['爸爸把纸放平','后来人家一夸你胆子大，我就松一口气。我一直拿别人的话安慰自己，都没问过你。小满，对不起。'],
-  ['林小满','我没说过「我不怕」。可我确实把灯点亮了。这两件事，可以一起画在书里吧？'],
-  ['爸爸','嗯。我知道你那晚有多勇敢了。也知道你等了我多久。'],
-  ['林小满','爸，今天能陪我吃完吗？\n我吃得很慢的。'],
-  ['爸爸','嗯。今天不赶路。']
+  ['七点四十','爸把茶杯搁在桌角。我一抬头，脸上还印着报幕簿的书脊。'],
+  ['爸爸','怎么睡这儿了？我昨天走的时候你还说，十分钟就剪完。'],
+  ['林小满','你那段采访，能用的就剩一个镜头了。'],
+  ['爸爸','我说了那么多呢。'],
+  ['林小满','你一会儿问我几点的车，一会儿说我袖子上沾了饭。正经问你一句，你就看我。'],
+  ['爸爸','那还剩什么？'],
+  ['林小满','你上楼梯。上了三遍。'],
+  ['爸爸','怪不得昨天腿疼。'],
+  ['他把苹果切成两半','那我的《开往海底的火车》呢？'],
+  ['林小满','爸，你到底看上那部哪儿了？一到海底就笑场，车都抖得没法看了。'],
+  ['爸爸','我就记得那儿。'],
+  ['林小满','……可我只找着前半卷。'],
+  ['爸爸','两卷我都拿来了。你再看看，白的那个呢？']
 ];
+
+function unwind(g){
+  // The blank side kept the old drawing safe. Hold it against the
+  // bedroom window, then wind the paper across the opening.
+  let amount=0,rolling=false,found=false;
+  sheet(g,'书桌　 /　第二卷',`
+    <h2>我差点把它当成了衬纸。</h2>
+    <div class="last-roll"><img alt="水母和一路开往海底的火车"><div class="blank-leader"></div><i></i></div>
+    <p id="rollNote" aria-live="polite">白纸卷得很紧。一端沾着一点蓝铅笔屑。把纸举到窗边，慢慢展开。</p>
+    <footer><input id="windRoll" type="range" min="0" max="100" step="1" value="0" aria-label="迎着光展开纸卷"><button id="unroll" class="golden">迎光展开　E</button></footer>`,find=>{
+    const slide=find('#windRoll'),button=find('#unroll'),paper=find('.last-roll');
+    find('img').src=tex.tidefilm.image.src;
+    function draw(value){
+      amount=Math.min(1,value);slide.value=Math.round(amount*100);
+      paper.style.setProperty('--leader',(amount*100)+'%');
+      if(amount<1||found)return;
+      rolling=false;found=true;slide.hidden=true;g.audio.play('unfold');
+      find('h2').textContent='原来这片海一直朝里卷着。';
+      find('#rollNote').textContent='我把手机架在几本旧杂志上，爸替我摇铅笔。录到水母的时候，他特意摇得慢了一点。我把昨晚转好的磁带录音跟画面对齐。还剩四秒黑场。';
+      button.textContent='再看一眼昨天剪掉的采访';button.focus({preventScroll:true});
+    }
+    button.onclick=()=>{
+      if(found){g.openModal(null);lastCut(g);return;}
+      if(!g.opts.motion||rolling)draw(1);
+      else{g.audio.play('page');rolling=true;button.textContent='全部展开';}
+    };
+    slide.oninput=()=>{rolling=false;draw(Number(slide.value)/100);};
+    return {key(e){
+      if(!e.repeat&&['Enter','KeyE','Space'].includes(e.code)){e.preventDefault();button.click();}
+    },tick(dt){if(rolling)draw(amount+dt*.34);}};
+  },'morning-roll');
+}
 
 function appleSlices(w){
   // Two separate halves, each with its own flat cut surface and seeds.
@@ -60,65 +94,14 @@ function diningChairs(w){
   }
   const page=group(a,-.747,.949,-2.812,.148);
   box(page,'sheet',0,0,0,.736,.035,.471);
-  inscription(page,['第二位乘客','画　林小满　林小页'],0,.024,0,.717,.464,0,{paper:'#fff1d4',ink:'#59402d',trim:'#ad5e38',rx:-PI/2});
+  inscription(page,['开往海底的火车','画片　小满　　报幕　小页'],0,.024,0,.717,.464,0,{paper:'#fff1d4',ink:'#59402d',trim:'#ad5e38',rx:-PI/2});
+  const roll=group(page,0,.105,.212,-.212);
+  cyl(roll,'#fcecc5',0,0,0,.078,.569,.078,36,true).rotation.z=PI/2;
+  cyl(roll,'#c99a64',0,0,0,.071,.567,.071,36).rotation.z=PI/2;
+  for(const dx of [-.142,.142])cyl(roll,'#c47648',dx,0,0,.079,.011,.079,32).rotation.z=PI/2;
   bar(page,'#aa2520',[.348,.049,-.214],[.325,.049,.187],.012);
   glow(page,0,.142,0,.623,'#fcd470',.227);
   batch(a);
-}
-
-const mushrooms=[[68,196,.8],[135,277,1.11],[209,171,.7],[254,233,1.16],[328,140,.6],[448,209,.859],[515,144,.807],[568,262,1.107]];
-function forestPage(){
-  const rand=seeded(815);
-  const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  return `<svg viewBox="0 0 666 329" role="img" aria-label="最后一幅画。松林间有几朵红蘑菇，右下角压着一只手。">
-    <defs><linearGradient id="woodsky" x2="0" y2="1"><stop stop-color="#95ccba"/><stop offset=".51" stop-color="#fff0ba"/><stop offset="1" stop-color="#90b863"/></linearGradient>
-    <linearGradient id="woodfloor" x2="0" y2="1"><stop stop-color="#84ac69"/><stop offset="1" stop-color="#174543"/></linearGradient></defs>
-    <rect width="666" height="329" fill="url(#woodsky)"/>
-    <circle cx="381" cy="72" r="53" fill="#fffed8"/>
-    ${rep(42,i=>`<path d="M${i*17} -4 l${rand()*28-14} 187" stroke="#3d7560" stroke-width="${3+rand()*11}" opacity="${.11+rand()*.22}"/>`)}
-    <path d="M0 115 Q139 103 260 146T666 101V329H0Z" fill="url(#woodfloor)"/>
-    <path d="M385 143Q300 190 393 212T340 329H500Q522 274 437 221T385 143Z" fill="#f4c97b" opacity=".85"/>
-    ${rep(14,i=>`<path d="M${i%2?666-i*19:i*22} -7l${i%2?-17:11} ${140+rand()*74}" stroke="${i%3?'#406151':'#805e40'}" stroke-width="${9+rand()*15}"/>`)}
-    ${rep(175,i=>`<circle cx="${rand()*666}" cy="${rand()*65-24}" r="${9+rand()*45}" fill="${['#164b47','#206a53','#38845f','#79a052','#b0bb5f'][i%5]}" opacity=".79"/>`)}
-    ${rep(450,i=>`<ellipse cx="${rand()*666}" cy="${137+rand()*204}" rx="${1+rand()*6}" ry="${.7+rand()*2.1}" fill="${['#ffde8a','#a6c171','#86bb69','#235e52'][i%4]}" opacity=".72"/>`)}
-    ${mushrooms.map(([x,y,k])=>`<g transform="translate(${x} ${y})scale(${k})"><ellipse cx="1" cy="13" rx="21" ry="5" fill="#13373388"/><rect x="-7" y="-7" width="14" height="22" rx="6" fill="#ffe1a8"/><path d="M-21 0C-19-32 19-32 21 0Q0 6-21 0" fill="#d63729" stroke="#872922" stroke-width="1.8"/><g fill="#ffefc2"><circle cx="-9" cy="-8" r="3"/><circle cx="2" cy="-16" r="3.5"/><circle cx="11" cy="-7" r="2.6"/></g></g>`).join('')}
-    <g id="fatherHand"><path d="M664 344L540 270Q519 254 531 234Q544 214 568 226L653 271L674 279V349Z" fill="#e9ad76" stroke="#9e5b3d" stroke-width="3"/>
-    <path d="M533 246Q539 222 562 232L576 242L561 263Z" fill="#ffd8ad" stroke="#ac724e" stroke-width="2"/>
-    <path d="M643 263L606 316L634 344H685V288Z" fill="#245667"/><path d="M652 272L617 325" stroke="#ffdf99" stroke-dasharray="6 4" stroke-width="3"/></g>
-    </svg>`;
-}
-function lastPage(g){
-  sheet(g,'散场　 /　最后一幅画',`
-    <div class="last-drawing">${forestPage()}</div>
-    <p id="lastWords" aria-live="polite">爸爸　「小满，你这儿画错了。我数了好几遍，红蘑菇只有七朵。」</p>
-    <footer><i>画　林小满、林小页</i><button id="seeHand" class="golden">看看爸爸指的地方</button></footer>`,
-    find=>{
-      let beat=0;
-      const step=()=>{
-        if(beat===0){
-          find('#fatherHand').classList.add('lift');
-          find('#lastWords').textContent='他的大拇指，正好按在第八朵上。\n他使劲忍着笑。我也忍着。';
-          find('#seeHand').textContent='「那怎么办呢？」';g.audio.play('page');
-        }else if(beat===1){
-          g.change('eighth');g.audio.play('end');
-          find('#lastWords').textContent='爸爸　「要不，咱们再从头走一遍？」';
-          find('header span').textContent='✦　第二位乘客　 /　全书完';
-          find('#seeHand').textContent='留在这个早晨';
-          const back=document.createElement('button');back.id='endMenu';back.textContent='返回主菜单';
-          back.onclick=()=>g.action('menu');find('footer').prepend(back);
-          const read=document.createElement('button');read.id='readEnd';read.textContent='全书回顾　J';
-          read.onclick=()=>{g.openModal(null);journal(g);};find('footer i').replaceWith(read);
-        }else g.closeActivity();
-        beat++;
-      };
-      find('#seeHand').onclick=step;
-      find('#fatherHand').onclick=()=>{if(!beat)step();};
-      return {key(e){
-        if(e.repeat)return;
-        if(beat===2&&e.code==='KeyJ'){e.preventDefault();find('#readEnd').click();}
-        else if(['Space','Enter','KeyE'].includes(e.code)&&e.target.tagName!=='BUTTON'){e.preventDefault();step();}
-      }};
-    },'folio-last');
 }
 
 export function makeDawn(){
@@ -131,8 +114,8 @@ export function makeDawn(){
   w.updates=w.updates.map(fn=>(t,dt)=>fn(t,dt,peaceful));
   w.wardrobe.restore(peaceful);bookRest(w);
   w.items=w.items.filter(item=>['plate','journal','mug','door'].includes(item.id));
-  const q=chapter(w,{plate:'苹果',drawing:'最后一幅画'},['早上七点四十　·　林小满','我在画桌前醒来。新家还照着老家的样子摆，圆桌旁多了一把椅子。爸爸拎着早饭来了。这次我想和他谈谈那一夜。'],
-    (a,id)=>[id,a.shared?'爸爸翻到了树林那一页。回到最初放苹果的书桌旁。':'圆桌旁多了把椅子。走近盘子，按 E 把它往中间推。']);
+  const q=chapter(w,{plate:'苹果',drawing:'白纸筒'},['早上七点四十　·　林小满','我在家里的工作桌前醒来。鞋盒还在，磁带也在。爸从楼下买了早饭回来，正叫我过去。'],
+    (a,id)=>[id,a.shared?'窗边的书桌上，找找那卷白纸。':'圆桌旁多了把椅子。走近盘子，按 E 把它往中间推。']);
   q.speed=2.37;
   q.spawn=cam=>{cam.position.set(-.231,1.619,1.212);cam.lookAt(2.093,1.051,.296);};
   diningChairs(w);
@@ -140,14 +123,14 @@ export function makeDawn(){
   q.on('plate',s=>s.leaf.shared?click('看看切开的苹果'):hand('把盘子推到两把椅子中间'),g=>{
     if(g.state.leaf.shared){gameLine(g,'一人一半','我从自己那半边挑了最甜的一块，留给他。');return;}
     lines(g,'早上七点四十　 /　一人一半',breakfast,()=>{
-      if(g.change('slice')){g.audio.play('place');gameLine(g,'小页把红书签从画稿里伸出来','「二位当心。书怕果汁。」爸爸没听见。他已经翻到了树林那一页。',7);}
-    },'寄出画稿，和爸爸分苹果',i=>i>=9?tex.breakfast.image.src:i>=3&&i<=6?tex.lasttrain.image.src:tex.sailbook.image.src);
+      if(g.change('slice')){g.audio.play('place');gameLine(g,'爸爸指指窗边','「你要找的那一卷，是不是在书桌上？」',7);}
+    },'放下半个苹果，去找纸筒',i=>i===0||i>=11?tex.shoebox.image.src:i===3||i===4?tex.proofphoto.image.src:tex.breakfast.image.src);
   });q.both('plate');
-  q.on('journal',click('看看小页'),g=>gameLine(g,'扉页','画　林小满、林小页。两行字的墨水都还没干。'));
-  q.on('door',click('看门后的衣钩'),g=>gameLine(g,'衣钩',g.state.leaf.shared?'爸爸的外套好好地挂在那里。今天可以慢慢吃。':'爸爸还没脱外套。'));
+  q.on('journal',click('看看小页'),g=>gameLine(g,'扉页','画片　林小满。报幕　小页。红书签的角压弯了，我替它抚平。'));
+  q.on('door',click('看门后的衣钩'),g=>gameLine(g,'衣钩',g.state.leaf.shared?'衣袋里有两张没用过的空白票。':'爸爸还没脱外套。'));
   q.on('mug',click('摸摸杯子'),g=>gameLine(g,'瓷杯','热的。'));
-  q.bind('drawing',[-.747,1.012,-2.812],[.936,.343,.732,2.413],click('翻到树林那一页'),g=>{
-    if(g.state.leaf.shared)lastPage(g);
+  q.bind('drawing',[-.747,1.012,-2.812],[.936,.343,.732,2.413],hand('拿起白纸筒'),g=>{
+    if(g.state.leaf.shared)unwind(g);
     else gameLine(g,'书桌','扉页还夹着一枚薄荷绿书签。先陪爸爸吃早饭吧。');
   });q.both('drawing');
   let t=0;

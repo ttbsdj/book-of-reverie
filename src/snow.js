@@ -1,3 +1,4 @@
+import {playTape} from './reel-sound.js';
 import {editVoices} from './editing-desk.js';
 import {group,box,plane,bar,ring,curve,cyl,ball,glow,lit,PI} from './geometry.js';
 import {lantern,bird,lines,sheet} from './folio-world.js';
@@ -14,27 +15,27 @@ function echo(rows){
   return Boolean((rows&1)&&!(rows&2)||(rows&2)&&!(rows&4));
 }
 export function snowHints(a,id){
-  if(a.lit)return ['printerGate','雪地另一头传来了印刷机的声音。沿过道走到放映室，找一扇亮起来的门。'];
-  if(a.screen)return ['written','红色铅笔的痕迹落在刚才挡光的纸门上。靠近看看。'];
-  if(a.quiet)return ['lens','观众席已经安静了。留在台上的那句「我不怕」是光投出来的。','到台下金色提词灯旁，把刚才剪下的纸门插进片槽。'];
+  if(a.lit)return ['printerGate','雪地另一头传来了倒带的声音。沿过道走到放映室，找一扇亮起来的门。'];
+  if(a.screen)return ['written','红蜡笔的痕迹落在刚才挡光的纸门上。靠近看看。'];
+  if(a.quiet)return ['lens','观众席已经安静了。听，放映机还在转。','到台下金色提词灯旁，把刚才剪下的纸门插进片槽。'];
   const index=speaker(a.rows);
   if(index>=0&&!(a.records&(1<<index))||a.rows===7&&a.records===7)
     return ['receiver','现在台口正好能录到新的东西。每根铜杆旁的喇叭也接着台口。','点击台口听筒或任意一根铜管，留下这次录音。'];
   if(a.records===7){
     const next=[0,1,2].find(i=>!(a.rows&(1<<i)));
-    return ['row'+next,'三份证词齐了，小满还想听听所有观众离席以后，舞台什么样。','让三排纸鸟都把声音送往雪地，再录一次。相向的两排还会互相传话。'];
+    return ['row'+next,'三段声音齐了，小满还想听听所有观众离席以后，舞台什么样。','让三排纸鸟都把声音送往雪地，再录一次。相向的两排还会互相传话。'];
   }
   const missing=[2,1,0].find(i=>!(a.records&(1<<i)));
   const desired=[2,4,0][missing];
   const turn=[0,1,2].find(i=>((1<<i)&(desired^a.rows))&&i<=missing+1);
-  return ['row'+turn,'纸鸟只会照着身后的声音念。要让一排念自己的原稿，先让它背后安静下来。','下一份记录在'+rowNames[missing]+'。从这排到舞台之间，每排都得朝着台口。',rowNames[turn]+'的转杆需要换方向。转完试着在旁边的铜管录音。'];
+  return ['row'+turn,'纸鸟只会照着身后的声音念。要让一排放自己的录音，先让它背后安静下来。','下一份记录在'+rowNames[missing]+'。从这排到舞台之间，每排都得朝着台口。',rowNames[turn]+'的转杆需要换方向。转完试着在旁边的铜管录音。'];
 }
 function paperLog(g){
   const a=g.state.leaf;
-  sheet(g,'散场以后　 /　台口录音簿','<h2>谁最先说了这句话？</h2><section class="bird-log">'+[2,1,0].map(i=>{
+  sheet(g,'散场以后　 /　台口录音簿','<h2>那天散场以后</h2><section class="bird-log">'+[2,1,0].map(i=>{
     const [origin,words]=versions[i],heard=a.records&(1<<i);
     return '<div><b>'+(heard?origin:rowNames[i]+'　·　尚未听清')+'</b><span>'+(heard?words:'◇　◇　◇')+'</span></div>';
-  }).join('')+'</section><p>'+(a.quiet?'风里没有一句「我」。':a.records===7?'纸页边上还有一条没用过的音轨。标题是「全体散场以后」。':'把一排纸鸟转向雪地，它就不再替身后的声音向前传话。')+'</p>');
+  }).join('')+'</section><p>'+(a.quiet?'现在只剩放映机还在转。':a.records===7?'纸页边上还有一条没用过的音轨。标题是「全体散场以后」。':'把一排纸鸟转向雪地，它就不再替身后的声音向前传话。')+'</p>');
 }
 
 function stand(w,x,z,name){
@@ -97,7 +98,7 @@ export function makeSnowPuzzle(w,q,{rows,spots,child,copy,tag,pinhole,path,shine
     lantern(gate,k*1.228,2.381,.452,1.203);
   }
   box(gate,'cherry',0,2.805,.039,2.45,.302,.509);
-  inscription(gate,'印 刷 厂',0,2.826,.307,1.937,.43);
+  inscription(gate,'剪 辑 室',0,2.826,.307,1.937,.43);
   const closed=group(w.scene,0,deckY(9.3),9.28,PI);
   box(closed,'teal',0,1.318,0,1.885,2.632,.164);
   for(const s of [-1,1]){
@@ -116,17 +117,18 @@ export function makeSnowPuzzle(w,q,{rows,spots,child,copy,tag,pinhole,path,shine
     const i=speaker(a.rows),changed=g.change('listenRow');
     if(i>=0){
       pulse=g.time;origin=i;
-      g.audio.play('chime',i);
+      playTape(g.audio,[i]);
       const [who,line]=versions[i];
       const complete=g.state.leaf.records===7;
-      gameLine(g,who+(changed?'　·　已录下':'　·　重听'),line+(complete?'　小满轻声问，「他们说的都是她，怎么唱出来就成了我？」':'　'+(i===0?'这一次只有前排在念。':'前面的纸鸟一字不差地重复着。')),8);
+      gameLine(g,who+(changed?'　·　已录下':'　·　重听'),line+(complete?'　小满说，「让它们都安静一下。我好像还听见了别的。」':'　'+(i===0?'这一次只有前排在响。':'前面的纸鸟一字不差地重复着。')),8);
     }else if(changed){
       g.audio.hush=true;g.audio.set();g.audio.play('page');
-      lines(g,'第四段录音　 /　安静',[['台口听筒','……'],['舞台上的纸板','「爸爸，你去吧。我不怕。」'],['纸片小满','可是，它连嘴都没有呀。'],['林小满','那束光穿过了它。我的手里，还有刚才剪下来的纸门。']]);
+      playTape(g.audio,[3]);
+      lines(g,'第四段录音　 /　散场以后',[['台口听筒','……呜——砰。哒，哒，哒。'],['纸片小满','是我们这儿的椅子。人一起来，它就「砰」地弹回去。'],['林小满','那脚步声呢？'],['纸片小满','瞧，提词灯还在转。把裁下来的纸门插进去，背面能印东西。']]);
     }else if(echo(a.rows))gameLine(g,'回声还在座椅间打转','台口听不到它们，可相向的两排纸鸟还在互相学话。');
-    else gameLine(g,'还缺一份原稿','雪地收走了所有话。先听清三份证词，才知道哪一句不属于这里。');
+    else gameLine(g,'还缺一段录音','让三排纸鸟分别放一遍自己的声音，再让雪地安静下来。');
   }
-  q.bind('receiver',[-1.893,1.796,-3.928],[.887,1.405,1.135,2.764],s=>s.leaf.quiet?click('核对三份原稿'):target(),listen);q.both('receiver');
+  q.bind('receiver',[-1.893,1.796,-3.928],[.887,1.405,1.135,2.764],s=>s.leaf.quiet?click('核对三段录音'):target(),listen);q.both('receiver');
   for(const [i,z] of seatZ.entries()){
     const x=rowX[i],s=Math.sign(x),y=deckY(z);
     q.bind('row'+i,[x,y+1.248,z],[.873,1.593,1.061,2.564],s=>hand('转动'+rowNames[i]+'　·　当前朝'+(s.leaf.rows&(1<<i)?'雪地':'舞台')),g=>{
@@ -140,20 +142,20 @@ export function makeSnowPuzzle(w,q,{rows,spots,child,copy,tag,pinhole,path,shine
   }
   q.bind('listenGirl',[0,.975,-.118],[1.139,1.533,.987,2.624],click('和小满一起听雪'),g=>{
     const a=g.state.leaf;
-    gameLine(g,'纸片小满',a.lit?'「那个我字，最后一笔翘起来了。跟你写的一样。」':a.quiet?'「你把台下那盏灯挡一下试试。」':a.records===7?'「能不能让大家都朝着雪地，再录一次？」':'「纸鸟听见身后有人说话，就只会学着念。台口能录音，旁边的铜管也可以。」',7);
+    gameLine(g,'纸片小满',a.lit?'「那道红叉，好像是我画的。」':a.quiet?'「你把台下那盏灯挡一下试试。」':a.records===7?'「能不能让大家都朝着雪地，再录一次？」':'「纸鸟听见身后有人说话，就只会学着念。台口能录音，旁边的铜管也可以。」',7);
   });q.both('listenGirl');
   q.bind('lens',[3.574,1.319,-1.632],[1.39,2.358,1.372,2.628],s=>s.leaf.quiet?hand('把纸门插进片槽'):click('查看提词灯'),g=>{
     if(!g.change('blockLight')){gameLine(g,'提词灯','剧场里还在传话。片槽上刻着一只折纸鸟。');return;}
-    g.audio.play('place');g.display.shadows();gameLine(g,'有人在纸上写字','「我不怕」熄灭了。光在纸门上烫出了一个红色的字。');
+    g.audio.play('place');g.display.shadows();gameLine(g,'纸门的背面','光把四段录音的波纹印在了纸门上。最后有一道红蜡笔画的叉。');
   },s=>!s.leaf.screen);q.both('lens');
   q.bind('written',[3.174,2.086,-1.198],[1.315,1.726,1.155,2.816],hand('取下纸门，看背面'),g=>{
     g.audio.play('page');
     if(!g.state.leaf.lit){editVoices(g);return;}
-    lines(g,'红铅笔　 /　最后一笔',[['纸片小满','义演里说的是「她」。谁把「她」写成了「我」？'],['林小满','这个「我」的尾巴，写完以后还要往上翘一下。'],['魔法书','跟你睡着前，写在新画上的一样。'],['林小满','站台那边，印刷机开动了。']]);
+    lines(g,'红蜡笔　 /　最后几秒',[['纸片小满','车才刚开，他就起来了？'],['林小满','听这几步。他在往我这边走。'],['小页','下面就是那道叉。我没敢再往下翻。'],['林小满','把带子给我，好吗？我会接。']]);
   },s=>s.leaf.screen);q.both('written');
   q.bind('printerGate',[0,deckY(9.3)+1.437,9.193],[2.13,2.966,.743,2.909],s=>s.leaf.lit?hand('前往未署名的站台'):click('听门后的动静'),g=>{
     if(g.state.leaf.lit)g.transfer('printHall');
-    else gameLine(g,'放映室后门','有一辆车停在那里。门缝里传来铅笔擦过纸的声音。');
+    else gameLine(g,'放映室后门','有一辆车停在那里。门缝里传来带轮转动的声音。');
   });q.both('printerGate');
   function run(s,g,dt){
     const a=s.leaf;

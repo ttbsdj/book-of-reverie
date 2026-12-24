@@ -143,7 +143,7 @@ export async function publish({version,artifacts,notes,sha},send,preflight=()=>{
   check(/^[a-f0-9]{40}$/.test(sha),'本地提交编号无效。');
   const required=Object.values(names(version));
   check(artifacts.length===required.length&&required.every(name=>artifacts.some(a=>a.name===name)),
-    '必须提供安装包、免安装包和试玩版三个附件。');
+    '必须提供安装包、免安装版、窗口试玩 ZIP 和独立渡河试玩四个附件。');
   const tag='v'+version,title='梦隙之书 '+tag;
   const metadata={name:title,tag_name:tag,target_commitish:sha,body:notes,prerelease:false};
   await checkRemote(send,sha,tag);

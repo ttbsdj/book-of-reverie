@@ -6,8 +6,7 @@ Caption "梦隙之书"
 Icon "..\tmp\win-x64\resources\app\game.ico"
 SilentInstall silent
 AutoCloseWindow true
-SetCompressor /SOLID lzma
-SetCompressorDictSize 32
+!include "GameFiles.nsh"
 SetDatablockOptimize on
 CRCCheck on
 !include "..\tmp\version.nsh"
@@ -30,8 +29,7 @@ Section
     ${If} $0 != "--reverie-check"
       Banner::show /NOUNLOAD "梦隙之书" "正在准备梦境，请稍候…"
     ${EndIf}
-    SetOutPath "$PLUGINSDIR\Reverie"
-    File /r "..\tmp\win-x64\*.*"
+    !insertmacro WriteGameFiles "$PLUGINSDIR\Reverie"
     ${If} $0 == "--reverie-check"
       ExecWait '"$PLUGINSDIR\Reverie\梦隙之书.exe" --reverie-check' $1
     ${Else}

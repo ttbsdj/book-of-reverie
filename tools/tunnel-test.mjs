@@ -11,7 +11,7 @@ const oldSave={
 };
 const answers=[
   ['scarf','basket','cat'],['glass','tower'],['tag','blue'],
-  ['window','match','lamp','mirror'],['shell','needle'],['curtain','cork','print','stop','door','go']
+  ['window','pencil','reel','crank'],['shell','needle'],['curtain','cork','print','stop','door','go']
 ];
 const compact=process.argv.includes('--compact');
 const locked=process.argv.includes('--lock');
@@ -234,7 +234,7 @@ try{
   assert.equal((await status()).vault,true);
   await run(2.12);await shot('09-unlock');await run(1.72);
   await p.waitForSelector('#afterTrain');
-  assert.match(await p.textContent('.story-still h2'),/都平安/);await shot('09-reunion');
+  assert.match(await p.textContent('.story-still h2'),/你把你爸也画上车啦/);await shot('09-reunion');
   await p.click('#afterTrain');await run(.23);
   await key('KeyW',1.18);await run(2.4);
   assert.equal((await status()).area,'ocean');

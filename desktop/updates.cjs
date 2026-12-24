@@ -16,15 +16,15 @@ function compare(a,b){
   const x=parseVersion(a),y=parseVersion(b);
   return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];
 }
-// Only these original builds predate the 0.1.5 renumbering. Old binaries
-// used numeric comparison, so their owners must switch manually once.
-const isLegacyVersion=v=>/^1\.[0-5]\.0$/.test(v);
+// These five published tags belong to the earlier prototype. v1.0.0
+// starts the stable series and has never been used by those releases.
+const isLegacyVersion=v=>/^1\.[1-5]\.0$/.test(v);
 function select(release,installed){
   if(!release||release.draft!==false||release.prerelease!==false||!/^v[0-9]/.test(release.tag_name))
     throw error('format');
   const version=release.tag_name.slice(1);
   const cmp=compare(version,installed);
-  if(cmp<=0||(installed.startsWith('0.')&&isLegacyVersion(version)))return {state:'current',version:installed};
+  if(cmp<=0||isLegacyVersion(version))return {state:'current',version:installed};
   const name=names(version).setup;
   const matches=release.assets?.filter(a=>a.name===name);
   if(matches?.length!==1)throw error('format');

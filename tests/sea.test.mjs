@@ -10,10 +10,10 @@ const start=step(oldOcean,'takeShell');
 const go=k=>route('court',k),back=k=>route(k,'court');
 const air=id=>({type:'air',id}),fishWord=i=>({type:'fishWord',i}),jelly=i=>({type:'jelly',i});
 const write=i=>[fishWord(i),'write'];
-const page=[{type:'moveNot',to:1},'pressNot',{type:'moveNot',to:2},'testSail','farShore'];
+const proof={type:'farShore',gates:9,seen:7,marks:[1,0,2],answers:[1,0,2]};
 const paths={
   garden:[air('nursery'),...[1,0].flatMap(i=>[jelly(i),'moor']),jelly(2),'nestJelly',air('nursery'),'freeJelly','lift','wakeTower'],
-  library:[...write(0),...write(3),...write(1),air('stacks'),...write(2),'bookmark',air('stacks'),...write(4),...page],
+  library:[...write(0),...write(3),...write(1),air('stacks'),...write(2),'bookmark',air('stacks'),...write(4),proof],
   ship:['readLog','freeBall',air('stern'),air('bow'),'weigh',air('cabin'),'untie','unlatch',air('cabin'),'captain'],
   mirror:['takePearl','throughGlass','together',{type:'mime',at:2},'replayHand']
 };
@@ -69,8 +69,13 @@ test('the library responds to all five substitutions, and to air returning to th
   assert.equal(sea(s).story,9);refuse(s,'farShore');
   s=play(s,...write(1));refuse(s,fishWord(2));
   s=play(s,air('stacks'),...write(2),'bookmark',...write(4));refuse(s,'farShore','testSail');
-  s=play(s,{type:'moveNot',to:2},'pressNot');refuse(s,'testSail');
-  s=play(s,{type:'moveNot',to:1},'testSail','farShore');
+  refuse(s,{type:'moveNot',to:2},'pressNot',{...proof,gates:8},{...proof,seen:3},{...proof,answers:[1,1,2]});
+  for(const tale of [true,false]){
+    const old=revisit({...s,sea:{...s.sea,inkNot:2,pressed:1,tale}});
+    assert.ok(old);refuse(old,'farShore','testSail');
+    assert.ok(cleared(sea(play(old,proof))));
+  }
+  s=play(s,proof);
   assert.equal(sea(s).story,15);assert.ok(cleared(sea(s)));
   refuse(s,fishWord(0),'write','farShore');
   const after=play(start,go('library'),air('stacks'),...write(0),...write(3),back('library'));

@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import * as re from 'resedit';
 import sharp from 'sharp';
+import {copyFilm} from './feature-film.mjs';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const version='45.5.0';
 const archiveName='electron-v'+version+'-win32-x64.zip';
@@ -69,10 +70,11 @@ for(const info of re.Resource.VersionInfo.fromEntries(res.entries)){
 }
 res.outputResource(exe);
 await writeFile(join(stage,name+'.exe'),Buffer.from(exe.generate()));
-for(const file of ['main.cjs','preload.cjs','updates.cjs','github.cjs','repository.json'])await copyFile(join('desktop',file),join(target,file));
+for(const file of ['main.cjs','preload.cjs','updates.cjs','github.cjs','repository.json','film.cjs'])await copyFile(join('desktop',file),join(target,file));
 const desktopMeta=JSON.parse(await readFile('desktop/package.json','utf8'));
 await writeFile(join(target,'package.json'),JSON.stringify({...desktopMeta,version:game.version},null,2));
 await copyFile('index.html',join(target,'index.html'));
+await copyFilm(target);
 await copyFile('node_modules/three/LICENSE',join(stage,'LICENSE.three.txt'));
 const removeList=[];
 async function inventory(dir=''){

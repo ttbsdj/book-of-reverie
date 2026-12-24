@@ -134,7 +134,7 @@ export function passage(q,to,x,y,z,yaw=0,r=1.39){
     s=>click((to==='court'?'回到':'前往')+districts[to]),g=>{
       const a=sea(g.state);
       if(!a.shell)return gameLine(g,'水纹','广场上有只戴着海螺的小水母，它好像在等我。');
-      if(to==='palace'&&a.seals!==15)return gameLine(g,'四盏长明灯','石门上依次刻着水母、翻开的书、帆船和两张相对的脸。');
+      if(to==='palace'&&a.seals!==15)return gameLine(g,'四站信号','石门上依次刻着水母、翻开的书、帆船和两张相对的脸。');
       if(to==='depth'&&!a.rang)return gameLine(g,'沉默的宫门','门上的纹路和钟里的裂纹一模一样。');
       g.transfer(route(a.zone,to));
     });

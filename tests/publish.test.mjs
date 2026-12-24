@@ -12,7 +12,7 @@ function build(version){
   }));
   return {version,sha,artifacts,notes:'本地测试'};
 }
-const args=build('0.1.5');
+const args=build('1.0.0');
 const quiet=()=>{};
 const attached=(a,i)=>({name:a.name,size:a.size,digest:'sha256:'+a.sha256,id:i+20,state:'uploaded'});
 function fixture(candidate=args){
@@ -47,7 +47,7 @@ function fixture(candidate=args){
     }
     if(method==='PATCH'&&path==='/releases/7'){
       assert.equal(opts.json.make_latest,'true');assert.equal(opts.json.draft,false);
-      assert.equal(db.assets.length,3);
+      assert.equal(db.assets.length,4);
       Object.assign(db.releases[0],opts.json);return db.releases[0];
     }
     assert.fail('Unexpected '+method+' '+path);
@@ -70,27 +70,27 @@ test('refuse repo identity, visibility, branch, or tag mismatch before writing',
     d=>{d.repo.private=true;},d=>{d.repo.visibility='private';},d=>{d.repo.id++;},
     d=>{d.repo.owner.id++;},d=>{d.repo.full_name='someone-else/game';},
     d=>{d.main.object.sha='2'.repeat(40);},d=>{d.tag={object:{type:'commit',sha:'3'.repeat(40)}};},
-    d=>{d.releases=[{id:6,draft:false,tag_name:'v0.1.6'}];}
+    d=>{d.releases=[{id:6,draft:false,prerelease:false,tag_name:'v1.0.1'}];}
   ]){
     const db=fixture();change(db);await assert.rejects(db.run());assert.deepEqual(db.writes,[]);
   }
 });
 const stable=v=>({draft:false,prerelease:false,tag_name:'v'+v});
 test('retain the original releases, then publish the new series one patch at a time',async()=>{
-  const legacy=Array.from({length:6},(_,i)=>stable('1.'+i+'.0'));
-  for(const [version,earlier] of [['0.1.5',[]],['0.1.6',['0.1.5']],['0.1.10',['0.1.5','0.1.9','0.1.8']]]){
+  const legacy=Array.from({length:5},(_,i)=>stable('1.'+(i+1)+'.0'));
+  for(const [version,earlier] of [['1.0.0',['0.1.9','0.1.8','0.1.7','0.1.6','0.1.5']],['1.0.1',['1.0.0','0.1.9']],['1.0.10',['1.0.5','1.0.9','1.0.8']]]){
     const db=fixture(build(version));
     db.releases=[...legacy,...earlier.map(stable)];
     await db.run();
     assert.equal(db.releases[0].tag_name,'v'+version);
-    assert.deepEqual(db.releases.slice(1,7),legacy);
+    assert.deepEqual(db.releases.slice(1),[...legacy,...earlier.map(stable)]);
     assert.ok(db.writes.every(op=>!op.startsWith('DELETE')));
   }
 });
 test('no unapproved renumbering, skipped patches, repeat releases or rollbacks across pages',async()=>{
   for(const [version,prev] of [
-    ['0.1.4','1.5.0'],['0.1.6','1.5.0'],['0.1.7','0.1.5'],['0.1.5','0.1.5'],['0.1.5','0.1.6'],
-    ['0.2.0','0.1.9'],['1.6.0','1.5.0'],['0.1.5','1.5.1'],['0.1.5','1.6.0'],['0.1.5','2.0.0']
+    ['0.1.11','0.1.9'],['1.0.1','1.5.0'],['1.0.2','1.0.0'],['1.0.0','1.0.0'],['1.0.0','1.0.1'],
+    ['0.2.0','0.1.9'],['1.6.0','1.5.0'],['1.0.0','1.5.1'],['1.0.0','1.6.0'],['1.0.0','2.0.0']
   ]){
     const db=fixture(build(version));
     db.releases=[...Array.from({length:100},(_,i)=>({...stable('0.1.'+(100+i)),prerelease:true})),stable(prev)];
@@ -106,7 +106,7 @@ test('interrupt, resume, and verify uploaded assets without duplicate writes',as
   }),/connection lost/);
   assert.equal(db.assets.length,1);assert.equal(db.releases[0].draft,true);
   await db.run();assert.equal(db.releases.length,1);
-  assert.equal(db.writes.filter(w=>w.startsWith('POST /releases/7/assets?')).length,3);
+  assert.equal(db.writes.filter(w=>w.startsWith('POST /releases/7/assets?')).length,4);
 });
 test('only a verified empty starter slot can be retried',async()=>{
   for(const kind of ['starter','different','extra','size']){
@@ -139,4 +139,16 @@ test('publishing never sends credentials to a redirect, or server details to the
     return {on(){},end(){done({statusCode:302,resume(){},headers:{location:'https://example.com'}});}};
   });
   await assert.rejects(send('GET',''),e=>e.message.includes('302')&&!e.message.includes('test-only'));
+});
+
+test('a stable release needs all four downloads with distinct names',async()=>{
+  for(const remove of [0,1,2,3]){
+    const candidate=build('1.0.0');
+    candidate.artifacts.splice(remove,1);
+    const db=fixture(candidate);await assert.rejects(db.run(),/四个附件/);
+    assert.deepEqual(db.writes,[]);
+  }
+  const duplicate=build('1.0.0');duplicate.artifacts[3]=duplicate.artifacts[1];
+  const db=fixture(duplicate);await assert.rejects(db.run(),/四个附件/);
+  assert.deepEqual(db.writes,[]);
 });

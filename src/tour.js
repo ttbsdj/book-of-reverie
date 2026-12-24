@@ -1,4 +1,5 @@
 import {chapterStart,visitedAreas} from './chapters.js';
+import {reaches} from './river-course.js';
 import {route,shrines} from './sea-progress.js';
 import {step} from './story.js';
 import {lateAreas} from './folio-progress.js';
@@ -18,7 +19,7 @@ export function tourStart(area){
   const words=ids=>ids.flatMap(i=>[{type:'fishWord',i},'write']);
   const stages={
     garden:[air('nursery'),...[0,1].flatMap(i=>[{type:'jelly',i},'moor']),{type:'jelly',i:2},'nestJelly',air('nursery'),'freeJelly','lift','wakeTower'],
-    library:[...words([1]),air('stacks'),...words([2]),'bookmark',air('stacks'),...words([0,3,4]),{type:'moveNot',to:1},'pressNot',{type:'moveNot',to:2},'testSail','farShore'],
+    library:[...words([1]),air('stacks'),...words([2]),'bookmark',air('stacks'),...words([0,3,4]),{type:'farShore',gates:reaches.length,seen:7,marks:[1,0,2],answers:[1,0,2]}],
     ship:['readLog','freeBall',air('stern'),air('bow'),'weigh',air('cabin'),'untie','unlatch',air('cabin'),'captain'],
     mirror:['takePearl','throughGlass','together',{type:'mime',at:2},'replayHand']
   };

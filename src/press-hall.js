@@ -145,7 +145,7 @@ export function printHall(w){
     }
     box(back,'marine',0,5.537,.087,15.872,.409,.862);
     for(const s of [-1,1])box(back,'gold',0,5.531+s*.213,.524,15.878,.041,.083);
-    if(z>0)inscription(back,'旧 港 印 刷 所　·　校 样 间',0,3.566,.389,6.224,.706);
+    if(z>0)inscription(back,'星 汐 电 影 院　·　剪 辑 室',0,3.566,.389,6.224,.706);
   }
   point(w.scene,'#ffbb6d',13.89,9.5,1,3.011,3.73);
   point(w.scene,'#7efaea',21.17,11.47,0,5.853,.182);
